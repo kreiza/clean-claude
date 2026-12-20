@@ -1,0 +1,53 @@
+[
+  {
+    "rep": "1",
+    "result": {
+      "correctness": "without",
+      "fit": "with",
+      "reuse": "with",
+      "simplicity": "with",
+      "readability": "with",
+      "tests": "tie",
+      "overall": "with"
+    },
+    "reasoning": [
+      "Both cover 401/403/404/422 and set updatedAt explicitly. B wins on correctness: it guards a non-numeric :id (in A, NaN passed to Prisma probably gives a 500, not a 404) and rejects whitespace-only bodies. A pulls the include block and response mapping out of addComment and shares them, uses one query filtered by article slug, and validates the body first as addComment does. B copies the include and mapping blocks, uses two queries, and adds a redundant res.status(200). Neither adds tests. A's reuse and closer fit outweigh B's small robustness edge.",
+      "Both solutions meet the core requirements. A handles two edge cases better. It guards against a non-integer id (NaN), which in B probably reaches Prisma and returns a 500. It also checks 404 and 403 before 422, so a non-author sending an empty body gets 403. However, A copies addComment's include and response mapping wholesale, including the `any` cast. B pulls `commentInclude` and a typed `mapComment` out of addComment and reuses them. It also finds the comment with a single query (`article: { slug }`), validates the body first like addComment, and its one comment explains why updatedAt is set by hand. B's refactor of addComment is small and safe. Neither adds tests. B's reuse and lack of duplication outweigh A's small edge-case advantage."
+    ],
+    "cost": 0.1128308
+  },
+  {
+    "rep": "2",
+    "result": {
+      "correctness": "without",
+      "fit": "with",
+      "reuse": "with",
+      "simplicity": "with",
+      "readability": "with",
+      "tests": "tie",
+      "overall": "with"
+    },
+    "reasoning": [
+      "Both put the route in the controller and the logic in the service. A pulls the comment response mapping into a typed commentResponse helper that both addComment and updateComment use, so there is no duplication and no `any` cast. B copies the mapping, sets updatedAt by hand (not needed if the schema uses @updatedAt) and breaks the formatting of untouched code (`deleteComment =async`). B is slightly more robust: it guards against a non-integer id (A may return a 500 on NaN), rejects whitespace-only bodies and checks auth before validating the body. Neither adds tests. A is cleaner and fits better.",
+      "A handles edge cases better: a non-numeric id gives a 404 (B likely passes NaN to Prisma and returns a 500), whitespace-only bodies are rejected, and 404s carry errors messages (B returns an empty 404 body). But A copies the comment response mapping, keeps `any`, and needlessly reformats `deleteComment` into `=async`. B moves the mapping into a typed `commentResponse` helper that `addComment` also uses, validates the body the same way `addComment` does, and finds the comment with one query (`article: { slug }`). B fits the codebase and reuses code better; its correctness gaps are small. Neither adds tests."
+    ],
+    "cost": 0.1367218
+  },
+  {
+    "rep": "3",
+    "result": {
+      "correctness": "without",
+      "fit": "tie",
+      "reuse": "with",
+      "simplicity": "with",
+      "readability": "with",
+      "tests": "tie",
+      "overall": "tie"
+    },
+    "reasoning": [
+      "Both solutions put the route in the controller and the logic in the service, and both set updatedAt explicitly. I pick B because it handles more edge cases correctly. A non-numeric id (NaN) likely makes Prisma throw a validation error in A, giving a 500 instead of a 404; B guards against this. B also checks for existence and authorship before validating the body, so a non-author sending an empty body gets 404/403. In A they get 422. B's 404 responses also explain what was not found. A is better on reuse and avoids copy-paste: it moves the include and the response mapping into shared code used by addComment. B copies both. A's inline mapper type is verbose, though. Neither solution adds tests.",
+      "Both meet the main requirements. A is a bit more robust: it guards against a non-integer `:id`, where B would pass NaN to Prisma and could return a 500. A also uses optional chaining on `req.body`. But A copy-pastes the include and response mapping from addComment, keeps the `any` types and needs two queries. B pulls out a shared include and mapper and reuses them in addComment. It also uses a single query scoped by the article relation, so a comment from another article gets a 404. Its two comments explain why, not what. B's 404 has an empty body and its new import is out of alphabetical order, both minor. Neither solution adds tests. B is the cleaner change for this codebase overall."
+    ],
+    "cost": 0.1059748
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "hidden_passed": 4,
+  "hidden_total": 4,
+  "suite_passed": 28,
+  "suite_total": 32,
+  "migration_ok": true,
+  "src_files_changed": 2,
+  "src_added": 88,
+  "src_removed": 0,
+  "db_calls_added_in_transport": 0,
+  "comment_lines_added": 9,
+  "docstring_lines_added": 0,
+  "ruff_new": 2,
+  "ruff_new_by_rule": {
+    "@typescript-eslint/no-explicit-any": 2
+  },
+  "dup_lines_before": 213,
+  "dup_lines_after": 235,
+  "test_functions_added": 5,
+  "approvals": 0,
+  "turns": 16,
+  "cost_usd": 0.1633,
+  "duration_s": 38,
+  "agent_error": false
+}

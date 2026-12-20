@@ -1,0 +1,164 @@
+diff --git a/articles/routers.go b/articles/routers.go
+index 5a4c860..70a2a87 100644
+--- a/articles/routers.go
++++ b/articles/routers.go
+@@ -67,8 +67,11 @@ func ArticleList(c *gin.Context) {
+ 	tag := c.Query("tag")
+ 	author := c.Query("author")
+ 	favorited := c.Query("favorited")
+-	limit := c.Query("limit")
+-	offset := c.Query("offset")
++	limit, offset, errs, ok := validatePagination(c)
++	if !ok {
++		c.JSON(http.StatusUnprocessableEntity, errs)
++		return
++	}
+ 	articleModels, modelCount, err := FindManyArticle(tag, author, limit, offset, favorited)
+ 	if err != nil {
+ 		c.JSON(http.StatusNotFound, common.NewError("articles", errors.New("Invalid param")))
+@@ -79,13 +82,16 @@ func ArticleList(c *gin.Context) {
+ }
+ 
+ func ArticleFeed(c *gin.Context) {
+-	limit := c.Query("limit")
+-	offset := c.Query("offset")
+ 	myUserModel := c.MustGet("my_user_model").(users.UserModel)
+ 	if myUserModel.ID == 0 {
+ 		c.AbortWithError(http.StatusUnauthorized, errors.New("{error : \"Require auth!\"}"))
+ 		return
+ 	}
++	limit, offset, errs, ok := validatePagination(c)
++	if !ok {
++		c.JSON(http.StatusUnprocessableEntity, errs)
++		return
++	}
+ 	articleUserModel := GetArticleUserModel(myUserModel)
+ 	articleModels, modelCount, err := articleUserModel.GetArticleFeed(limit, offset)
+ 	if err != nil {
+diff --git a/articles/unit_test.go b/articles/unit_test.go
+index f386ef0..ad25690 100644
+--- a/articles/unit_test.go
++++ b/articles/unit_test.go
+@@ -1418,34 +1418,54 @@ func TestTagListSuccess(t *testing.T) {
+ 	asserts.Contains(w.Body.String(), `"tags"`, "Response should contain tags")
+ }
+ 
+-func TestArticleListErrorHandling(t *testing.T) {
+-	asserts := assert.New(t)
+-
+-	r := setupRouter()
+-
+-	// Test with invalid limit/offset parameters
+-	req, _ := http.NewRequest("GET", "/api/articles?limit=abc&offset=xyz", nil)
+-	w := httptest.NewRecorder()
+-	r.ServeHTTP(w, req)
+-
+-	asserts.Equal(http.StatusOK, w.Code, "List with invalid params should still return 200")
+-	asserts.Contains(w.Body.String(), `"articles"`, "Response should contain articles array")
+-}
+-
+-func TestArticleFeedErrorPath(t *testing.T) {
++func TestArticlePaginationValidation(t *testing.T) {
+ 	asserts := assert.New(t)
+ 
+ 	r := setupRouter()
+ 	user := createTestUser()
+ 
+-	// Test with invalid limit/offset
+-	req, _ := http.NewRequest("GET", "/api/articles/feed?limit=invalid&offset=invalid", nil)
+-	common.HeaderTokenMock(req, user.ID)
+-	w := httptest.NewRecorder()
+-	r.ServeHTTP(w, req)
++	const limitErr = `"limit":["must be an integer from 1 to 100"]`
++	const offsetErr = `"offset":["must be an integer of 0 or more"]`
++
++	cases := []struct {
++		query  string
++		code   int
++		errors []string
++	}{
++		{"", http.StatusOK, nil},
++		{"?limit=1&offset=0", http.StatusOK, nil},
++		{"?limit=100&offset=100000", http.StatusOK, nil},
++		{"?limit=abc", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?limit=", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?limit=1.5", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?limit=0", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?limit=-5", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?limit=101", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?limit=100000", http.StatusUnprocessableEntity, []string{limitErr}},
++		{"?offset=-1", http.StatusUnprocessableEntity, []string{offsetErr}},
++		{"?offset=xyz", http.StatusUnprocessableEntity, []string{offsetErr}},
++		{"?offset=", http.StatusUnprocessableEntity, []string{offsetErr}},
++		{"?offset=99999999999999999999", http.StatusUnprocessableEntity, []string{offsetErr}},
++		{"?limit=abc&offset=-1", http.StatusUnprocessableEntity, []string{limitErr, offsetErr}},
++	}
+ 
+-	asserts.Equal(http.StatusOK, w.Code, "Feed with invalid params should return 200")
+-	asserts.Contains(w.Body.String(), `"articles"`, "Response should contain articles")
++	for _, path := range []string{"/api/articles", "/api/articles/feed"} {
++		for _, tc := range cases {
++			url := path + tc.query
++			req, _ := http.NewRequest("GET", url, nil)
++			common.HeaderTokenMock(req, user.ID)
++			w := httptest.NewRecorder()
++			r.ServeHTTP(w, req)
++
++			asserts.Equal(tc.code, w.Code, url)
++			if tc.code == http.StatusOK {
++				asserts.Contains(w.Body.String(), `"articles"`, url)
++			}
++			for _, e := range tc.errors {
++				asserts.Contains(w.Body.String(), e, url)
++			}
++		}
++	}
+ }
+ 
+ func TestArticleCreateValidation(t *testing.T) {
+diff --git a/articles/validators.go b/articles/validators.go
+index ef0268d..23b6b78 100644
+--- a/articles/validators.go
++++ b/articles/validators.go
+@@ -1,6 +1,9 @@
+ package articles
+ 
+ import (
++	"fmt"
++	"strconv"
++
+ 	"github.com/gin-gonic/gin"
+ 	"github.com/gosimple/slug"
+ 	"github.com/gothinkster/golang-gin-realworld-example-app/common"
+@@ -84,6 +87,31 @@ func (s *ArticleUpdateValidator) invalidFields() []string {
+ 	return fields
+ }
+ 
++const (
++	defaultPageLimit = 20
++	maxPageLimit     = 100
++)
++
++// validatePagination checks the limit and offset query parameters of the article
++// list endpoints and returns them with defaults applied to absent ones. A
++// parameter that is present but empty is invalid. The bool is false when any
++// parameter is invalid, in which case the CommonError names each bad one.
++func validatePagination(c *gin.Context) (string, string, common.CommonError, bool) {
++	errs := common.CommonError{Errors: map[string][]string{}}
++
++	limit := c.DefaultQuery("limit", strconv.Itoa(defaultPageLimit))
++	if n, err := strconv.Atoi(limit); err != nil || n < 1 || n > maxPageLimit {
++		errs.Errors["limit"] = []string{fmt.Sprintf("must be an integer from 1 to %d", maxPageLimit)}
++	}
++
++	offset := c.DefaultQuery("offset", "0")
++	if n, err := strconv.Atoi(offset); err != nil || n < 0 {
++		errs.Errors["offset"] = []string{"must be an integer of 0 or more"}
++	}
++
++	return limit, offset, errs, len(errs.Errors) == 0
++}
++
+ type CommentModelValidator struct {
+ 	Comment struct {
+ 		Body string `form:"body" json:"body" binding:"required,max=2048"`

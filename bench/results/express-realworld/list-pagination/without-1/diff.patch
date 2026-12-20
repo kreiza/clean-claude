@@ -1,0 +1,59 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..89ccbf9 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -1,5 +1,6 @@
+ import { NextFunction, Request, Response, Router } from 'express';
+ import auth from '../auth/auth';
++import HttpException from '../../models/http-exception.model';
+ import {
+   addComment,
+   createArticle,
+@@ -16,6 +17,23 @@ import {
+ 
+ const router = Router();
+ 
++const parseIntParam = (value: unknown, min: number, max: number, def: number): number | null => {
++  if (value === undefined) return def;
++  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
++  const n = Number(value);
++  return Number.isSafeInteger(n) && n >= min && n <= max ? n : null;
++};
++
++const parsePagination = (query: Request['query']) => {
++  const limit = parseIntParam(query.limit, 1, 100, 10);
++  const offset = parseIntParam(query.offset, 0, Number.MAX_SAFE_INTEGER, 0);
++  const errors: Record<string, string[]> = {};
++  if (limit === null) errors.limit = ['must be an integer between 1 and 100'];
++  if (offset === null) errors.offset = ['must be an integer greater than or equal to 0'];
++  if (limit === null || offset === null) throw new HttpException(422, { errors });
++  return { limit, offset };
++};
++
+ /**
+  * Get paginated articles
+  * @auth optional
+@@ -29,7 +47,8 @@ const router = Router();
+  */
+ router.get('/articles', auth.optional, async (req: Request, res: Response, next: NextFunction) => {
+   try {
+-    const result = await getArticles(req.query, req.auth?.user?.id);
++    const { limit, offset } = parsePagination(req.query);
++    const result = await getArticles({ ...req.query, limit, offset }, req.auth?.user?.id);
+     res.json(result);
+   } catch (error) {
+     next(error);
+@@ -47,11 +66,8 @@ router.get(
+   auth.required,
+   async (req: Request, res: Response, next: NextFunction) => {
+     try {
+-      const result = await getFeed(
+-        Number(req.query.offset),
+-        Number(req.query.limit),
+-        req.auth?.user?.id,
+-      );
++      const { limit, offset } = parsePagination(req.query);
++      const result = await getFeed(offset, limit, req.auth?.user?.id);
+       res.json(result);
+     } catch (error) {
+       next(error);

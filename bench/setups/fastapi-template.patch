@@ -1,0 +1,2941 @@
+From 6e28e06952ee059f6a016deacaa050cfa4f0b423 Mon Sep 17 00:00:00 2001
+From: bench <bench@example.invalid>
+Date: Sun, 20 Dec 2026 14:18:24 -0500
+Subject: [PATCH] clean-claude setup
+
+---
+ .clean-claude/baselines/ruff.json      |  16 ++
+ .clean-claude/bin/approval.mjs         |  38 ++++
+ .clean-claude/bin/checks.mjs           |  76 +++++++
+ .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
+ .clean-claude/bin/freshness.mjs        | 185 +++++++++++++++++
+ .clean-claude/bin/frontmatter.mjs      |  59 ++++++
+ .clean-claude/bin/glob.mjs             |  44 ++++
+ .clean-claude/bin/hook.mjs             | 256 +++++++++++++++++++++++
+ .clean-claude/bin/packs.mjs            | 189 +++++++++++++++++
+ .clean-claude/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
+ .clean-claude/bin/reviewdocs.mjs       |  39 ++++
+ .clean-claude/bin/safeguards.mjs       |  88 ++++++++
+ .clean-claude/bin/skills-check.mjs     |  44 ++++
+ .clean-claude/bin/vendor.mjs           |  45 ++++
+ .clean-claude/checks.json              |   6 +
+ .clean-claude/packs/auth.md            |  49 +++++
+ .clean-claude/packs/backend-service.md |  57 +++++
+ .clean-claude/packs/fastapi.md         | 122 +++++++++++
+ .clean-claude/packs/frontend-app.md    |  42 ++++
+ .clean-claude/packs/migrations.md      |  46 +++++
+ .clean-claude/packs/postgresql.md      |  54 +++++
+ .clean-claude/packs/principles.md      |  48 +++++
+ .clean-claude/packs/pydantic.md        |  75 +++++++
+ .clean-claude/packs/python.md          |  69 +++++++
+ .clean-claude/packs/react.md           |  90 ++++++++
+ .clean-claude/packs/sqlmodel.md        |  38 ++++
+ .clean-claude/packs/typescript.md      | 122 +++++++++++
+ .clean-claude/profile.md               |  83 ++++++++
+ .clean-claude/safeguards.json          |   4 +
+ .gitignore                             |   2 +
+ AGENTS.md                              |  47 +++++
+ CLAUDE.md                              |   1 +
+ backend/pyproject.toml                 |  18 ++
+ uv.lock                                |  70 +++++++
+ 34 files changed, 2617 insertions(+)
+ create mode 100644 .clean-claude/baselines/ruff.json
+ create mode 100644 .clean-claude/bin/approval.mjs
+ create mode 100644 .clean-claude/bin/checks.mjs
+ create mode 100644 .clean-claude/bin/cli.mjs
+ create mode 100644 .clean-claude/bin/freshness.mjs
+ create mode 100644 .clean-claude/bin/frontmatter.mjs
+ create mode 100644 .clean-claude/bin/glob.mjs
+ create mode 100644 .clean-claude/bin/hook.mjs
+ create mode 100644 .clean-claude/bin/packs.mjs
+ create mode 100644 .clean-claude/bin/ratchet.mjs
+ create mode 100644 .clean-claude/bin/reviewdocs.mjs
+ create mode 100644 .clean-claude/bin/safeguards.mjs
+ create mode 100644 .clean-claude/bin/skills-check.mjs
+ create mode 100644 .clean-claude/bin/vendor.mjs
+ create mode 100644 .clean-claude/checks.json
+ create mode 100644 .clean-claude/packs/auth.md
+ create mode 100644 .clean-claude/packs/backend-service.md
+ create mode 100644 .clean-claude/packs/fastapi.md
+ create mode 100644 .clean-claude/packs/frontend-app.md
+ create mode 100644 .clean-claude/packs/migrations.md
+ create mode 100644 .clean-claude/packs/postgresql.md
+ create mode 100644 .clean-claude/packs/principles.md
+ create mode 100644 .clean-claude/packs/pydantic.md
+ create mode 100644 .clean-claude/packs/python.md
+ create mode 100644 .clean-claude/packs/react.md
+ create mode 100644 .clean-claude/packs/sqlmodel.md
+ create mode 100644 .clean-claude/packs/typescript.md
+ create mode 100644 .clean-claude/profile.md
+ create mode 100644 .clean-claude/safeguards.json
+ create mode 100644 AGENTS.md
+ create mode 100644 CLAUDE.md
+
+diff --git a/.clean-claude/baselines/ruff.json b/.clean-claude/baselines/ruff.json
+new file mode 100644
+index 0000000..40434d6
+--- /dev/null
++++ b/.clean-claude/baselines/ruff.json
+@@ -0,0 +1,16 @@
++{
++  "cmd": [
++    "uv",
++    "run",
++    "ruff",
++    "check",
++    "--output-format",
++    "concise",
++    "."
++  ],
++  "format": "lines",
++  "counts": {
++    "hooks/post_gen_project.py|I001": 1,
++    "scripts/prepare_release.py|FURB167": 1
++  }
++}
+diff --git a/.clean-claude/bin/approval.mjs b/.clean-claude/bin/approval.mjs
+new file mode 100644
+index 0000000..83e2f1f
+--- /dev/null
++++ b/.clean-claude/bin/approval.mjs
+@@ -0,0 +1,38 @@
++import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
++import { join } from "node:path";
++
++export const APPROVAL_TTL_MS = 86_400_000;
++export const MAX_CLOCK_SKEW_MS = 60_000;
++export const STATE_DIR = ".clean-claude/.state";
++export const APPROVAL_FILE = ".clean-claude/.state/approval.json";
++
++export function readApproval(root) {
++  try {
++    const a = JSON.parse(readFileSync(join(root, APPROVAL_FILE), "utf8"));
++    if (typeof a?.plan === "string" && Array.isArray(a.areas) && typeof a.approvedAt === "string") return a;
++  } catch {}
++  return null;
++}
++
++export function writeApproval(root, { plan, areas }, now = Date.now()) {
++  const approval = { plan, areas, approvedAt: new Date(now).toISOString() };
++  mkdirSync(join(root, STATE_DIR), { recursive: true });
++  writeFileSync(join(root, APPROVAL_FILE), JSON.stringify(approval, null, 2) + "\n");
++  return approval;
++}
++
++export function clearApproval(root) {
++  rmSync(join(root, APPROVAL_FILE), { force: true });
++}
++
++export function isExpired(approval, now = Date.now()) {
++  const t = Date.parse(approval.approvedAt);
++  // A timestamp too far in the future would otherwise never expire.
++  return !(now - t < APPROVAL_TTL_MS) || t - now > MAX_CLOCK_SKEW_MS;
++}
++
++export function isCovered(approval, areaIds, now = Date.now()) {
++  if (areaIds.length === 0) return true;
++  if (!approval) return false;
++  return areaIds.every((id) => approval.areas.includes(id)) && !isExpired(approval, now);
++}
+diff --git a/.clean-claude/bin/checks.mjs b/.clean-claude/bin/checks.mjs
+new file mode 100644
+index 0000000..fe6d90d
+--- /dev/null
++++ b/.clean-claude/bin/checks.mjs
+@@ -0,0 +1,76 @@
++import { readFileSync, existsSync } from "node:fs";
++import { join, resolve } from "node:path";
++import { runRatchet, runCommand, FORMATS, isValidReportPath } from "./ratchet.mjs";
++
++export function loadChecks(root) {
++  const file = join(root, ".clean-claude", "checks.json");
++  if (!existsSync(file)) return [];
++  let data;
++  try {
++    data = JSON.parse(readFileSync(file, "utf8"));
++  } catch (e) {
++    throw new Error(`${file}: invalid JSON: ${e.message}`);
++  }
++  if (!data || !Array.isArray(data.checks)) throw new Error(`${file}: "checks" must be an array`);
++  const names = new Map();
++  const baselines = new Map();
++  data.checks.forEach((c, i) => {
++    if (!c || typeof c.name !== "string" || !c.name) throw new Error(`${file}: checks[${i}] needs a string "name"`);
++    if (!Array.isArray(c.cmd) || c.cmd.length === 0 || !c.cmd.every((s) => typeof s === "string")) {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") needs "cmd" as a non-empty array of strings`);
++    }
++    if (c.baseline !== undefined && typeof c.baseline !== "string") {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "baseline" must be a string`);
++    }
++    if (c.format !== undefined && !FORMATS.includes(c.format)) {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "format" must be one of ${FORMATS.join(", ")}`);
++    }
++    if (c.report !== undefined && (c.format ?? "lines") === "lines") {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" needs "format" sarif or eslint-json`);
++    }
++    if (c.report !== undefined && !isValidReportPath(c.report, root)) {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .clean-claude/.tmp/ without ".."`);
++    }
++    // one entry per tool per project root: a repeated name or baseline means two packs' entries were not merged
++    if (names.has(c.name)) throw new Error(`${file}: checks[${i}] duplicate name "${c.name}" (also checks[${names.get(c.name)}])`);
++    names.set(c.name, i);
++    if (c.baseline !== undefined) {
++      const b = resolve(root, c.baseline);
++      if (baselines.has(b)) throw new Error(`${file}: checks[${i}] ("${c.name}") duplicate baseline "${c.baseline}" (also checks[${baselines.get(b)}])`);
++      baselines.set(b, i);
++    }
++  });
++  return data.checks;
++}
++
++/** The checks.json entry whose baseline resolves to `baselinePath`, or undefined. */
++export function checkForBaseline(root, baselinePath) {
++  const target = resolve(baselinePath);
++  return loadChecks(root).find((c) => c.baseline !== undefined && resolve(root, c.baseline) === target);
++}
++
++const LABEL = ["PASS", "FAIL", "ERROR"];
++
++export async function runChecks(root) {
++  const file = join(root, ".clean-claude", "checks.json");
++  if (!existsSync(file)) return { code: 2, report: `no checks configured (${file})` };
++  const checks = loadChecks(root);
++  if (checks.length === 0) return { code: 0, report: "0 checks configured" };
++  const lines = [];
++  let code = 0;
++  for (const check of checks) {
++    let result;
++    if (check.baseline) {
++      result = await runRatchet({ baselinePath: resolve(root, check.baseline), cmd: check.cmd, cwd: root, format: check.format, report: check.report });
++    } else {
++      const run = await runCommand(check.cmd, root);
++      if (run.spawnError) result = { code: 2, report: `cannot run ${check.cmd[0]}: ${run.spawnError.message}` };
++      else if (run.status === 0) result = { code: 0, report: "" };
++      else result = { code: 1, report: run.output.trim() };
++    }
++    code = Math.max(code, result.code);
++    lines.push(`${LABEL[result.code]} ${check.name}`);
++    if (result.code !== 0 && result.report) lines.push(...result.report.split("\n").map((l) => `    ${l}`));
++  }
++  return { code, report: lines.join("\n") };
++}
+diff --git a/.clean-claude/bin/cli.mjs b/.clean-claude/bin/cli.mjs
+new file mode 100644
+index 0000000..394f7b8
+--- /dev/null
++++ b/.clean-claude/bin/cli.mjs
+@@ -0,0 +1,219 @@
++#!/usr/bin/env node
++import { realpathSync, existsSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { resolve, dirname, join } from "node:path";
++import { loadPacks, validatePacks, detectPacks } from "./packs.mjs";
++import { validateSkills } from "./skills-check.mjs";
++import { findProjectRoot, loadSafeguards, matchSensitive } from "./safeguards.mjs";
++import { runRatchet } from "./ratchet.mjs";
++import { runFreshness } from "./freshness.mjs";
++import { runChecks, checkForBaseline } from "./checks.mjs";
++import { vendor } from "./vendor.mjs";
++import { findReviewDocs } from "./reviewdocs.mjs";
++import { readApproval, writeApproval, clearApproval, isExpired } from "./approval.mjs";
++
++const here = dirname(fileURLToPath(import.meta.url));
++
++function flag(args, name) {
++  const i = args.indexOf(name);
++  return i >= 0 ? args[i + 1] : undefined;
++}
++
++function projectRoot(args) {
++  const given = flag(args, "--root");
++  const root = given ? (existsSync(join(resolve(given), ".clean-claude")) ? resolve(given) : null) : findProjectRoot(process.cwd());
++  if (!root) console.error("not a clean-claude project");
++  return root;
++}
++
++// Each handler takes args and returns an exit code (or a promise of one). Later tasks add commands here.
++export const commands = {
++  "check-packs"(args) {
++    const dir = args.find((a) => !a.startsWith("--"));
++    if (!dir) {
++      console.error("usage: check-packs <dir>");
++      return 2;
++    }
++    if (!existsSync(resolve(dir))) {
++      console.error(`no such directory: ${dir}`);
++      return 2;
++    }
++    const packs = loadPacks(resolve(dir));
++    const errors = validatePacks(packs);
++    if (errors.length) {
++      console.log(errors.join("\n"));
++      return 1;
++    }
++    console.log(`ok: ${packs.length} packs`);
++    return 0;
++  },
++  "check-skills"(args) {
++    const dir = args.find((a) => !a.startsWith("--"));
++    if (!dir) {
++      console.error("usage: check-skills <dir>");
++      return 2;
++    }
++    if (!existsSync(resolve(dir))) {
++      console.error(`no such directory: ${dir}`);
++      return 2;
++    }
++    const errors = validateSkills(resolve(dir));
++    if (errors.length) {
++      console.log(errors.join("\n"));
++      return 1;
++    }
++    console.log("ok: skills valid");
++    return 0;
++  },
++  async freshness(args) {
++    const mi = args.indexOf("--max-age");
++    const dir = args.find((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1));
++    const maxAge = mi >= 0 ? args[mi + 1] : "180";
++    if (!dir || !/^\d+$/.test(maxAge ?? "")) {
++      console.error("usage: freshness <packsDir> [--max-age <days>] [--json]");
++      return 2;
++    }
++    try {
++      const { code, report } = await runFreshness({ packsDir: resolve(dir), maxAgeDays: Number(maxAge), json: args.includes("--json") });
++      console.log(report);
++      return code;
++    } catch (e) {
++      // an uncaught throw would exit 1, which the workflow reads as "packs flagged"
++      console.error(`freshness: ${e.message}`);
++      return 2;
++    }
++  },
++  detect(args) {
++    const root = resolve(flag(args, "--root") ?? ".");
++    const packsDir = resolve(flag(args, "--packs") ?? resolve(here, "../packs"));
++    console.log(JSON.stringify({ packs: detectPacks(root, loadPacks(packsDir)) }, null, 2));
++    return 0;
++  },
++  "review-docs"(args) {
++    const root = resolve(flag(args, "--root") ?? ".");
++    console.log(JSON.stringify({ docs: findReviewDocs(root) }, null, 2));
++    return 0;
++  },
++  sensitive(args) {
++    const root = projectRoot(args);
++    if (!root) return 2;
++    const ri = args.indexOf("--root");
++    const paths = args.filter((a, i) => !(ri >= 0 && (i === ri || i === ri + 1)));
++    const sg = loadSafeguards(root);
++    console.log(JSON.stringify(Object.fromEntries(paths.map((p) => [p, matchSensitive(root, p, sg)])), null, 2));
++    return 0;
++  },
++  approve(args) {
++    const root = projectRoot(args);
++    if (!root) return 2;
++    if (args.includes("--clear")) {
++      clearApproval(root);
++      return 0;
++    }
++    if (args.includes("--status")) {
++      const approval = readApproval(root);
++      console.log(JSON.stringify({ approval, expired: approval ? isExpired(approval) : false }, null, 2));
++      return 0;
++    }
++    const plan = flag(args, "--plan");
++    const areas = (flag(args, "--areas") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
++    if (!plan || areas.length === 0) {
++      console.error("usage: approve --plan <file> --areas a,b [--root R] | --clear | --status");
++      return 2;
++    }
++    if (existsSync(join(root, ".clean-claude", "safeguards.json"))) {
++      let known = null;
++      try {
++        known = new Set(loadSafeguards(root).areas.map((a) => a.id));
++      } catch {}
++      const unknown = known ? areas.filter((a) => !known.has(a)) : [];
++      if (unknown.length) {
++        console.error(`unknown area id(s): ${unknown.join(", ")}`);
++        return 2;
++      }
++    }
++    console.log(JSON.stringify(writeApproval(root, { plan, areas }), null, 2));
++    return 0;
++  },
++  async ratchet(args) {
++    const sep = args.indexOf("--");
++    const cmd = sep >= 0 ? args.slice(sep + 1) : [];
++    const head = sep >= 0 ? args.slice(0, sep) : args;
++    const baselinePath = flag(head, "--baseline");
++    if (sep < 0 || cmd.length === 0 || !baselinePath) {
++      console.error("usage: ratchet --baseline F [--format sarif|eslint-json|lines] [--report P] [--update] -- <cmd...>");
++      return 2;
++    }
++    try {
++      let format = flag(head, "--format");
++      let report = flag(head, "--report");
++      let cwd = process.cwd();
++      // A baseline that belongs to a checks.json entry is recorded exactly as run-checks will compare it:
++      // format, report and cwd come from the entry, and contradicting flags are refused.
++      const root = findProjectRoot(cwd);
++      const entry = root ? checkForBaseline(root, resolve(baselinePath)) : undefined;
++      if (entry) {
++        for (const [name, given, want] of [["--format", format, entry.format ?? "lines"], ["--report", report, entry.report]]) {
++          const same = name === "--report" && given !== undefined && want !== undefined ? resolve(cwd, given) === resolve(root, want) : given === want;
++          if (given !== undefined && !same) {
++            console.error(`ratchet: ${name} ${given} contradicts checks.json entry "${entry.name}" (${name.slice(2)} ${want ?? "none"}); use the entry's values`);
++            return 2;
++          }
++        }
++        format = entry.format;
++        report = entry.report;
++        cwd = root;
++      }
++      const { code, report: out } = await runRatchet({
++        baselinePath: resolve(baselinePath),
++        cmd,
++        update: head.includes("--update"),
++        cwd,
++        format: format ?? undefined,
++        report: report ?? undefined,
++      });
++      console.log(out);
++      return code;
++    } catch (e) {
++      console.error(`ratchet: ${e.message}`);
++      return 2;
++    }
++  },
++  vendor(args) {
++    const root = resolve(flag(args, "--root") ?? ".");
++    const packIds = (flag(args, "--packs") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
++    const packsDir = resolve(flag(args, "--packs-dir") ?? resolve(here, "../packs"));
++    try {
++      console.log(JSON.stringify(vendor({ root, packsDir, packIds, scriptsDir: here }), null, 2));
++      return 0;
++    } catch (e) {
++      console.error(`vendor: ${e.message}`);
++      return 2;
++    }
++  },
++  async "run-checks"(args) {
++    const root = projectRoot(args);
++    if (!root) return 2;
++    try {
++      const { code, report } = await runChecks(root);
++      console.log(report);
++      return code;
++    } catch (e) {
++      console.error(e.message);
++      return 2;
++    }
++  },
++};
++
++export async function main(argv) {
++  const handler = commands[argv[0]];
++  if (!handler) {
++    console.error(`usage: cli.mjs <${Object.keys(commands).join("|")}> [args]`);
++    return 2;
++  }
++  return await handler(argv.slice(1));
++}
++
++if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  process.exitCode = await main(process.argv.slice(2));
++}
+diff --git a/.clean-claude/bin/freshness.mjs b/.clean-claude/bin/freshness.mjs
+new file mode 100644
+index 0000000..0c69966
+--- /dev/null
++++ b/.clean-claude/bin/freshness.mjs
+@@ -0,0 +1,185 @@
++// Pack freshness: does each technology pack's `versions` range cover the latest stable upstream
++// release, and was it checked recently? Zero dependencies; `fetchImpl` is injectable for tests.
++import { existsSync } from "node:fs";
++import { loadPacks } from "./packs.mjs";
++
++export const USER_AGENT = "clean-claude-pack-freshness";
++export const UPSTREAM_SCHEMES = ["npm", "pypi", "maven", "nuget", "go", "crates", "endoflife"];
++
++const COMPARATOR = /^(>=|>|<=|<|=)(\d+(?:\.\d+){0,2})$/;
++const WILDCARD = /^(\d+)(?:\.(\d+))?\.x$/;
++// Stable: numeric dot parts, optionally a Maven release qualifier. Build metadata (+...) is ignored.
++const STABLE = /^v?(\d+(?:\.\d+)*)(?:\.(?:RELEASE|Final|GA))?$/i;
++
++const triple = (s) => {
++  const p = s.split(".").map(Number);
++  return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
++};
++
++function cmp(a, b) {
++  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
++  return 0;
++}
++
++/** Parse a stable version to [major, minor, patch]; null for prereleases or junk. */
++function parseVersion(v) {
++  const m = String(v).trim().replace(/\+.*$/, "").match(STABLE);
++  return m ? triple(m[1]) : null;
++}
++
++export function parseRange(range) {
++  if (typeof range !== "string" || range.trim() === "") throw new RangeError(`empty version range`);
++  return range.split("||").map((group) => {
++    const tokens = group.trim().split(/\s+/).filter(Boolean);
++    if (!tokens.length) throw new RangeError(`empty group in version range "${range}"`);
++    return tokens.flatMap((t) => {
++      let m = t.match(COMPARATOR);
++      if (m) return [{ op: m[1], version: triple(m[2]) }];
++      m = t.match(WILDCARD);
++      if (m) {
++        const major = Number(m[1]);
++        if (m[2] === undefined) return [{ op: ">=", version: [major, 0, 0] }, { op: "<", version: [major + 1, 0, 0] }];
++        const minor = Number(m[2]);
++        return [{ op: ">=", version: [major, minor, 0] }, { op: "<", version: [major, minor + 1, 0] }];
++      }
++      throw new RangeError(`unsupported comparator "${t}" in version range "${range}"`);
++    });
++  });
++}
++
++const OPS = { ">=": (c) => c >= 0, ">": (c) => c > 0, "<=": (c) => c <= 0, "<": (c) => c < 0, "=": (c) => c === 0 };
++
++export function satisfies(version, range) {
++  const groups = parseRange(range);
++  const v = parseVersion(version);
++  if (!v) return false;
++  return groups.some((g) => g.every(({ op, version: r }) => OPS[op](cmp(v, r))));
++}
++
++function newestStable(versions) {
++  let best = null;
++  let bestV = null;
++  for (const s of versions) {
++    const v = parseVersion(s);
++    if (v && (!bestV || cmp(v, bestV) > 0)) [best, bestV] = [s, v];
++  }
++  if (!best) throw new Error("no stable release found");
++  return best;
++}
++
++function requireStable(v, upstream) {
++  if (!v || !parseVersion(v)) throw new Error(`${upstream}: no stable release (got ${JSON.stringify(v ?? null)})`);
++  return String(v).replace(/^v/, "");
++}
++
++// Go module proxy case-encoding: each uppercase letter becomes "!" + lowercase.
++const goEscape = (mod) => mod.replace(/[A-Z]/g, (c) => `!${c.toLowerCase()}`);
++
++async function get(fetchImpl, url, as = "json") {
++  const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
++  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
++  return as === "text" ? res.text() : res.json();
++}
++
++export async function latestVersion(upstream, fetchImpl = fetch) {
++  const i = String(upstream).indexOf(":");
++  const scheme = i > 0 ? upstream.slice(0, i) : "";
++  const name = i > 0 ? upstream.slice(i + 1) : "";
++  if (!UPSTREAM_SCHEMES.includes(scheme) || !name) throw new Error(`unknown upstream "${upstream}"`);
++  switch (scheme) {
++    case "npm":
++      return requireStable((await get(fetchImpl, `https://registry.npmjs.org/${name}/latest`)).version, upstream);
++    case "pypi":
++      return requireStable((await get(fetchImpl, `https://pypi.org/pypi/${encodeURIComponent(name)}/json`)).info?.version, upstream);
++    case "maven": {
++      // search.maven.org's Solr index lags months behind; the repository metadata is authoritative.
++      const [group, artifact] = name.split(":");
++      if (!group || !artifact) throw new Error(`unknown upstream "${upstream}": expected maven:<group>:<artifact>`);
++      const xml = await get(fetchImpl, `https://repo1.maven.org/maven2/${group.replaceAll(".", "/")}/${artifact}/maven-metadata.xml`, "text");
++      return newestStable([...xml.matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1].trim()));
++    }
++    case "nuget": {
++      const data = await get(fetchImpl, `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`);
++      return newestStable(data.versions ?? []);
++    }
++    case "go":
++      return requireStable((await get(fetchImpl, `https://proxy.golang.org/${goEscape(name)}/@latest`)).Version, upstream);
++    case "crates":
++      return requireStable((await get(fetchImpl, `https://crates.io/api/v1/crates/${encodeURIComponent(name)}`)).crate?.max_stable_version, upstream);
++    case "endoflife": {
++      const cycles = await get(fetchImpl, `https://endoflife.date/api/${encodeURIComponent(name)}.json`);
++      return newestStable((Array.isArray(cycles) ? cycles : []).map((c) => c.latest).filter((v) => typeof v === "string"));
++    }
++  }
++}
++
++/** True for a real calendar date written as YYYY-MM-DD. */
++export function isIsoDate(s) {
++  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
++  const d = new Date(`${s}T00:00:00Z`);
++  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
++}
++
++const DAY = 86_400_000;
++
++export async function checkFreshness(packs, { now = new Date(), maxAgeDays = 180, fetchImpl = fetch } = {}) {
++  const tech = packs.filter((p) => p.layer === "technology");
++  return Promise.all(
++    tech.map(async (p) => {
++      const r = { id: p.id, upstream: p.upstream ?? null, range: p.versions ?? null, latest: null, covered: null, checked: p.checked ?? null, ageDays: null, stale: false, error: null };
++      if (isIsoDate(p.checked)) {
++        r.ageDays = Math.floor((now.getTime() - Date.parse(`${p.checked}T00:00:00Z`)) / DAY);
++        r.stale = r.ageDays > maxAgeDays;
++      } else {
++        r.error = `invalid checked date ${JSON.stringify(p.checked ?? null)}`;
++      }
++      try {
++        if (!p.upstream) throw new Error("missing upstream");
++        r.latest = await latestVersion(p.upstream, fetchImpl);
++        r.covered = satisfies(r.latest, p.versions);
++      } catch (e) {
++        r.error = r.error ? `${r.error}; ${e.message}` : e.message;
++      }
++      return r;
++    }),
++  );
++}
++
++const statusOf = (r) => (r.covered === false ? "OUTDATED" : r.stale ? "STALE" : r.error ? "ERROR" : "OK");
++
++function line(r) {
++  const parts = [r.status.padEnd(8), r.id.padEnd(16), String(r.upstream ?? "-").padEnd(28)];
++  if (r.latest) parts.push(`latest ${r.latest} ${r.covered ? "in" : "NOT in"} "${r.range}"`);
++  parts.push(`checked ${r.checked ?? "-"}${r.ageDays === null ? "" : ` (${r.ageDays}d${r.stale ? ", too old" : ""})`}`);
++  if (r.error) parts.push(`error: ${r.error}`);
++  return parts.join("  ").trimEnd();
++}
++
++export async function runFreshness({ packsDir, maxAgeDays = 180, json = false, fetchImpl = fetch, now = new Date() }) {
++  if (!existsSync(packsDir)) return { code: 2, report: `no such directory: ${packsDir}` };
++  const results = (await checkFreshness(loadPacks(packsDir), { now, maxAgeDays, fetchImpl })).map((r) => ({ ...r, status: statusOf(r) }));
++  const flagged = results.some((r) => r.covered === false || r.stale);
++  const code = flagged ? 1 : results.some((r) => r.error) ? 2 : 0;
++  const report = json ? JSON.stringify({ maxAgeDays, packs: results }, null, 2) : results.map(line).join("\n");
++  return { code, report };
++}
++
++// Registry data goes into a public issue: keep version strings to version characters and errors to one plain line.
++const cleanVersion = (v) => String(v ?? "").replace(/[^0-9A-Za-z.+-]/g, "");
++const cleanError = (e) => String(e ?? "").replace(/\s+/g, " ").replace(/[^\w .:/()"',=+-]/g, "").slice(0, 200).trim();
++
++/** Markdown body of the weekly pack-freshness issue, from runFreshness's --json output. */
++export function renderIssue({ packs, maxAgeDays }) {
++  const out = ["Packs that need a refresh (from the weekly `npm run check-freshness`).", ""];
++  const section = (title, items, fmt) => {
++    if (!items.length) return;
++    out.push(title, "");
++    for (const p of items) out.push(fmt(p));
++    out.push("");
++  };
++  section("## OUTDATED: latest stable release is outside `versions`", packs.filter((p) => p.covered === false), (p) => `- \`${p.id}\` (${p.upstream}): latest ${cleanVersion(p.latest)}, range \`${p.range}\``);
++  section(`## STALE: \`checked\` is older than ${maxAgeDays} days`, packs.filter((p) => p.stale), (p) => `- \`${p.id}\`: checked ${p.checked} (${p.ageDays} days ago)`);
++  section("## ERROR: registry lookup failed", packs.filter((p) => p.error), (p) => `- \`${p.id}\` (${p.upstream ?? "-"}): ${cleanError(p.error)}`);
++  out.push('To refresh a pack: re-verify it against the upstream docs, update its content and `versions`, and bump `checked`. See README, "Keeping packs current".');
++  return out.join("\n") + "\n";
++}
+diff --git a/.clean-claude/bin/frontmatter.mjs b/.clean-claude/bin/frontmatter.mjs
+new file mode 100644
+index 0000000..752413e
+--- /dev/null
++++ b/.clean-claude/bin/frontmatter.mjs
+@@ -0,0 +1,59 @@
++// Minimal frontmatter parser: `key: value`, `key: [a, b]`, and one nested map level (2-space indent).
++
++function unquote(s) {
++  s = s.trim();
++  if (s.length >= 2 && ((s[0] === '"' && s.at(-1) === '"') || (s[0] === "'" && s.at(-1) === "'"))) {
++    return s.slice(1, -1);
++  }
++  return s;
++}
++
++function splitList(inner) {
++  const items = [];
++  let cur = "";
++  let quote = null;
++  for (const ch of inner) {
++    if (quote) {
++      if (ch === quote) quote = null;
++      cur += ch;
++    } else if (ch === '"' || ch === "'") {
++      quote = ch;
++      cur += ch;
++    } else if (ch === ",") {
++      items.push(cur);
++      cur = "";
++    } else cur += ch;
++  }
++  items.push(cur);
++  return items.map(unquote).filter((s) => s !== "");
++}
++
++function parseValue(raw) {
++  const v = raw.trim();
++  if (v.startsWith("[") && v.endsWith("]")) return splitList(v.slice(1, -1));
++  return unquote(v);
++}
++
++export function parseFrontmatter(text) {
++  const lines = text.split(/\r?\n/);
++  if (lines[0].trim() !== "---") return { data: {}, body: text };
++  const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
++  if (end === -1) throw new Error("unterminated frontmatter");
++  const data = {};
++  let nested = null;
++  for (const line of lines.slice(1, end)) {
++    if (line.trim() === "" || line.trim().startsWith("#")) continue;
++    const m = line.match(/^(\s*)([A-Za-z0-9_-]+):\s*(.*)$/);
++    if (!m) continue;
++    const [, indent, key, rest] = m;
++    if (indent.length >= 2 && nested) {
++      nested[key] = parseValue(rest);
++    } else if (rest.trim() === "") {
++      nested = data[key] = {};
++    } else {
++      nested = null;
++      data[key] = parseValue(rest);
++    }
++  }
++  return { data, body: lines.slice(end + 1).join("\n") };
++}
+diff --git a/.clean-claude/bin/glob.mjs b/.clean-claude/bin/glob.mjs
+new file mode 100644
+index 0000000..a0d7325
+--- /dev/null
++++ b/.clean-claude/bin/glob.mjs
+@@ -0,0 +1,44 @@
++import { readdirSync } from "node:fs";
++import { join } from "node:path";
++
++export const SKIP_DIRS = [".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".clean-claude"];
++
++export const toPosix = (p) => p.replace(/\\/g, "/");
++
++export function globToRegExp(glob) {
++  const g = toPosix(glob);
++  let re = "";
++  for (let i = 0; i < g.length; i++) {
++    const c = g[i];
++    if (c === "*") {
++      if (g[i + 1] === "*") {
++        if (g[i + 2] === "/") {
++          re += "(?:.*/)?"; // zero or more segments
++          i += 2;
++        } else {
++          re += ".*";
++          i += 1;
++        }
++      } else re += "[^/]*";
++    } else if (c === "?") re += "[^/]";
++    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
++  }
++  return new RegExp(`^${re}$`);
++}
++
++export const matchGlob = (relPosixPath, glob) => globToRegExp(glob).test(relPosixPath);
++
++// A file directly in root has depth 1.
++export function walkFiles(root, { maxDepth = Infinity } = {}) {
++  const out = [];
++  const walk = (abs, rel, depth) => {
++    for (const e of readdirSync(abs, { withFileTypes: true })) {
++      const r = rel ? `${rel}/${e.name}` : e.name;
++      if (e.isDirectory()) {
++        if (!SKIP_DIRS.includes(e.name) && depth < maxDepth) walk(join(abs, e.name), r, depth + 1);
++      } else if (e.isFile() && depth <= maxDepth) out.push(r);
++    }
++  };
++  walk(root, "", 1);
++  return out.sort();
++}
+diff --git a/.clean-claude/bin/hook.mjs b/.clean-claude/bin/hook.mjs
+new file mode 100644
+index 0000000..3884064
+--- /dev/null
++++ b/.clean-claude/bin/hook.mjs
+@@ -0,0 +1,256 @@
++import { readFileSync, realpathSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { homedir } from "node:os";
++import { dirname, resolve } from "node:path";
++import { toPosix } from "./glob.mjs";
++import { findProjectRoot, loadSafeguards, matchSensitive, relativePaths, briefPaths, SafeguardsError } from "./safeguards.mjs";
++import { readApproval, clearApproval, isCovered, STATE_DIR } from "./approval.mjs";
++
++const FILE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
++const STATE_REASON = 'Approval state can only be written by the human-approved "approve" command.';
++const WRITE_TOKENS = [">", "tee ", "sed -i", "mv ", "cp ", "rm ", "truncate "];
++
++const PROTECTED_REASON =
++  "This is a clean-claude protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
++const RATCHET_REASON =
++  "clean-claude baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
++const REMOVE_CONFIG_REASON =
++  "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
++const SETTINGS_REASON =
++  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
++const BRIEF_REASON =
++  "This is a project review doc used as a clean-claude safeguard brief. Changing it changes what the review checks. The human must review this change.";
++const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
++const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
++const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
++// Only these exact, side-effect-free forms skip the approval prompt.
++const SAFE_APPROVE_RE = /^node\s+[^\s;&|"'`$<>()\\#]*cli\.mjs\s+approve\s+--(?:status|clear)(?:\s+--root\s+[^\s;&|"'`$<>()\\#]+)?$/;
++
++const isProtected = (relRaw) => {
++  const rel = relRaw.toLowerCase();
++  return rel === ".clean-claude/safeguards.json" ||
++  rel === ".clean-claude/checks.json" ||
++  [".clean-claude/bin/", ".clean-claude/packs/", ".clean-claude/baselines/"].some((p) => rel.startsWith(p));
++};
++
++// Plan and spec docs are never in a sensitive area: the safeguard flow itself writes them.
++const EXEMPT_DOC_DIRS = ["docs/clean-claude/", "docs/superpowers/"];
++const isExemptDoc = (root, file) => {
++  const rels = relativePaths(root, file);
++  return rels.length > 0 && rels.every((r) => EXEMPT_DOC_DIRS.some((d) => r.toLowerCase().startsWith(d)));
++};
++
++const PROJECT_SETTINGS = new Set([".claude/settings.json", ".claude/settings.local.json"]);
++function isClaudeSettings(root, abs) {
++  if (relativePaths(root, abs).some((r) => PROJECT_SETTINGS.has(r.toLowerCase()))) return true;
++  const userDir = `${toPosix(resolve(homedir(), ".claude")).toLowerCase()}/`;
++  const target = toPosix(abs).toLowerCase();
++  return target.startsWith(userDir) && /^settings[^/]*\.json$/.test(target.slice(userDir.length));
++}
++
++const context = (additionalContext) => ({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } });
++const decide = (permissionDecision, permissionDecisionReason) => ({
++  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason },
++});
++
++export function sessionStart({ cwd, source } = {}) {
++  const root = findProjectRoot(cwd ?? process.cwd());
++  // Approvals end with the session; resume, clear and compact continue it.
++  if (root && source === "startup") clearApproval(root);
++  return context(
++    root
++      ? "This repository uses clean-claude. Before planning or writing code, load the using-clean-claude skill and follow .clean-claude/profile.md."
++      : "clean-claude is installed. If the user starts substantial work in a repository without .clean-claude/, offer to run the clean-init skill once.",
++  );
++}
++
++const areaReason = (file, ids) =>
++  `"${file}" is in sensitive area(s) ${ids.join(", ")}, which this plan has not approved. Load the clean-safeguard skill: run its AI review, then ask the human to approve the plan scope.`;
++
++const insideState = (root, file) =>
++  relativePaths(root, file).some((r) => {
++    const l = r.toLowerCase();
++    return l === STATE_DIR || l.startsWith(`${STATE_DIR}/`);
++  });
++
++function loadOrError(root) {
++  try {
++    return { safeguards: loadSafeguards(root) };
++  } catch (e) {
++    if (e instanceof SafeguardsError) return { error: e.message };
++    throw e;
++  }
++}
++
++function fileToolDecision(root, input, file, now) {
++  if (insideState(root, file)) return decide("deny", STATE_REASON);
++  if (isClaudeSettings(root, file)) return decide("ask", SETTINGS_REASON);
++  const protectedTarget = relativePaths(root, file).some(isProtected);
++  const { safeguards, error } = loadOrError(root);
++  if (protectedTarget) return decide("ask", PROTECTED_REASON);
++  if (error) {
++    return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
++  }
++  const briefs = briefPaths(safeguards).map((b) => b.toLowerCase());
++  if (relativePaths(root, file).some((r) => briefs.includes(r.toLowerCase()))) return decide("ask", BRIEF_REASON);
++  if (isExemptDoc(root, file)) return null;
++  const ids = matchSensitive(root, file, safeguards);
++  return isCovered(readApproval(root), ids, now) ? null : decide("deny", areaReason(file, ids));
++}
++
++const unquote = (v) => v.replace(/^(["'])(.*)\1$/, "$2");
++const flagValue = (cmd, flag) => {
++  const m = cmd.match(new RegExp(`--${flag}(?:=|\\s+)("[^"]*"|'[^']*'|\\S+)`));
++  return m ? unquote(m[1]) : "(not given)";
++};
++
++// Static glob prefix before the first wildcard, trailing "/" trimmed; only if >= 2 segments.
++function staticPrefix(glob) {
++  const cut = glob.search(/[*?]/);
++  const prefix = (cut === -1 ? glob : glob.slice(0, cut)).replace(/\/+$/, "");
++  return prefix.split("/").filter(Boolean).length >= 2 ? prefix : null;
++}
++
++// Longest literal path segment (no wildcard, >= 4 chars), e.g. "billing" from "**/billing/**".
++function literalSegment(glob) {
++  return toPosix(glob)
++    .split("/")
++    .filter((seg) => seg.length >= 4 && !/[*?]/.test(seg))
++    .reduce((best, seg) => (seg.length > best.length ? seg : best), "") || null;
++}
++
++const escapeRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
++const TOKEN_START = "(^|[\\s=<>|;&(])";
++// `<seg>/` at the start of a token, or `/<seg>/` anywhere.
++const segmentInCommand = (norm, seg) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(seg.toLowerCase())}/`).test(norm);
++
++// An exact-file area entry: the full path, or its last two segments after a `cd` (e.g. "api/deps.py").
++function fileInCommand(norm, file) {
++  const segs = toPosix(file).toLowerCase().split("/").filter(Boolean);
++  const tail = segs.slice(-2).join("/");
++  const full = segs.join("/");
++  const re = (v) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(v)}(?=$|[\\s;&|<>)])`);
++  return re(full).test(norm) || (segs.length > 2 && re(tail).test(norm)) ? file : null;
++}
++
++// Drops tokens that are paths under the exempt doc dirs, so they never match an area.
++function stripExemptDocs(norm, root) {
++  const rootRe = escapeRe(toPosix(root).toLowerCase());
++  const dirs = EXEMPT_DOC_DIRS.map((d) => escapeRe(d)).join("|");
++  // a token containing ".." is never exempt: it could traverse back into a sensitive area
++  return norm.replace(new RegExp(`${TOKEN_START}(?![^\\s;&|<>()]*\\.\\.)(?:${rootRe}/|\\./)?(?:${dirs})[^\\s;&|<>()]*`, "g"), "$1");
++}
++
++// `git [global options] commit|push`, within one shell segment.
++const GIT_COMMIT_RE = /\bgit\b[^;&|\n]*?\scommit\b/;
++const GIT_COMMIT_OR_PUSH_RE = /\bgit\b[^;&|\n]*?\s(?:commit|push)\b/;
++// `--no-verify` or a git-accepted abbreviation of it (`--no-veri`, `--no-verif`).
++const NO_VERIFY_RE = /(?:^|\s)--no-veri(?:fy?)?(?=\s|$)/;
++// commit's `-n`, alone or bundled (`-an`, `-nm`); a value-taking flag (m, f, c, t, u) ends the bundle.
++const SHORT_N_RE = /(?:^|\s)-(?:(?![mfctu])[a-z])*n[a-z]*(?=\s|$)/;
++const segments = (v) => v.split(/[;&|\n]/);
++
++// Is this command skipping git hooks? `lower` is the lowercased command with quotes kept.
++function skipsHooks(lower) {
++  const norm = lower.replace(/['"\\]/g, "");
++  if (segments(norm).some((seg) => GIT_COMMIT_OR_PUSH_RE.test(seg) && NO_VERIFY_RE.test(seg))) return true;
++  // A quoted argument with whitespace that isn't a flag (a commit message) is text, not flags.
++  const flags = lower.replace(/"(?!-)[^"]*\s[^"]*"|'(?!-)[^']*\s[^']*'/g, " ").replace(/['"\\]/g, "");
++  return segments(flags).some((seg) => GIT_COMMIT_RE.test(seg) && SHORT_N_RE.test(seg));
++}
++
++// Redirects that write nothing: `2>&1`, `>/dev/null`, `2>>/dev/null`.
++const HARMLESS_REDIRECT_RE = /\d*>&\d+|&?\d*>{1,2}\s*\/dev\/null\b/g;
++
++function bashDecision(root, input, now) {
++  const cmd = input.tool_input?.command;
++  if (typeof cmd !== "string") return null;
++  const trimmed = cmd.trim();
++  const norm = cmd.toLowerCase().replace(/['"\\]/g, "").replace(HARMLESS_REDIRECT_RE, " ");
++  // Collect every ask, run every deny check, then decide: any deny beats any ask.
++  const asks = [];
++  if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
++    asks.push(
++      `clean-claude approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
++    );
++  }
++  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".clean-claude")) asks.push(REMOVE_CONFIG_REASON);
++  if (/cli\.mjs/.test(norm) && /\bratchet\b/.test(norm) && /--update\b/.test(norm)) asks.push(RATCHET_REASON);
++  if (skipsHooks(cmd.toLowerCase())) asks.push(NO_VERIFY_REASON);
++  const deny = bashDenyReason(root, norm, now);
++  if (deny) return decide("deny", deny);
++  if (WRITE_TOKENS.some((t) => norm.includes(t))) {
++    if (norm.includes(".claude/settings")) asks.push(SETTINGS_REASON);
++    if (PROTECTED_BASH_HINTS.some((h) => norm.includes(h))) asks.push(PROTECTED_REASON);
++    if (mentionsBrief(root, norm)) asks.push(BRIEF_REASON);
++  }
++  return asks.length ? decide("ask", asks[0]) : null;
++}
++
++// Does the command name a review-doc brief, by its path or (after a cd) its file name?
++function mentionsBrief(root, norm) {
++  const { safeguards } = loadOrError(root);
++  if (!safeguards) return false;
++  return briefPaths(safeguards).some((b) => {
++    const name = b.toLowerCase().split("/").pop();
++    return new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(name)}(?=$|[\\s;&|<>)])`).test(norm);
++  });
++}
++
++// The deny reason for a Bash command (state dir, or a write into an unapproved area), or null.
++function bashDenyReason(root, norm, now) {
++  if (STATE_BASH_HINTS.some((h) => norm.includes(h))) return STATE_REASON;
++  if (!WRITE_TOKENS.some((t) => norm.includes(t))) return null;
++  const { safeguards } = loadOrError(root);
++  if (!safeguards) return null;
++  const approval = readApproval(root);
++  const target = stripExemptDocs(norm, root);
++  for (const area of safeguards.areas) {
++    if (isCovered(approval, [area.id], now)) continue;
++    const globs = area.paths.filter((g) => /[*?]/.test(g));
++    const files = area.paths.filter((g) => !/[*?]/.test(g));
++    const hit =
++      files.map((f) => fileInCommand(target, f)).find(Boolean) ??
++      globs.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
++      globs.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
++    if (hit) return areaReason(hit, [area.id]);
++  }
++  return null;
++}
++
++export function preToolUse(input, { now = Date.now() } = {}) {
++  const cwd = input.cwd ?? process.cwd();
++  if (FILE_TOOLS.has(input.tool_name)) {
++    const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
++    if (typeof target !== "string" || !target) return null;
++    const abs = resolve(cwd, toPosix(target));
++    const root = findProjectRoot(dirname(abs)) ?? findProjectRoot(cwd);
++    return root ? fileToolDecision(root, input, abs, now) : null;
++  }
++  const root = findProjectRoot(cwd);
++  if (!root) return null;
++  if (input.tool_name === "Bash") return bashDecision(root, input, now);
++  return null;
++}
++
++export function main(argv, stdin) {
++  try {
++    const input = JSON.parse(stdin);
++    const handlers = { "session-start": sessionStart, "pre-tool-use": preToolUse };
++    const handler = handlers[argv[0]];
++    if (!handler) throw new Error(`unknown event "${argv[0]}"`);
++    const out = handler(input);
++    if (out) process.stdout.write(JSON.stringify(out) + "\n");
++  } catch (e) {
++    process.stderr.write(`clean-claude hook error: ${e.message}\n`);
++  }
++  return 0;
++}
++
++if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  let stdin = "";
++  try {
++    stdin = readFileSync(0, "utf8");
++  } catch {}
++  process.exitCode = main(process.argv.slice(2), stdin);
++}
+diff --git a/.clean-claude/bin/packs.mjs b/.clean-claude/bin/packs.mjs
+new file mode 100644
+index 0000000..b811e35
+--- /dev/null
++++ b/.clean-claude/bin/packs.mjs
+@@ -0,0 +1,189 @@
++import { readdirSync, readFileSync, existsSync } from "node:fs";
++import { join, relative } from "node:path";
++import { parseFrontmatter } from "./frontmatter.mjs";
++import { matchGlob, toPosix, walkFiles } from "./glob.mjs";
++import { parseRange, isIsoDate, UPSTREAM_SCHEMES } from "./freshness.mjs";
++
++export const LAYERS = ["universal", "domain", "technology", "area"];
++const KINDS = ["language", "framework", "library"];
++const REQUIRED_HEADINGS = {
++  universal: ["Principles", "When not to"],
++  domain: ["Priorities", "Relax", "LLM anti-patterns"],
++  technology: ["Idioms", "LLM anti-patterns", "When not to", "Checks"],
++  area: ["Review brief", "Sensitive paths"],
++};
++const MAX_LINES = 150;
++
++const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
++
++function mdFiles(dir) {
++  const out = [];
++  for (const e of readdirSync(dir, { withFileTypes: true })) {
++    const p = join(dir, e.name);
++    if (e.isDirectory()) out.push(...mdFiles(p));
++    else if (e.isFile() && e.name.endsWith(".md")) out.push(p);
++  }
++  return out.sort();
++}
++
++export function loadPacks(dir) {
++  if (!existsSync(dir)) return [];
++  return mdFiles(dir).map((file) => {
++    const text = readFileSync(file, "utf8");
++    const path = toPosix(relative(dir, file));
++    let parsed;
++    try {
++      parsed = parseFrontmatter(text);
++    } catch (e) {
++      return { id: "", layer: "", extends: [], summary: "", detect: { files: [], contains: [], paths: [] }, path, body: text, lines: 0, parseError: e.message };
++    }
++    const { data, body } = parsed;
++    const d = data.detect && typeof data.detect === "object" ? data.detect : {};
++    return {
++      id: data.id ?? "",
++      layer: data.layer ?? "",
++      kind: data.kind,
++      extends: list(data.extends),
++      versions: data.versions,
++      upstream: data.upstream,
++      checked: data.checked,
++      applies: data.applies,
++      summary: data.summary ?? "",
++      detect: { files: list(d.files), contains: list(d.contains), paths: list(d.paths) },
++      path,
++      body,
++      lines: text.replace(/\n$/, "").split("\n").length,
++    };
++  });
++}
++
++function validUpstream(u) {
++  const m = typeof u === "string" && u.match(/^([a-z]+):(\S+)$/);
++  if (!m || !UPSTREAM_SCHEMES.includes(m[1])) return false;
++  return m[1] !== "maven" || /^[^:]+:[^:]+$/.test(m[2]);
++}
++
++const DAY = 86_400_000;
++
++export function validatePacks(packs, { now = new Date() } = {}) {
++  // one day of slack so a pack checked "today" east of UTC is not flagged
++  const latestChecked = new Date(now.getTime() + DAY).toISOString().slice(0, 10);
++  const errors = [];
++  const ids = new Set(packs.map((p) => p.id));
++  const seen = new Set();
++  for (const p of packs) {
++    const err = (m) => errors.push(`${p.path}: ${m}`);
++    if (p.parseError) {
++      err(p.parseError);
++      continue;
++    }
++    const stem = p.path.split("/").pop().replace(/\.md$/, "");
++    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id)) err(`id "${p.id}" must be kebab-case`);
++    if (p.id !== stem) err(`id must equal file name ("${p.id}" vs "${stem}")`);
++    if (seen.has(p.id)) err(`duplicate id "${p.id}"`);
++    seen.add(p.id);
++    if (!LAYERS.includes(p.layer)) err(`layer must be one of ${LAYERS.join(", ")}`);
++    if (!p.summary) err("missing summary");
++    if (p.layer === "technology") {
++      if (!KINDS.includes(p.kind)) err(`kind must be one of ${KINDS.join(", ")}`);
++      if (!p.versions) err("missing versions");
++      else {
++        try {
++          parseRange(p.versions);
++        } catch (e) {
++          err(`versions: ${e.message}`);
++        }
++      }
++      if (!p.upstream) err("missing upstream");
++      else if (!validUpstream(p.upstream)) err(`upstream "${p.upstream}" must be one of ${UPSTREAM_SCHEMES.map((s) => `${s}:`).join(", ")} followed by a name (maven:<group>:<artifact>)`);
++      if (!p.checked) err("missing checked");
++      else if (!isIsoDate(p.checked)) err(`checked "${p.checked}" must be a real date YYYY-MM-DD`);
++      else if (p.checked > latestChecked) err(`checked "${p.checked}" is in the future`);
++      if (p.kind === "framework" && p.extends.length === 0) err("framework pack needs non-empty extends");
++    } else {
++      for (const key of ["upstream", "checked", "versions"]) if (p[key] !== undefined) err(`${key} is only allowed on technology packs`);
++    }
++    if (p.applies !== undefined) {
++      if (p.layer !== "technology" && p.layer !== "domain") err("applies is only allowed on technology and domain packs (areas use ## Sensitive paths)");
++      else if (!Array.isArray(p.applies) || p.applies.length === 0) err("applies must be a non-empty inline list of globs");
++      else if (!p.applies.every((g) => typeof g === "string" && g.trim() !== "")) err("applies items must be non-empty strings");
++    }
++    for (const x of p.extends) if (!ids.has(x)) err(`extends unknown pack "${x}"`);
++    const headings = new Set([...p.body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]));
++    for (const h of REQUIRED_HEADINGS[p.layer] ?? []) if (!headings.has(h)) err(`missing section "${h}"`);
++    if (p.lines > MAX_LINES) err(`exceeds ${MAX_LINES} lines (${p.lines})`);
++  }
++  return errors;
++}
++
++function depthOf(p, byId, seen = new Set()) {
++  if (!p.extends.length || seen.has(p.id)) return 0;
++  seen.add(p.id);
++  return 1 + Math.max(...p.extends.map((x) => (byId.get(x) ? depthOf(byId.get(x), byId, new Set(seen)) : 0)));
++}
++
++function sortPacks(packs, all) {
++  const byId = new Map(all.map((p) => [p.id, p]));
++  const key = (p) => [LAYERS.indexOf(p.layer), depthOf(p, byId)];
++  return [...packs].sort((a, b) => {
++    const [la, da] = key(a);
++    const [lb, db] = key(b);
++    return la - lb || da - db || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
++  });
++}
++
++export function composeOrder(packs, ids) {
++  const byId = new Map(packs.map((p) => [p.id, p]));
++  const want = new Set();
++  const add = (id) => {
++    const p = byId.get(id);
++    if (!p || want.has(id)) return;
++    want.add(id);
++    p.extends.forEach(add);
++  };
++  ids.forEach(add);
++  return sortPacks([...want].map((id) => byId.get(id)), packs);
++}
++
++export function detectPacks(root, packs) {
++  const shallow = walkFiles(root, { maxDepth: 3 });
++  let full = null;
++  const contentCache = new Map();
++  const read = (f) => {
++    if (!contentCache.has(f)) {
++      try {
++        contentCache.set(f, readFileSync(join(root, f), "utf8").toLowerCase());
++      } catch {
++        contentCache.set(f, "");
++      }
++    }
++    return contentCache.get(f);
++  };
++  const matched = [];
++  for (const p of packs) {
++    if (p.layer === "universal") {
++      matched.push({ p, suggested: false });
++      continue;
++    }
++    const { files, contains, paths } = p.detect;
++    let hit = false;
++    if (files.length) {
++      hit = shallow.some(
++        (f) => files.some((g) => matchGlob(f, g)) && (!contains.length || contains.some((c) => read(f).includes(c.toLowerCase()))),
++      );
++    }
++    if (!hit && paths.length) {
++      full ??= walkFiles(root);
++      hit = full.some((f) => paths.some((g) => matchGlob(f, g)));
++    }
++    if (hit) matched.push({ p, suggested: p.layer === "domain" || p.layer === "area" });
++  }
++  const flag = new Map(matched.map(({ p, suggested }) => [p.id, suggested]));
++  return sortPacks(matched.map((m) => m.p), packs).map((p) => ({
++    id: p.id,
++    layer: p.layer,
++    path: p.path,
++    suggested: flag.get(p.id),
++    ...(p.applies === undefined ? {} : { applies: p.applies }),
++  }));
++}
+diff --git a/.clean-claude/bin/ratchet.mjs b/.clean-claude/bin/ratchet.mjs
+new file mode 100644
+index 0000000..6d65341
+--- /dev/null
++++ b/.clean-claude/bin/ratchet.mjs
+@@ -0,0 +1,276 @@
++import { spawn } from "node:child_process";
++import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync, lstatSync } from "node:fs";
++import { dirname, resolve, isAbsolute, sep } from "node:path";
++import { toPosix } from "./glob.mjs";
++
++const LINE = /^([^\s:][^:]*):(\d+)(?::\d+)?:\s*([A-Za-z][\w./-]*)/;
++
++export function parseViolations(output) {
++  const counts = {};
++  for (const line of output.split(/\r?\n/)) {
++    const m = LINE.exec(line);
++    if (!m) continue;
++    const key = `${toPosix(m[1])}|${m[3]}`;
++    counts[key] = (counts[key] ?? 0) + 1;
++  }
++  return counts;
++}
++
++export const FORMATS = ["lines", "sarif", "eslint-json"];
++
++const TMP_DIR = ".clean-claude/.tmp";
++
++/** True when `report` is relative, has no `..` and resolves under <cwd>/.clean-claude/.tmp/. */
++export function isValidReportPath(report, cwd) {
++  if (typeof report !== "string" || !report || isAbsolute(report) || /^[A-Za-z]:|^[\\/]/.test(report)) return false;
++  if (report.split(/[\\/]/).includes("..")) return false;
++  const root = resolve(cwd, TMP_DIR);
++  return resolve(cwd, report).startsWith(root + sep);
++}
++
++const isUnder = (child, parent) => child === parent || child.startsWith(parent + sep);
++
++/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .clean-claude/.tmp. */
++function reportConfined(cwd, reportPath) {
++  try {
++    const realCwd = realpathSync(cwd);
++    const claudeDir = resolve(cwd, ".clean-claude");
++    const claudeSt = lstatSync(claudeDir, { throwIfNoEntry: false });
++    if (!claudeSt) return true; // nothing exists yet, so no symlink can redirect the lexically valid path
++    const realClaude = realpathSync(claudeDir);
++    if (!isUnder(realClaude, realCwd)) return false;
++    const tmpDir = resolve(cwd, TMP_DIR);
++    const tmpSt = lstatSync(tmpDir, { throwIfNoEntry: false });
++    if (!tmpSt) return true;
++    if (tmpSt.isSymbolicLink() || !tmpSt.isDirectory()) return false;
++    const realTmp = realpathSync(tmpDir);
++    if (!isUnder(realTmp, realClaude)) return false;
++    let anc = dirname(reportPath);
++    while (!lstatSync(anc, { throwIfNoEntry: false })) anc = dirname(anc);
++    if (!isUnder(realpathSync(anc), realTmp)) return false;
++    const self = lstatSync(reportPath, { throwIfNoEntry: false });
++    return !(self && self.isSymbolicLink());
++  } catch {
++    return false;
++  }
++}
++
++/** URI or path -> posix path, relative to cwd when it lies under it. Percent-decodes only when `decode`. */
++function relPath(raw, cwd, decode = false) {
++  let p = String(raw);
++  if (p.startsWith("file://")) {
++    p = p.slice("file://".length);
++    if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
++    decode = true;
++  }
++  if (decode) {
++    try {
++      p = decodeURIComponent(p);
++    } catch {
++      // keep as-is
++    }
++  }
++  p = toPosix(p);
++  while (p.startsWith("./")) p = p.slice(2);
++  // tools report real paths, so also try cwd with symlinks resolved (e.g. macOS /var -> /private/var)
++  let real = cwd;
++  try {
++    real = realpathSync(cwd);
++  } catch {
++    // cwd may not exist
++  }
++  for (const c of [cwd, real]) {
++    const base = toPosix(c).replace(/\/+$/, "");
++    if (base && p.startsWith(`${base}/`)) return p.slice(base.length + 1);
++  }
++  return p;
++}
++
++const bump = (counts, key) => {
++  counts[key] = (counts[key] ?? 0) + 1;
++};
++
++// SARIF result kinds that are not findings (kind defaults to "fail"); level "none" is not a finding either.
++const NOT_FAILING_KINDS = ["pass", "notApplicable", "informational"];
++
++export function parseSarif(text, cwd) {
++  const doc = JSON.parse(text);
++  if (!doc || !Array.isArray(doc.runs)) throw new Error('missing "runs" array');
++  const counts = {};
++  for (const run of doc.runs ?? []) {
++    for (const r of run.results ?? []) {
++      if (Array.isArray(r.suppressions) && r.suppressions.length) continue;
++      if (NOT_FAILING_KINDS.includes(r.kind) || r.level === "none") continue;
++      const rule = r.ruleId ?? r.rule?.id ?? "unknown";
++      const uri = r.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
++      bump(counts, `${uri === undefined ? "(no file)" : relPath(uri, cwd, true)}|${rule}`);
++    }
++  }
++  return counts;
++}
++
++export function parseEslintJson(text, cwd) {
++  const doc = JSON.parse(text);
++  if (!Array.isArray(doc)) throw new Error("expected a JSON array of file results");
++  const counts = {};
++  for (const f of doc) {
++    for (const m of f.messages ?? []) {
++      const rule = m.ruleId ?? (m.fatal ? "eslint-fatal" : "eslint");
++      bump(counts, `${relPath(f.filePath, cwd)}|${rule}`);
++    }
++  }
++  return counts;
++}
++
++const JSON_PARSERS = { sarif: parseSarif, "eslint-json": parseEslintJson };
++
++export function compareCounts(baseline, current) {
++  const added = [];
++  const improved = [];
++  for (const key of new Set([...Object.keys(baseline), ...Object.keys(current)])) {
++    const b = baseline[key] ?? 0;
++    const c = current[key] ?? 0;
++    if (c > b) added.push({ key, baseline: b, current: c });
++    else if (c < b) improved.push({ key, baseline: b, current: c });
++  }
++  return { added, improved };
++}
++
++/** Runs argv without a shell. Resolves {spawnError} or {status, signal, output (stdout+stderr), stdout}; never rejects. */
++export function runCommand(cmd, cwd) {
++  return new Promise((resolve) => {
++    let output = "";
++    let stdout = "";
++    let child;
++    try {
++      child = spawn(cmd[0], cmd.slice(1), { cwd, shell: false, stdio: ["ignore", "pipe", "pipe"] });
++    } catch (e) {
++      return resolve({ spawnError: e });
++    }
++    child.stdout.setEncoding("utf8");
++    child.stderr.setEncoding("utf8");
++    child.stdout.on("data", (d) => {
++      output += d;
++      stdout += d;
++    });
++    child.stderr.on("data", (d) => (output += d));
++    child.on("error", (e) => resolve({ spawnError: e }));
++    child.on("close", (status, signal) => resolve({ status, signal, output, stdout }));
++  });
++}
++
++function readBaselineFile(baselinePath) {
++  let data;
++  try {
++    data = JSON.parse(readFileSync(baselinePath, "utf8"));
++  } catch (e) {
++    throw new Error(`cannot read baseline ${baselinePath}: ${e.message}`);
++  }
++  if (!data || typeof data.counts !== "object" || data.counts === null || Array.isArray(data.counts)) {
++    throw new Error(`invalid baseline ${baselinePath}: missing "counts" object`);
++  }
++  return data;
++}
++
++const fmt = (list) => list.map((a) => `  ${a.key}: ${a.baseline} -> ${a.current}`).join("\n");
++
++export async function runRatchet({ baselinePath, cmd, update = false, cwd = process.cwd(), format = "lines", report }) {
++  if (!Array.isArray(cmd) || cmd.length === 0) return { code: 2, report: "ratchet: empty command" };
++  if (!FORMATS.includes(format)) return { code: 2, report: `ratchet: unknown format "${format}" (use ${FORMATS.join(", ")})` };
++  if (report !== undefined && format === "lines") {
++    return { code: 2, report: "ratchet: --report works only with --format sarif or eslint-json (lines reads the tool's output)" };
++  }
++  if (report !== undefined && !isValidReportPath(report, cwd)) {
++    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (relative, no "..")` };
++  }
++  if (report !== undefined && resolve(cwd, report) === resolve(cwd, baselinePath)) {
++    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ and differ from the baseline` };
++  }
++  const reportPath = report ? resolve(cwd, report) : undefined;
++  if (reportPath && !reportConfined(cwd, reportPath)) {
++    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (symlinks may not leave it)` };
++  }
++  if (reportPath) {
++    rmSync(reportPath, { force: true });
++    mkdirSync(dirname(reportPath), { recursive: true });
++  }
++  const run = await runCommand(cmd, cwd);
++  if (run.spawnError) return { code: 2, report: `ratchet: cannot run ${cmd[0]}: ${run.spawnError.message}` };
++  if (format !== "lines" && run.status === null) {
++    return { code: 2, report: `ratchet: tool killed by ${run.signal}\n${run.output.trim()}` };
++  }
++  let current;
++  if (format === "lines") {
++    current = parseViolations(run.output);
++  } else {
++    let text = run.stdout;
++    if (reportPath) {
++      if (!existsSync(reportPath)) {
++        return { code: 2, report: `ratchet: no report written at ${report} (exit ${run.status ?? run.signal})\n${run.output.trim()}` };
++      }
++      text = readFileSync(reportPath, "utf8");
++    }
++    try {
++      current = JSON_PARSERS[format](text, cwd);
++    } catch (e) {
++      return { code: 2, report: `ratchet: cannot parse ${format} output: ${e.message}\n${run.output.trim()}` };
++    }
++  }
++  if (format === "lines" && run.status !== 0 && Object.keys(current).length === 0) {
++    const how = run.status === null ? `killed by ${run.signal}` : `exit ${run.status}`;
++    return {
++      code: 2,
++      report: `ratchet: tool failed and produced no parseable violations (${how})\n${run.output.trim()}`,
++    };
++  }
++
++  if (update) {
++    let warning = "";
++    let old = null;
++    if (existsSync(baselinePath)) {
++      try {
++        old = readBaselineFile(baselinePath);
++      } catch {
++        // unreadable old baseline is being replaced
++      }
++    }
++    if (old) {
++      const recorded = old.format ?? "lines";
++      if (recorded !== format) {
++        return {
++          code: 2,
++          report: `ratchet: baseline ${baselinePath} was recorded with format ${recorded}, not ${format}; pass --format ${recorded} (the checks.json entry's format), or delete the baseline first if the format really changed`,
++        };
++      }
++      const { added } = compareCounts(old.counts, current);
++      if (added.length) warning = `\nWARNING: baseline increased:\n${fmt(added)}`;
++    }
++    mkdirSync(dirname(baselinePath), { recursive: true });
++    writeFileSync(baselinePath, JSON.stringify({ cmd, format, counts: current }, null, 2) + "\n");
++    return { code: 0, report: `baseline written: ${baselinePath} (${Object.keys(current).length} keys)${warning}` };
++  }
++
++  if (!existsSync(baselinePath)) {
++    return { code: 2, report: `ratchet: no baseline at ${baselinePath}; run with --update to create it` };
++  }
++  let baseline;
++  try {
++    const data = readBaselineFile(baselinePath);
++    baseline = data.counts;
++    const recorded = data.format ?? "lines";
++    if (recorded !== format) {
++      return {
++        code: 2,
++        report: `ratchet: baseline was recorded with format ${recorded}, not ${format}; if ${format} is right, delete the baseline and re-record it with --update --format ${format}`,
++      };
++    }
++  } catch (e) {
++    return { code: 2, report: `ratchet: ${e.message}` };
++  }
++  const { added, improved } = compareCounts(baseline, current);
++  if (added.length) return { code: 1, report: `new violations:\n${fmt(added)}` };
++  if (improved.length) {
++    return { code: 0, report: `no new violations; improved:\n${fmt(improved)}\nrun with --update to lock in improvements` };
++  }
++  return { code: 0, report: "no new violations" };
++}
+diff --git a/.clean-claude/bin/reviewdocs.mjs b/.clean-claude/bin/reviewdocs.mjs
+new file mode 100644
+index 0000000..281a421
+--- /dev/null
++++ b/.clean-claude/bin/reviewdocs.mjs
+@@ -0,0 +1,39 @@
++import { readFileSync } from "node:fs";
++import { join, basename } from "node:path";
++import { walkFiles } from "./glob.mjs";
++
++// Words in a doc's file name that mark it as a review guide for an area. null: a generic review guide.
++const NAME_AREAS = {
++  billing: "billing", payment: "billing", payments: "billing", invoicing: "billing",
++  security: "security",
++  auth: "auth", authentication: "auth", authorization: "auth", permissions: "auth",
++  privacy: "personal-data", gdpr: "personal-data", pii: "personal-data", hipaa: "personal-data",
++  migrations: "migrations", migration: "migrations",
++  deploy: "deploy",
++  review: null, checklist: null, guidelines: null,
++};
++// Other words allowed in a review guide's file name ("payments_guide", "data-privacy"); any other word means
++// the doc is about something else ("billing-api-reference", "release-notes").
++const GUIDE_WORDS = new Set(["guide", "guidelines", "rules", "policy", "policies", "standards", "review", "checklist", "data", "docs"]);
++
++const SKIP_NAMES = ["readme", "changelog", "license", "code_of_conduct", "agents", "claude", "gemini"];
++const SKIP_PREFIXES = ["docs/clean-claude/", "docs/superpowers/", ".clean-claude/"];
++const REVIEW_HEADING = /^#{1,6}\s.*\b(review|checklist)\b/im;
++
++// Markdown files (depth ≤ 3) that read like project review guides: [{path, area, reason}], sorted by path.
++export function findReviewDocs(root) {
++  const out = [];
++  for (const path of walkFiles(root, { maxDepth: 3 })) {
++    if (!/\.md$/i.test(path) || SKIP_PREFIXES.some((p) => path.startsWith(p))) continue;
++    const stem = basename(path).replace(/\.md$/i, "").toLowerCase();
++    if (SKIP_NAMES.includes(stem)) continue;
++    const words = stem.split(/[^a-z0-9]+/).filter(Boolean);
++    const word = words.find((w) => w in NAME_AREAS);
++    if (word !== undefined && words.every((w) => w in NAME_AREAS || GUIDE_WORDS.has(w))) {
++      out.push({ path, area: NAME_AREAS[word], reason: `file name: ${word}` });
++    } else if (REVIEW_HEADING.test(readFileSync(join(root, path), "utf8"))) {
++      out.push({ path, area: null, reason: "has a review or checklist heading" });
++    }
++  }
++  return out;
++}
+diff --git a/.clean-claude/bin/safeguards.mjs b/.clean-claude/bin/safeguards.mjs
+new file mode 100644
+index 0000000..96742b9
+--- /dev/null
++++ b/.clean-claude/bin/safeguards.mjs
+@@ -0,0 +1,88 @@
++import { existsSync, readFileSync, realpathSync } from "node:fs";
++import { dirname, join, resolve, relative, isAbsolute, basename } from "node:path";
++import { toPosix, matchGlob } from "./glob.mjs";
++
++export class SafeguardsError extends Error {
++  constructor(message) {
++    super(message);
++    this.name = "SafeguardsError";
++  }
++}
++
++export function findProjectRoot(startDir) {
++  let dir = resolve(startDir);
++  for (;;) {
++    if (existsSync(join(dir, ".clean-claude"))) return dir;
++    const parent = dirname(dir);
++    if (parent === dir) return null;
++    dir = parent;
++  }
++}
++
++export function loadSafeguards(root) {
++  const file = join(root, ".clean-claude", "safeguards.json");
++  if (!existsSync(file)) return { areas: [] };
++  let data;
++  try {
++    data = JSON.parse(readFileSync(file, "utf8"));
++  } catch (e) {
++    throw new SafeguardsError(`${file}: invalid JSON (${e.message})`);
++  }
++  if (!data || !Array.isArray(data.areas)) throw new SafeguardsError(`${file}: missing "areas" array`);
++  data.areas.forEach((a, i) => {
++    const bad = (why) => new SafeguardsError(`${file}: areas[${i}] ${why}`);
++    if (!a || typeof a !== "object" || Array.isArray(a)) throw bad("must be an object");
++    if (typeof a.id !== "string" || !a.id) throw bad('needs a non-empty string "id"');
++    if (!Array.isArray(a.paths) || !a.paths.every((g) => typeof g === "string")) throw bad('"paths" must be an array of strings');
++    const briefOk = typeof a.brief === "string" || (Array.isArray(a.brief) && a.brief.length > 0 && a.brief.every((x) => typeof x === "string"));
++    if (!briefOk) throw bad('"brief" must be a string or a non-empty array of strings');
++  });
++  return data;
++}
++
++// realpath of the longest existing ancestor, with the non-existent tail re-appended.
++function realResolve(abs) {
++  const tail = [];
++  let cur = abs;
++  for (;;) {
++    try {
++      return join(realpathSync.native(cur), ...tail.reverse());
++    } catch {
++      const parent = dirname(cur);
++      if (parent === cur) return abs;
++      tail.push(basename(cur));
++      cur = parent;
++    }
++  }
++}
++
++const relInside = (root, abs) => {
++  const rel = toPosix(relative(root, abs));
++  return !rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) ? null : rel;
++};
++
++// Root-relative POSIX paths of filePath (lexical and symlink-resolved); empty when outside root.
++export function relativePaths(root, filePath) {
++  const lexRoot = resolve(root);
++  const abs = resolve(lexRoot, toPosix(filePath));
++  return [
++    ...new Set([relInside(lexRoot, abs), relInside(realResolve(lexRoot), realResolve(abs))].filter(Boolean)),
++  ];
++}
++
++export function matchSensitive(root, filePath, safeguards) {
++  const rels = relativePaths(root, filePath);
++  return safeguards.areas
++    .filter((a) => a.paths.some((g) => rels.some((r) => matchGlob(r, g))))
++    .map((a) => a.id);
++}
++
++// Project review docs used as briefs: file-path briefs outside .clean-claude/ (inline briefs contain whitespace).
++export function briefPaths(safeguards) {
++  const all = safeguards.areas.flatMap((a) => (Array.isArray(a.brief) ? a.brief : [a.brief]));
++  const paths = all
++    .filter((b) => b && !/\s/.test(b))
++    .map((b) => toPosix(b).replace(/^\.\//, ""))
++    .filter((b) => !b.toLowerCase().startsWith(".clean-claude/"));
++  return [...new Set(paths)];
++}
+diff --git a/.clean-claude/bin/skills-check.mjs b/.clean-claude/bin/skills-check.mjs
+new file mode 100644
+index 0000000..e254fe6
+--- /dev/null
++++ b/.clean-claude/bin/skills-check.mjs
+@@ -0,0 +1,44 @@
++import { readdirSync, readFileSync, existsSync } from "node:fs";
++import { join } from "node:path";
++import { parseFrontmatter } from "./frontmatter.mjs";
++
++const MAX_DESCRIPTION = 1024;
++const MAX_BODY_LINES = 300;
++
++function brokenLinks(body, skillDir) {
++  const text = body.replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
++  const broken = [];
++  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
++    const target = m[1].split("#")[0];
++    if (!target || /^([a-z][a-z0-9+.-]*:|\/)/i.test(target)) continue;
++    if (!existsSync(join(skillDir, target))) broken.push(m[1]);
++  }
++  return broken;
++}
++
++export function validateSkills(skillsDir) {
++  const errors = [];
++  const entries = readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => (a.name < b.name ? -1 : 1));
++  for (const e of entries) {
++    const skillDir = join(skillsDir, e.name);
++    const file = join(skillDir, "SKILL.md");
++    if (!existsSync(file)) continue;
++    const err = (m) => errors.push(`${e.name}/SKILL.md: ${m}`);
++    let parsed;
++    try {
++      parsed = parseFrontmatter(readFileSync(file, "utf8"));
++    } catch (x) {
++      err(x.message);
++      continue;
++    }
++    const { data, body } = parsed;
++    if (data.name !== e.name) err(`name must equal directory name ("${data.name ?? ""}" vs "${e.name}")`);
++    const d = typeof data.description === "string" ? data.description : "";
++    if (!d.startsWith("Use when")) err('description must start with "Use when"');
++    if (d.length > MAX_DESCRIPTION) err(`description exceeds ${MAX_DESCRIPTION} characters (${d.length})`);
++    const lines = body.replace(/\n$/, "").split("\n").length;
++    if (lines > MAX_BODY_LINES) err(`body exceeds ${MAX_BODY_LINES} lines (${lines})`);
++    for (const l of brokenLinks(body, skillDir)) err(`broken link ${l}`);
++  }
++  return errors;
++}
+diff --git a/.clean-claude/bin/vendor.mjs b/.clean-claude/bin/vendor.mjs
+new file mode 100644
+index 0000000..f678ee1
+--- /dev/null
++++ b/.clean-claude/bin/vendor.mjs
+@@ -0,0 +1,45 @@
++import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
++import { join, dirname } from "node:path";
++import { loadPacks, composeOrder } from "./packs.mjs";
++
++const IGNORE_LINES = [".clean-claude/.state/", ".clean-claude/.tmp/"];
++
++// Copies helper scripts and the project's packs into <root>/.clean-claude/. Never overwrites a differing file.
++export function vendor({ root, packsDir, packIds, scriptsDir }) {
++  const packs = loadPacks(packsDir);
++  const known = new Set(packs.map((p) => p.id));
++  const unknown = packIds.filter((id) => !known.has(id));
++  if (unknown.length) throw new Error(`unknown pack ids: ${unknown.join(", ")}`);
++
++  const files = readdirSync(scriptsDir, { withFileTypes: true })
++    .filter((e) => e.isFile() && e.name.endsWith(".mjs"))
++    .sort((a, b) => a.name.localeCompare(b.name))
++    .map((e) => ({ rel: `.clean-claude/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
++  for (const p of composeOrder(packs, packIds)) {
++    files.push({ rel: `.clean-claude/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
++  }
++
++  const written = [];
++  const skipped = [];
++  for (const { rel, content } of files) {
++    const dest = join(root, rel);
++    if (existsSync(dest)) {
++      if (!readFileSync(dest).equals(content)) skipped.push(rel);
++      continue;
++    }
++    mkdirSync(dirname(dest), { recursive: true });
++    writeFileSync(dest, content);
++    written.push(rel);
++  }
++
++  const gi = join(root, ".gitignore");
++  const current = existsSync(gi) ? readFileSync(gi, "utf8") : "";
++  const have = new Set(current.split("\n").map((l) => l.trim()));
++  const missing = IGNORE_LINES.filter((l) => !have.has(l));
++  if (missing.length) {
++    const sep = current === "" || current.endsWith("\n") ? "" : "\n";
++    writeFileSync(gi, `${current}${sep}${missing.join("\n")}\n`);
++    written.push(".gitignore");
++  }
++  return { written, skipped };
++}
+diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
+new file mode 100644
+index 0000000..581a63e
+--- /dev/null
++++ b/.clean-claude/checks.json
+@@ -0,0 +1,6 @@
++{"checks": [
++  {"name": "ruff", "cmd": ["uv", "run", "ruff", "check", "--output-format", "concise", "."], "baseline": ".clean-claude/baselines/ruff.json"},
++  {"name": "mypy", "cmd": ["uv", "run", "mypy", "backend/app"]},
++  {"name": "ty", "cmd": ["uv", "run", "ty", "check", "backend/app"]},
++  {"name": "import-linter", "cmd": ["uv", "run", "lint-imports", "backend/pyproject.toml"]}
++]}
+diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
+new file mode 100644
+index 0000000..5472bf9
+--- /dev/null
++++ b/.clean-claude/packs/auth.md
+@@ -0,0 +1,49 @@
++---
++id: auth
++layer: area
++summary: Review brief for authentication, authorisation, sessions and secrets handling
++detect:
++  paths: ["**/auth/**", "**/*auth*", "**/permissions*", "**/security*"]
++---
++## Review brief
++
++Review every change under these paths, and every new endpoint anywhere, against this list.
++
++- **Password hashing.**
++  - Passwords are hashed with argon2id (`argon2-cffi` or `pwdlib[argon2]`), or with the `bcrypt` package directly. Never sha256/md5 or a home-made salt scheme.
++  - bcrypt reads at most 72 bytes of input (older versions truncate silently, newer ones raise), so cap password length or prefer argon2id.
++  - Not passlib: it is unmaintained, warns with bcrypt ≥ 4.1, fails with bcrypt 5, and its `crypt` backend is gone in Python 3.13.
++  - Hashes are re-hashed on login when parameters change (`needs_rehash`).
++  - Hashing runs off the event loop in async code.
++- **Nothing secret in logs.**
++  - Passwords, tokens (access, refresh, reset, API keys), session ids, `Authorization` headers and full request bodies on auth routes stay out of logs, error messages, exceptions and analytics.
++  - Secrets are typed `SecretStr` (or equivalent), so they don't leak in `repr`.
++- **Authorisation on every endpoint, not just authentication.**
++  - "Is logged in" is not "may access this invoice".
++  - Each handler, or the service it calls, checks ownership, tenant or role for the specific resource.
++  - Queries are scoped (`WHERE tenant_id = :tenant`), not filtered after loading.
++  - New endpoints are deny-by-default.
++  - Look for IDOR: `/{id}` routes that fetch by id without an owner check.
++- **Token lifetime.**
++  - Access tokens are short-lived (`exp` is set and verified).
++  - Refresh tokens rotate on use, and reuse of an old one revokes the family.
++  - Logout and password change invalidate existing sessions and refresh tokens.
++  - JWT verification pins the algorithm (`algorithms=["RS256"]`, never taken from the token header) and checks `aud` and `iss`.
++- **Constant-time comparison** for tokens, API keys, HMAC signatures and reset codes: `hmac.compare_digest` / `secrets.compare_digest`, never `==`.
++- **Random values** come from `secrets` (`token_urlsafe`), not `random` or `uuid1`.
++- **No user-controlled redirects.** `next=` and `redirect_uri` are validated against an allowlist of paths or registered URIs. Echoing back an arbitrary URL is an open redirect.
++- **Enumeration and brute force.**
++  - Login and reset responses don't reveal whether an account exists.
++  - Login, reset and verification endpoints are rate-limited.
++- **Cookies** carrying sessions are `HttpOnly`, `Secure` and `SameSite`. Cookie-authenticated state changes are protected against CSRF.
++- **No home-made crypto or JWT parsing.** Use the maintained library the project already depends on.
++- **Tests** cover the forbidden path (another user's resource returns 403/404), expired and tampered tokens, and refresh-token reuse.
++
++## Sensitive paths
++
++Init proposes these defaults. The project confirms or edits them in its safeguards.
++
++- `**/auth/**`
++- `**/*auth*`
++- `**/permissions*`
++- `**/security*`
+diff --git a/.clean-claude/packs/backend-service.md b/.clean-claude/packs/backend-service.md
+new file mode 100644
+index 0000000..dd22933
+--- /dev/null
++++ b/.clean-claude/packs/backend-service.md
+@@ -0,0 +1,57 @@
++---
++id: backend-service
++layer: domain
++summary: Layering, dependency injection, transactions and error mapping for HTTP and RPC backend services
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "**/package.json", "**/go.mod", "**/pom.xml", "**/build.gradle", "**/build.gradle.kts", "**/*.csproj", "**/Cargo.toml", "**/manage.py"]
++  contains: [fastapi, flask, django, '"express"', '"fastify"', '"hono"', '"koa"', "@nestjs/core", "spring-boot-starter-web", "io.ktor", "github.com/gin-gonic/gin", "github.com/go-chi/chi", "github.com/labstack/echo", "Microsoft.NET.Sdk.Web", "axum", "actix-web", "rocket ="]
++  paths: ["**/routers/**", "**/routes/**", "**/controllers/**", "**/api/**", "**/controller/**", "**/handlers/**", "**/handler/**", "**/endpoints/**"]
++---
++## Priorities
++
++- **Transport → service → repository.**
++  - The transport layer (router, controller, handler) parses input, calls one service function and serialises the result. It holds no business rules and no queries.
++  - The service holds business rules and orchestrates repositories and clients.
++  - The repository is the only layer that builds queries. It returns domain objects or rows, not HTTP responses.
++- **Inject collaborators.** Sessions, settings, HTTP clients and the current user come in through the framework's DI or constructor arguments. Nothing below the transport layer imports a global session or reads the environment.
++- **One unit of work per request or command.** The transaction opens and commits (or rolls back) in one place: the service or a unit-of-work wrapper. Repositories never commit. A request that fails halfway leaves no partial writes.
++- **Idempotent handlers.** Anything a client, queue or webhook can retry (create, charge, send) takes an idempotency key or a natural unique key, and the DB enforces it. Retrying returns the original result instead of repeating the side effect.
++- **Domain errors, mapped at the edge.** Services raise domain exceptions (`InvoiceNotFound`, `Overpayment`). One exception-handler table at the transport edge maps them to status codes. Services never raise HTTP errors.
++- **Long-lived clients.** HTTP, DB and cache clients are created once at startup (lifespan or app factory), reused, and closed on shutdown. Every outbound call has a timeout.
++- **Structured logging.** Log events with fields (`invoice_id`, `user_id`, `request_id`), not interpolated sentences. Never log secrets, tokens, passwords, full card or bank numbers, or whole request bodies.
++- **Config in one typed object.** Load and validate it once at startup, then inject it. Fail fast on missing values.
++
++## Relax
++
++- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.clean-claude/`) so reviewers don't flag it, and add the service when the first rule shows up.
++- **No ports and adapters for a single database.** The repository *is* the abstraction. Don't add a `Repository` interface plus `SqlRepository` implementation, or a hexagonal `ports/` tree, unless there are really two backends.
++- **No generic `BaseRepository[T]`** with ten methods when each repository needs two. Write the queries the service calls.
++- **No CQRS, event bus or mediator** in a service with one database and one deployable.
++- **Internal helpers** called only by validated code don't re-validate their inputs.
++
++## LLM anti-patterns
++
++- **Business logic and SQL in handlers.** The route function fetches rows, checks balances, computes totals, writes and commits. Every rule becomes untestable without HTTP, and the next endpoint copies it.
++
++  ```python
++  # Before: everything in the route
++  @router.post("/invoices/{id}/pay")
++  def pay(id: int, amount: float):
++      row = session.execute(text(f"SELECT ... WHERE id = {id}")).fetchone()
++      if row is None: raise HTTPException(404)
++      ...
++      session.commit()
++
++  # After: the route is transport only
++  @router.post("/invoices/{invoice_id}/payments", response_model=PaymentRead)
++  def pay(invoice_id: int, body: PaymentCreate, billing: BillingDep, user: CurrentUser) -> PaymentRead:
++      return billing.pay(invoice_id, body, actor=user)  # body carries amount, currency, idempotency_key
++  ```
++
++- **A new client per call.** `httpx.Client()`, `create_engine()` or `boto3.client()` inside a function body throws away connection pooling. They also leak sockets under load.
++- **Catch-all swallowing.** `except Exception: log; return {"ok": False}` (or a 200) hides bugs and breaks transactions. Catch the specific error you can handle. Let the rest reach the global handler, which logs it and returns 500.
++- **Scattered `os.environ` / `os.getenv`.** Config reads with ad-hoc defaults inside services and repositories. Missing values surface at 3 a.m. instead of at startup, and tests can't override them.
++- **Commit-per-repository-call.** Each `repo.save()` commits, so a multi-step operation can't roll back.
++- **Returning ORM rows or dicts straight from handlers.** This leaks internal columns and couples the API contract to the table layout. Return explicit response schemas.
++- **Retry loops with no idempotency.** The model wraps a charge or an email send in `for attempt in range(3)`.
++- **Validation duplicated in every layer** instead of once at the boundary, plus invariants enforced in the DB.
+diff --git a/.clean-claude/packs/fastapi.md b/.clean-claude/packs/fastapi.md
+new file mode 100644
+index 0000000..13e6067
+--- /dev/null
++++ b/.clean-claude/packs/fastapi.md
+@@ -0,0 +1,122 @@
++---
++id: fastapi
++layer: technology
++kind: framework
++versions: ">=0.100 <1.0"
++upstream: pypi:fastapi
++checked: 2026-12-20
++extends: [python]
++applies: ["**/*.py"]
++summary: Thin routers, Depends-based wiring and edge error mapping for FastAPI services
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt"]
++  contains: [fastapi]
++---
++## Idioms
++
++- **Thin routers:** parse (path, query and body models) → call one service method → return a response schema. Typically 3–8 lines.
++- **`Depends()` for everything injected:** DB session, current user, settings and services. Declare `Annotated` aliases once in `deps.py` (or `dependencies.py`) and reuse them.
++
++  ```python
++  def get_session() -> Iterator[Session]:
++      with SessionLocal() as session:  # close() rolls back whatever wasn't committed
++          yield session
++
++  SessionDep = Annotated[Session, Depends(get_session)]
++  SettingsDep = Annotated[Settings, Depends(get_settings)]
++
++  def get_billing(session: SessionDep) -> BillingService:
++      return BillingService(session, InvoiceRepository(session), PaymentRepository(session))
++
++  BillingDep = Annotated[BillingService, Depends(get_billing)]
++  CurrentUser = Annotated[User, Depends(get_current_user)]
++
++  @router.post("/invoices/{invoice_id}/payments", status_code=201)
++  def pay(invoice_id: int, body: PaymentCreate, billing: BillingDep, user: CurrentUser) -> PaymentRead:
++      return billing.pay(invoice_id, body, actor=user)
++  ```
++
++- **Declare the response type:** a return annotation or `response_model=`, with a dedicated `*Read` schema. Use `status_code=201` on creates and `204` on deletes.
++- **Domain exceptions mapped once.** Services raise `InvoiceNotFound` and similar. Register handlers through `FastAPI(exception_handlers={...})` or `app.add_exception_handler`, using one status table in the transport layer:
++
++  ```python
++  STATUS = {InvoiceNotFound: 404, PaymentConflict: 409, Overpayment: 409}
++  async def domain_error(request: Request, exc: DomainError) -> JSONResponse:
++      status = next((STATUS[t] for t in type(exc).__mro__ if t in STATUS), 400)  # subclasses too
++      return JSONResponse({"detail": str(exc)}, status_code=status)
++  app = FastAPI(lifespan=lifespan, exception_handlers={DomainError: domain_error})
++  ```
++
++- **`lifespan`** (an async context manager) creates and closes shared clients (engine, `httpx.AsyncClient`) and stores them on `app.state`. `@app.on_event` is deprecated.
++- **One `APIRouter` per feature** (`routers/invoices.py`), with `prefix` and `tags` set on the router or at `include_router`, not repeated on every path.
++- **Tests override dependencies** with `app.dependency_overrides[get_session] = ...`, not by monkeypatching module globals.
++- **Sync vs async:**
++  - A `def` endpoint runs in the threadpool, which is correct with a sync SQLAlchemy `Session`.
++  - Use `async def` only when everything awaited below it is async (`AsyncSession`, `httpx.AsyncClient`).
++
++## LLM anti-patterns
++
++- **SQL or business rules in route functions.** Queries, balance checks, status transitions and `commit()` inside `@router.post`. Move them to a service and a repository.
++- **`HTTPException` raised from services or repositories.** It couples domain code to HTTP and makes services unusable from workers and CLIs. Raise domain errors and map them at the edge.
++- **A module-global session:** `session = sessionmaker(bind=engine)()` at import, shared by every request and thread. After one failed transaction it's poisoned for everyone. Use a per-request session via `Depends`.
++- **Blocking calls inside `async def`.** A sync DB session, `requests`, `time.sleep` or file I/O stalls the whole event loop. Make the endpoint `def`, or go async end to end.
++- **ORM objects returned directly.** This leaks columns and triggers lazy loads during serialisation (or `MissingGreenlet` with async). Convert to a `Read` schema (`PaymentRead.model_validate(obj)`).
++- **Dependencies called by hand** (`session = get_session()`) or `Depends` buried in service constructors. Only route signatures and other dependencies use `Depends`.
++- **`try/except` in every route** to build `JSONResponse`s. Use the exception-handler table instead.
++- **`await request.json()` + manual dict access** instead of a body model.
++- **`BackgroundTasks` for work that must not be lost** (charges, emails with legal weight). It dies with the process. Use the project's queue.
++- **Settings read with `os.getenv` inside routes.** Inject `SettingsDep` instead.
++
++## When not to
++
++- Don't add a DI container library (dependency-injector, punq) on top of `Depends`.
++- Don't write class-based "controller" or "view" wrappers around routers.
++- A tiny service (a handful of routes, one feature) can keep routes in `main.py`. Split into routers when a second feature arrives.
++- Don't make every endpoint `async def` "for performance". With sync I/O it's slower.
++- Don't set both `response_model=` and an identical return annotation (ruff `FAST001`).
++
++## Checks
++
++Ruff (ratchet, extends the python pack's config):
++
++```toml
++[tool.ruff.lint]
++extend-select = ["FAST"]  # FAST001 redundant response_model, FAST002 non-Annotated Depends, FAST003 unused path param
++
++[tool.ruff.lint.flake8-bugbear]
++# Keeps B008 from flagging `= Depends(...)` defaults in code not yet on Annotated
++extend-immutable-calls = [
++  "fastapi.Depends", "fastapi.Security", "fastapi.Query", "fastapi.Path", "fastapi.Body",
++  "fastapi.Header", "fastapi.Cookie", "fastapi.Form", "fastapi.File",
++]
++```
++
++`FAST` requires ruff ≥ 0.10. FAST001 and FAST002 have been stable since 0.8.0, and FAST003 since 0.10.0.
++
++import-linter. This is a **native baseline** mechanism: existing violations go in `ignored_imports` (one line each, delete as they're fixed), so it runs as a plain check without the ratchet.
++
++```toml
++[tool.importlinter]
++root_package = "<project_pkg>"
++include_external_packages = true  # required to forbid sqlalchemy
++
++[[tool.importlinter.contracts]]
++name = "Routers don't touch the database or repositories"
++type = "forbidden"
++source_modules = ["<project_pkg>.routers"]
++forbidden_modules = ["sqlalchemy", "<project_pkg>.<db_module>", "<project_pkg>.repositories"]
++allow_indirect_imports = true  # routers -> services -> repositories -> sqlalchemy is the intended path
++ignored_imports = [
++  # existing violations, e.g. "<project_pkg>.routers.billing -> <project_pkg>.<db_module>",
++  # thin-CRUD exceptions (backend-service Relax), each also recorded in the profile:
++  # "<project_pkg>.routers.tags -> <project_pkg>.repositories.tags",
++]
++```
++
++```json
++{ "name": "import-linter", "cmd": ["lint-imports"] }
++```
++
++- Keep `get_session` and the other providers in `<project_pkg>.deps`, outside `routers`, so routers depend on aliases rather than on `sqlalchemy`.
++- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports`.
++- Use the project's runner: `["uv", "run", "lint-imports"]` or `["poetry", "run", "lint-imports"]`. Bare `lint-imports` works only where the project venv is active, because the package must be importable.
+diff --git a/.clean-claude/packs/frontend-app.md b/.clean-claude/packs/frontend-app.md
+new file mode 100644
+index 0000000..52aa3b6
+--- /dev/null
++++ b/.clean-claude/packs/frontend-app.md
+@@ -0,0 +1,42 @@
++---
++id: frontend-app
++layer: domain
++applies: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.css"]
++summary: State placement, server state, accessibility and design-system reuse for browser UI apps
++detect:
++  paths: ["**/components/**", "**/pages/**", "**/app/**/page.*", "**/*.vue"]
++---
++## Priorities
++
++- **State lives in its lowest common owner.** Keep it in the component that uses it. Lift it to the nearest shared parent when a sibling needs it. Make it global only when unrelated screens need it (session, cart, theme). Also keep state in the URL (filters, tabs, pagination, selected id), so reload, back and share links work.
++  - *When not to:* ephemeral UI state (an open dropdown, a hover, a half-typed draft) stays out of the URL.
++- **Server state goes through a data-fetching layer:** the framework's server rendering or loaders, TanStack Query, SWR, Apollo/urql, Pinia Colada. That layer owns caching, dedupe, retries, races and invalidation after mutations. Components don't keep their own copies of server data in local or global state.
++  - *When not to:* an app with one or two fetches doesn't need a data library. One small fetch hook with cleanup is enough.
++- **Accessibility is part of "done".**
++  - **Native elements first:** `<button>` for actions, `<a href>` for navigation, `<label for>` (or a wrapping `<label>`) on every input, `<fieldset>`/`<legend>` for groups.
++  - **Interactive custom widgets:** the WAI-ARIA pattern's role and keyboard support (Escape closes, arrows move, Enter and Space activate).
++  - **Focus management:** move focus into a dialog, trap it there, and return it to the trigger on close; move focus to new content after a route change or an error.
++  - Errors are announced (`aria-describedby`, `aria-live`), not only colored. Images have `alt` (`alt=""` if decorative).
++  - *When not to:* never relaxed. Internal tools still need keyboard access and labelled inputs.
++- **Design-system reuse map.** Before writing UI, find what exists: the component library (`components/ui/`, a shared package, shadcn/Radix/Headless UI/MUI/Vuetify/PrimeVue), the design tokens (CSS custom properties, the Tailwind theme, a tokens file) and layout primitives. Record the map in the project profile. New UI composes these. A new primitive is added to the shared library, once, with its variants.
++  - *When not to:* if no design system exists yet, don't invent a token layer for a first screen. Reuse whatever the second screen would copy, and extract it then.
++- **Forms:** validate with the same schema the server uses where possible. Show errors next to the field, keep user input on failure, and never trust client validation alone.
++  - *When not to:* if the server isn't TypeScript, don't hand-port its schema. Mirror the few rules that improve UX and let the server's 422 response drive the rest.
++
++## Relax
++
++- **No SOLID ceremony for UI code.** No `IButtonProps` interface hierarchy, `AbstractModal` base component, or service and repository classes around `fetch`. Components, hooks/composables and plain functions are the units.
++- **No DI containers** (InversifyJS, tsyringe) in the browser app. Use module imports, props, context or provide/inject, and the test runner's module mocking.
++- **No hand-written API clients, repositories or `BaseService<T>` layered over a generated client** or the data library. Call the data layer directly from hooks or composables.
++- **Some duplication beats a premature abstraction.** Two similar screens may share nothing until a third shows the real shape. This doesn't apply to primitives (buttons, inputs, modals), which always come from the design system.
++- **Unit tests for every presentational component aren't required.** Test behavior (user flows, a11y queries like `getByRole`) where logic lives.
++
++## LLM anti-patterns
++
++- **A new `Button`, `Modal`, `Dropdown` or `Spinner` per feature** (`InvoiceModal.tsx` with its own overlay, focus logic and close button) while `components/ui/dialog` already exists. Each copy differs in focus handling, Escape and styling.
++- **Inline styles and magic values that ignore the tokens:** `style={{ color: "#3b82f6", marginTop: 13 }}`, arbitrary Tailwind values (`p-[13px]`, `text-[#333]`) when theme classes exist, new CSS files that redeclare brand colors.
++- **`div` soup with click handlers:** `<div onClick>` and `<span @click>` as buttons, with no role, no `tabindex` and no keyboard handler. Icon-only buttons with no accessible name. Placeholder text used as the label.
++- **Hand-rolled fetch state** (`loading`, `error`, `data` in every component) and server data copied into a global store, then synced back by hand after mutations.
++- **Global state for everything:** form drafts, modal flags and hover state in Redux, Zustand or Pinia. Or the opposite: the same prop drilled through five components.
++- **Removed focus outlines** (`outline: none`) with no `:focus-visible` replacement. Modals that don't trap or restore focus.
++- **Secrets or private API keys in the frontend bundle** and auth decisions made only in the UI.
+diff --git a/.clean-claude/packs/migrations.md b/.clean-claude/packs/migrations.md
+new file mode 100644
+index 0000000..61867d5
+--- /dev/null
++++ b/.clean-claude/packs/migrations.md
+@@ -0,0 +1,46 @@
++---
++id: migrations
++layer: area
++summary: Review brief for schema and data migrations, covering reversibility, data safety, locking and deploy order
++detect:
++  paths: ["**/alembic/**", "**/migrations/**"]
++---
++## Review brief
++
++Review every migration file and every model change that should have produced one.
++
++- **Downgrade path.**
++  - `downgrade()` really reverses `upgrade()`.
++  - If it can't (dropped data, lossy type change), it raises with a comment saying why, and the PR says so.
++  - A `pass` downgrade is a finding.
++- **No data loss without an explicit backfill.**
++  - Dropping or renaming a column or table, narrowing a type, or adding `NOT NULL` to a populated column needs a backfill step and a stated plan for existing rows.
++  - Autogenerate renders a rename as drop + add, which loses the data. Use `op.alter_column(..., new_column_name=...)`.
++- **Autogenerate output was reviewed, not committed raw.** Check for:
++  - spurious drops (models not imported into the metadata),
++  - missing server defaults,
++  - unnamed constraints,
++  - enum and type changes it can't see.
++- **Lock impact on large tables.**
++  - Indexes are created with `CREATE INDEX CONCURRENTLY` (Alembic: `postgresql_concurrently=True` inside `with op.get_context().autocommit_block():`).
++  - `NOT NULL` is staged: add the column nullable, backfill in batches, add `CHECK (...) NOT VALID`, `VALIDATE CONSTRAINT`, then `SET NOT NULL`.
++  - FKs are added `NOT VALID` and validated separately.
++  - Type changes that rewrite the table are called out.
++  - A `lock_timeout` is set for DDL on hot tables.
++- **Data migrations are separate from schema migrations.**
++  - Backfills are batched, idempotent (safe to re-run) and don't import application models. Use `op.execute` / table stubs, because the models will change later.
++  - Large backfills run as a job, not inside the deploy transaction.
++- **Schema and code deploy order.** For each change, state which ships first.
++  - *Expand* (add nullable columns or tables, new indexes) ships before the code that uses it.
++  - *Contract* (drop columns, add constraints old code would violate) ships after no running code depends on the old shape.
++  - Mid-rollout, old and new code both run against the new schema.
++- **One head.** No branched Alembic history. The new revision's `down_revision` is the current head.
++- **Defaults and constraints are server-side** (`server_default`, named `UNIQUE`/`CHECK`/FK), not only in the ORM.
++- **Applied migrations are never edited.** Fix forward with a new revision.
++
++## Sensitive paths
++
++Init proposes these defaults. The project confirms or edits them in its safeguards.
++
++- `**/alembic/**`
++- `**/migrations/**`
+diff --git a/.clean-claude/packs/postgresql.md b/.clean-claude/packs/postgresql.md
+new file mode 100644
+index 0000000..0a289d5
+--- /dev/null
++++ b/.clean-claude/packs/postgresql.md
+@@ -0,0 +1,54 @@
++---
++id: postgresql
++layer: technology
++kind: library
++versions: ">=13"
++upstream: endoflife:postgresql
++checked: 2026-12-20
++applies: ["**/*.sql", "**/migrations/**", "**/alembic/**", "**/*.prisma", "**/models.py", "**/models/**", "**/entity/**", "**/entities/**"]
++summary: PostgreSQL schema choices that models get wrong: constraints in the database, money, time and indexes
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "docker-compose*.yml", "*.sql", "**/package.json"]
++  contains: [psycopg, asyncpg, postgres]
++---
++## Idioms
++
++- **Every schema change is a migration** in the project's tool (Alembic for SQLAlchemy projects). Review autogenerated migrations before committing them (see the migrations area pack).
++- **Invariants live in the DB.**
++  - `UNIQUE` for natural keys and idempotency keys.
++  - `FOREIGN KEY` for every reference.
++  - `CHECK (amount >= 0)` or `CHECK (status IN (...))`.
++  - `NOT NULL` by default.
++  - Name constraints (`uq_payments_idempotency_key`) so the app can map violations to domain errors.
++- **Money is `numeric` with a scale chosen for the currencies in use**, or integer minor units in `bigint`. Always add a `currency char(3)` column next to it.
++  - Scales differ: JPY and KRW have 0 decimals, USD 2, KWD and BHD 3.
++  - Unit prices and tax rates usually need more scale than settled amounts.
++- **Time is `timestamptz`** (in SQLAlchemy, `DateTime(timezone=True)`), with `DEFAULT now()` for creation times.
++- **Index every FK used for lookups.** PostgreSQL indexes the referenced primary key but **not** the referencing column. `payments.invoice_id` needs its own index if you query or join by it (or delete invoices).
++- **Upserts and dedupe use `INSERT ... ON CONFLICT`**, not select-then-insert, which races.
++- **Partial unique indexes** handle soft-delete and status-scoped uniqueness: `CREATE UNIQUE INDEX uq_customers_email_live ON customers (email) WHERE deleted_at IS NULL`. (A table `UNIQUE` constraint can't take a `WHERE`.) `ON CONFLICT` against it must repeat the predicate: `ON CONFLICT (email) WHERE deleted_at IS NULL`.
++- **Concurrent counters and balances** use `SELECT ... FOR UPDATE` inside the transaction, or a guarded atomic update.
++  - Guarded update: `UPDATE invoices SET paid = paid + :amount WHERE id = :id AND paid + :amount <= total`, then check that the row count is 1.
++  - Back it with `CHECK (paid <= total)`. An unguarded `paid = paid + :amount` permits overpayment.
++- **Column types:** `text` rather than `varchar(255)`, since there's no performance difference and length limits belong in `CHECK` or app validation. Use `jsonb` rather than `json`, and `bigint GENERATED ... AS IDENTITY` (or UUIDs via the built-in `gen_random_uuid()`) rather than `serial`.
++
++## LLM anti-patterns
++
++- **Uniqueness enforced only in application code** (`if repo.exists(email): raise`). Two concurrent requests both pass. Add the constraint, and treat the app check as a friendlier error message, not the guarantee.
++- **`float`, `real` or `double precision` money columns** (`Float` in SQLAlchemy). These are rounding errors in the ledger.
++- **Naive timestamps:** `timestamp without time zone`, `DateTime()` without `timezone=True`, or storing local time.
++- **Missing FKs** "for flexibility", and orphan rows as a result.
++- **Native `ENUM` types for values that will change.** Adding or removing values needs migrations with locking caveats. `text` + `CHECK`, or a lookup table, is easier to evolve, unless the project already uses enums.
++- **`SELECT count(*)` to test existence.** Use `EXISTS`.
++- **`OFFSET` pagination on large, growing tables.** Prefer keyset pagination (`WHERE id > :last ORDER BY id LIMIT n`) for feeds and exports.
++
++## When not to
++
++- **Don't add indexes speculatively.** Each one slows writes and costs storage. Add an index with the query that needs it, checked with `EXPLAIN (ANALYZE)` on realistic data. FKs used for lookups are the exception.
++- Don't move business rules into triggers or stored procedures when the application owns them. Constraints yes, workflows no.
++- Don't partition, shard or add read replicas for tables that fit comfortably on one node.
++- Don't reach for `jsonb` to avoid designing columns for data you filter or join on.
++
++## Checks
++
++None mechanical in v1. Schema rules are enforced by review, using this pack and the migrations area pack's brief. If the project already runs a migration linter (for example squawk), keep it as a plain check.
+diff --git a/.clean-claude/packs/principles.md b/.clean-claude/packs/principles.md
+new file mode 100644
+index 0000000..118727b
+--- /dev/null
++++ b/.clean-claude/packs/principles.md
+@@ -0,0 +1,48 @@
++---
++id: principles
++layer: universal
++summary: Operational meaning of KISS, DRY, YAGNI, SOLID, separation of concerns and least surprise, with when-not-to limits
++---
++## Principles
++
++Each line is what the principle asks of a diff. The limits are under `When not to`.
++
++- **KISS:** pick the most direct design that handles the cases that actually exist. A reader should follow the control flow without jumping across files.
++- **DRY:** one *rule* in one place. A tax rate, a status transition or a permission check lives in a single function. Similar-looking code is not a rule.
++- **YAGNI:** build for the current task. No flags, plugin hooks, config keys or parameters for callers that don't exist yet.
++- **SOLID:**
++  - **S:** a module changes for one reason. Split when two unrelated changes keep touching the same unit, not when it gets long.
++  - **O:** add a case by adding code next to the others (a dict entry, a new handler), not by editing a shared `if` chain in five places.
++  - **L:** a subclass honours the parent's contract. If it has to raise `NotImplementedError` or ignore arguments, it shouldn't be a subclass.
++  - **I:** callers depend on the few methods they use. Pass the narrow thing (a session, a function) rather than a whole service object.
++  - **D:** high-level code receives its collaborators (session, client, clock, settings) instead of constructing or importing globals. That is the test seam.
++- **Separation of concerns:** transport, business rules and persistence change for different reasons, so they live in different places. Business rules don't know about HTTP status codes or SQL.
++- **Least surprise:** names say what the code does. Functions don't mutate their arguments or hit the network unless the name says so. Follow the project's existing patterns over your preferred ones.
++
++## When not to
++
++- **DRY:** don't merge code that looks alike but changes for different reasons, such as two validators that happen to share three lines today. Wait for three real uses before extracting a helper. A wrong abstraction costs more than duplication.
++- **SOLID (O, D):** no interface, `Protocol` or abstract base for a single implementation, unless it's a test seam you actually use or a process boundary (external API, message queue, payment provider).
++- **SRP:** don't split a 30-line cohesive function into five one-caller helpers. Extract when a piece has its own name in the domain, or a second caller.
++- **YAGNI:** it doesn't excuse skipping things the task already implies: input validation, transactions, error handling at boundaries.
++- **KISS:** simple doesn't mean flattening the project's layering. A handler that writes SQL "because it's shorter" breaks the structure the next change relies on.
++- **Least surprise:** if the project's convention is worse than the textbook, follow the convention and raise it separately. Don't mix styles in one codebase.
++
++## Comments
++
++- Comment *why*: a constraint, a workaround with its ticket, a non-obvious invariant. Never restate *what* the next line does.
++- No commented-out code. Delete it; git keeps history.
++- Docstrings only on public APIs (exported functions, library entry points, endpoints whose docs are generated). Skip them on private helpers whose name and types already say it.
++- No banner comments, section dividers or `# end of function`.
++- Don't leave notes to the reviewer or narrate the change (`# changed to use the new service`). That belongs in the commit message.
++
++```python
++# Bad
++# Get the user by id
++user = repo.get(user_id)
++
++# Good
++# Stripe retries for 3 days; dedupe on event id, not on payload.
++if events.seen(event.id):
++    return
++```
+diff --git a/.clean-claude/packs/pydantic.md b/.clean-claude/packs/pydantic.md
+new file mode 100644
+index 0000000..e198010
+--- /dev/null
++++ b/.clean-claude/packs/pydantic.md
+@@ -0,0 +1,75 @@
++---
++id: pydantic
++layer: technology
++kind: library
++versions: ">=2.0 <3.0"
++upstream: pypi:pydantic
++checked: 2026-12-20
++extends: [python]
++applies: ["**/*.py"]
++summary: Pydantic v2 API, separate input and output schemas, and typed settings
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt"]
++  contains: [pydantic]
++---
++## Idioms
++
++- **The v2 API.**
++  - Config goes in `model_config = ConfigDict(...)`.
++  - Validators are `@field_validator` / `@model_validator`, as `@classmethod`s for `mode="before"` and field validators.
++  - Dump with `model_dump()` / `model_dump_json()`, parse with `model_validate()` / `model_validate_json()`.
++  - For lists or unions that aren't a model, use `TypeAdapter`.
++- **Separate schemas per direction:**
++
++  ```python
++  class InvoiceBase(BaseModel):
++      customer_id: int
++      currency: Currency
++
++  class InvoiceCreate(InvoiceBase):
++      model_config = ConfigDict(extra="forbid")
++      lines: list[LineCreate]
++
++  class InvoiceUpdate(BaseModel):
++      model_config = ConfigDict(extra="forbid")
++      due_date: date | None = None
++
++  class InvoiceRead(InvoiceBase):
++      model_config = ConfigDict(from_attributes=True)
++      id: int
++      total: Decimal
++      created_at: datetime
++  ```
++
++  Server-owned fields (`id`, `total`, `status`, `owner_id`, `is_admin`) appear only on `Read`.
++- **PATCH:** apply `body.model_dump(exclude_unset=True)`, so omitted fields aren't overwritten with `None`.
++- **Constraints as types:** write `Annotated[Decimal, Field(gt=0, max_digits=..., decimal_places=...)]` or `EmailStr` instead of a validator that re-checks. Reuse the `Annotated` alias (`PositiveAmount`).
++  - `decimal_places` is an explicit project choice that matches the currencies in use (JPY 0, USD 2, KWD 3), not a reflexive 2.
++  - Unit prices and rates usually need more places.
++- **Settings come from `pydantic-settings`.** Subclass `BaseSettings` with `model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env")`. Expose it through an `@lru_cache`d `get_settings()` that is injected as a dependency. Type secrets as `SecretStr`.
++
++## LLM anti-patterns
++
++- **v1 API in a v2 project:**
++  - `class Config:`, `orm_mode = True`, `@validator`, `@root_validator`.
++  - `.dict()`, `.json()`, `.parse_obj()`, `.from_orm()`, `__fields__`.
++  - Importing `BaseSettings` from `pydantic`. In v2 it lives in `pydantic-settings`.
++- **One schema reused for input and output.** Clients can then set `id`, `status` or `is_admin` (mass assignment), and responses echo write-only fields such as `password`.
++- **ORM models used as API schemas,** returned as-is or with `response_model=OrmModel`. If the project uses SQLModel, keep `table=True` models out of request and response signatures and use separate non-table models.
++- **v2 optional semantics.** `x: Optional[int]` without a default is *required* in v2, just nullable. Write `x: int | None = None` for optional fields.
++- **Validators doing I/O** (DB lookups, HTTP). Existence and uniqueness checks belong in the service and the DB.
++- **`float` for money fields.** Use `Decimal` (pydantic serialises it as a string in JSON).
++- **`model_dump()` → dict → `Model(**d)`** round-trips between layers. Use `model_validate(obj, from_attributes=True)` or `model_copy(update=...)`.
++
++## When not to
++
++- Don't use Pydantic models for internal values passed between service functions. A dataclass is enough there. Validate at the boundary only.
++- Don't write a `field_validator` for what a type or `Field` constraint already expresses.
++- Keep inheritance shallow: one `*Base` with `Create` / `Update` / `Read`. No four-level schema hierarchies or generic schema factories.
++- Don't add `extra="forbid"` to `Read` schemas or to models parsing third-party payloads (webhooks). Upstream will add fields.
++
++## Checks
++
++No dedicated mechanical check in v1. The python pack's ruff config does not detect v1-style Pydantic calls, so reviewers check for them.
++
++If mypy is already configured, add `plugins = ["pydantic.mypy"]` to its config.
+diff --git a/.clean-claude/packs/python.md b/.clean-claude/packs/python.md
+new file mode 100644
+index 0000000..61b07b2
+--- /dev/null
++++ b/.clean-claude/packs/python.md
+@@ -0,0 +1,69 @@
++---
++id: python
++layer: technology
++kind: language
++versions: ">=3.10"
++upstream: endoflife:python
++checked: 2026-12-20
++applies: ["**/*.py"]
++summary: Python idioms and the LLM habits that make Python code noisy or fragile
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "**/setup.py"]
++---
++## Idioms
++
++- Modern typing on 3.10+: `list[str]`, `X | None`, `collections.abc.Iterator`. Use `typing.List`, `Optional` or `Dict` only if the codebase already does.
++- Typed data at boundaries.
++  - Internal records are `@dataclass(frozen=True, slots=True)`.
++  - Validated I/O uses the project's model library (Pydantic).
++  - A fixed set of values is an `Enum` (`StrEnum` on 3.11+), not string constants.
++- `raise DomainError(...) from exc` when translating exceptions, so the cause stays in the traceback.
++- `logger = logging.getLogger(__name__)` per module. Pass args lazily: `logger.info("paid %s", invoice_id)`, or use the project's structured logger. No `print` outside CLIs.
++- Timezone-aware time: `datetime.now(UTC)` (3.11+) or `datetime.now(timezone.utc)`. `datetime.utcnow()` returns naive values and is deprecated in 3.12.
++- `Decimal("10.00")` from strings, never `Decimal(10.0)`.
++- Context managers (`with`) for anything that must be closed or released. Write a `@contextmanager` instead of try/finally repeated at call sites.
++- Module-level functions are fine. Not everything needs a class. A class with one public method and no state is a function.
++
++## LLM anti-patterns
++
++- **Docstrings and comments that restate the code.** `def get_user(user_id): """Get the user by user ID."""`, plus `# Loop over items` above a loop. Delete them. Types and names already say it.
++- **Bare `except:` or `except Exception: pass`.** Catch what you can handle. Let the rest propagate.
++- **Mutable default arguments.** `def f(items=[])` or `def f(opts={})`. Use `None` and create the value inside, or `field(default_factory=list)` in dataclasses.
++- **Untyped `dict` payloads** passed through several functions (`data["amount"]`, `payload.get("user")`). Make it a dataclass or a model at the first boundary.
++- **Re-implementing the stdlib.** Hand-written chunking or grouping loops (`itertools.batched` on 3.12+, `groupby`), `os.path` string juggling (`pathlib`), manual memo dicts (`functools.cache`), manual `try/finally` locks (`with lock:`), manual counters (`collections.Counter`).
++- **A growing `utils.py` / `helpers.py` / `common.py`.** Put a function next to its only caller, or in a module named for what it does (`money.py`, `pagination.py`).
++- `isinstance` ladders where a dict dispatch, `match` or polymorphism fits. Also `type(x) == Foo`.
++- `if len(items) > 0`, `if x == True`, `if x == None`. Use truthiness and `is None`.
++- `global` state mutated from functions, and module-level objects with side effects at import (connections, clients, reading files).
++- Wrapping every function in try/except to log and re-raise. Log once, at the edge.
++- `from module import *`, and `__init__.py` files that re-export the whole package.
++
++## When not to
++
++- Don't add `Protocol`s, ABCs or generic `TypeVar` plumbing for a single implementation.
++- Don't convert sync code to `async` unless every I/O call in the path has an async driver. Half-async is slower and blocks the loop.
++- Don't add `__all__`, `__slots__` or `@property` wrappers by reflex. Use them where there is a public API or a measured need.
++- Don't add `# type: ignore` to silence a checker. Fix the type or narrow it, and if you must ignore, name the error code and say why.
++- Scripts, notebooks and one-off migrations can skip the layering and typing rigour. They still follow the comment rules.
++
++## Checks
++
++Ruff, via clean-claude's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.clean-claude/baselines/ruff.json` and only new ones fail.
++
++```toml
++# pyproject.toml, for a project with no ruff config yet. In an existing config keep its selection and
++# extend-select only "B" (bug patterns), plus the framework pack's codes. No SIM/RET/C4: style families
++# the project didn't choose make agents rewrite working code to satisfy the linter.
++[tool.ruff.lint]
++select = ["E", "F", "B", "UP"]
++# If the project uses `ruff format` or black, the formatter owns line length:
++ignore = ["E501"]
++```
++
++```json
++{ "name": "ruff", "cmd": ["ruff", "check", "--output-format", "concise", "."], "baseline": ".clean-claude/baselines/ruff.json" }
++```
++
++- `UP` rewrites follow `requires-python` (or `target-version`). Check that it matches the real minimum.
++- Run through the project's runner if it has one (`["uv", "run", "ruff", ...]`, `["poetry", "run", "ruff", ...]`).
++- Type checking: add mypy or pyright **only if already present** in the project's dev dependencies or config. If it passes today, wire the one in use as a plain check. Don't introduce a second.
+diff --git a/.clean-claude/packs/react.md b/.clean-claude/packs/react.md
+new file mode 100644
+index 0000000..0ede75b
+--- /dev/null
++++ b/.clean-claude/packs/react.md
+@@ -0,0 +1,90 @@
++---
++id: react
++layer: technology
++kind: framework
++versions: ">=18.2 <20"
++upstream: npm:react
++checked: 2026-12-20
++extends: [typescript]
++applies: ["**/*.tsx", "**/*.jsx"]
++summary: React components and hooks - effects only for external sync, derived state in render, state placement, composition, keys, React 19 APIs and react-hooks lint
++detect:
++  files: ["**/package.json"]
++  contains: ['"react"']
++---
++## Idioms
++
++- **Derive during render.** Totals, filtered lists, `fullName`, "is valid": compute them in the component body. If the props or state already hold the inputs, a value is not state. Wrap it in `useMemo` only when profiling shows a cost and the project doesn't run the React Compiler.
++- **Effects synchronise with something outside React**: subscriptions, timers, DOM measurement, non-React widgets. Logic caused by a user action goes in the event handler. Use `key={user.id}` to reset a subtree's state when an identity changes, not an effect that watches the id.
++
++  ```tsx
++  // Not: const [visible, setVisible] = useState([]); useEffect(() => setVisible(items.filter(...)), [items, query]);
++  const visible = items.filter((item) => item.name.includes(query));
++  ```
++
++- **Server data:** use the hooks of the project's data library (`useQuery`, `useSWR`) or a framework loader. If a raw effect fetch can't be avoided, abort it or ignore stale results in the cleanup.
++- **Dependency arrays tell the truth.** List everything the effect reads. To read the latest value without re-running, use `useEffectEvent` (19.2+). Objects or functions that keep re-triggering an effect move inside it or out of the component.
++- **Lifting state without drilling:** before you add context, pass JSX through `children` or slot props so the middle layers don't relay props. Context fits values that change rarely and are read widely (theme, locale, session); every consumer re-renders when the value changes. A store (Zustand, Redux) with selectors fits global client state that changes often, and only if the project already has one.
++- **Compose instead of copy.** A variant is a prop, `children` or a slot (`icon`, `actions`). A family of related parts is a compound component (`<Tabs><Tabs.List/>…</Tabs>`). Don't copy a component to change one line, and don't keep adding booleans (`isPrimary`, `hasIcon`, `isCompact`).
++- **Keys are stable ids from the data** (`key={invoice.id}`). An index key reuses the wrong state and DOM once the list reorders, filters or inserts.
++- **Props aren't copied into state.** `useState(props.value)` captures only the first render. Read the prop, lift the state, or name it `initialValue` when you really mean "initial".
++- **React 19 APIs** (check `package.json`; none exist in 18):
++  - `ref` is a regular prop on function components, so new code needs no `forwardRef`.
++  - `<Context value={…}>` acts as the provider.
++  - `use(promise)` and `use(context)` can be called conditionally. In a client component the promise must be stable: passed from a Server Component, a framework loader or a cache. A promise created during render is recreated on every render, and the Suspense fallback shows again each time.
++  - Ref callbacks can return a cleanup.
++  - Forms use Actions: `<form action={fn}>`, `useActionState`, `useFormStatus`, `useOptimistic`. They replace a hand-rolled `isSubmitting`/`error` state.
++  - **19.2:** `<Activity>`, `useEffectEvent`. **19.3:** `<ViewTransition>` and Fragment refs (stable), `browser()` from `react-dom` for client-only subtrees.
++- **React Compiler** (1.0; `babel-plugin-react-compiler`, Vite plugin or Next's `reactCompiler: true`): when it's on, don't hand-write `useMemo`, `useCallback` or `memo`. The `react-hooks` compiler rules point out code it can't optimise.
++
++## LLM anti-patterns
++
++- **`useEffect` + `setState` to compute derived data** (`setTotal(items.reduce(…))`) or to mirror props. That costs an extra render, briefly shows a stale frame and invites loops. `react-hooks/set-state-in-effect` reports it.
++- **`use(fetch(url))`, `use(getData())` or `use(p.then(…))` in a client component.** Each render makes a new promise, so the component suspends forever or keeps flashing its fallback.
++- **Lying dependency arrays:** `[]` on an effect that reads props, or `// eslint-disable-next-line react-hooks/exhaustive-deps` to silence a loop instead of fixing its cause.
++- **`useMemo`/`useCallback` on everything** "for performance", including cheap expressions and callbacks passed to DOM elements.
++- **One big context object** (`{ user, theme, cart, setCart }`) that re-renders every consumer on any change. Split it by how often each value changes, or use a store with selectors.
++- **`key={index}` or `key={Math.random()}`** in lists that change. A random key remounts every row on every render.
++- **Copying `Card` into `InvoiceCard` and `UserCard`** with a few lines changed, instead of one component with slots.
++- **Components defined inside components.** They remount and lose state on every parent render (`react-hooks/static-components`).
++- **Version mix-ups:** `forwardRef`, `Context.Provider` or `defaultProps` on function components in new React 19 code. Or `use`, `useActionState` or ref-as-prop in an 18 codebase.
++
++## When not to
++
++- Effects are correct for subscriptions (`useSyncExternalStore` for external stores), focus or scroll management, measuring layout, third-party widgets and analytics. Don't contort those into render logic.
++- Index keys are fine for static lists that never reorder and whose rows hold no state.
++- Passing a prop through two levels is fine. Don't add context or a store to save one hop.
++- Manual memoization is fine where profiling shows it helps, or where a non-compiled library needs a stable reference.
++- Don't convert class components, `forwardRef` or `Context.Provider` in an unrelated change.
++- Prototypes and one-off demo pages don't need the data-library or composition rules.
++
++## Checks
++
++checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers React; add no second entry. Extend the typescript pack's config in place. The hooks plugin goes into the existing TS and JS objects. Client UI gets one layering object, whose globs must not overlap the transport object's:
++
++```js
++import reactHooks from "eslint-plugin-react-hooks";   // 7.x: configs.flat.recommended is the flat preset
++
++// TS object and JS object: append to their existing `extends`, and add one rule.
++extends: [/* ...existing, */ reactHooks.configs.flat.recommended],
++rules: { /* ...existing, */ "react-hooks/exhaustive-deps": "error" },
++
++const TRANSPORT_FORBIDDEN = [/* ...the typescript pack's entries, */ "drizzle-orm", "drizzle-orm/*"];
++
++{
++  // Client UI (SPA): no persistence and no server code. Globs disjoint from the transport object's.
++  files: ["src/components/**", "src/features/**", "src/hooks/**", "src/pages/**"],
++  rules: {
++    "no-restricted-imports": ["error", { patterns: [{
++      group: [...TRANSPORT_FORBIDDEN, "**/server/**"],
++      allowTypeImports: true,
++      message: "Client UI runs in the browser: call the API, not the server or the database.",
++    }] }],
++  },
++},
++```
++
++- `flat.recommended` (eslint-plugin-react-hooks 7.x) contains `rules-of-hooks`, `exhaustive-deps` (warn by default; set to error above) and the compiler rules (`set-state-in-effect`, `static-components`, `purity`, `refs`, `immutability`…). Use `configs.recommended` only with legacy eslintrc. It works on ESLint 9 and 10.
++- **Service files:** without the prisma pack, `*.service.ts` files under these globs (e.g. `src/features/billing/billing.service.ts`) are client code and get this rule. When the prisma pack is loaded, it adds an `ignores` line here so they get only its services rule.
++- **Layering:** a component that imports `../server/billing`, `@/lib/db` or `@prisma/client` fails. `import type` and imports of `@/api/client` pass. Backend transport files (`src/routes/**`) keep the typescript pack's object, so `../server/app` stays legal there. In a Next.js App Router app, components can be server code: the nextjs pack replaces this object.
++- Index keys aren't covered by `react-hooks`. `eslint-plugin-react` (`react/no-array-index-key`) and `eslint-plugin-jsx-a11y` declare peer support only up to ESLint 9 (7.37.5, 6.10.2). Add them only on ESLint 9, and only if the project doesn't already have them.
+diff --git a/.clean-claude/packs/sqlmodel.md b/.clean-claude/packs/sqlmodel.md
+new file mode 100644
+index 0000000..9f4c1c5
+--- /dev/null
++++ b/.clean-claude/packs/sqlmodel.md
+@@ -0,0 +1,38 @@
++---
++id: sqlmodel
++layer: technology
++kind: library
++versions: ">=0.0.45 <0.1"
++upstream: pypi:sqlmodel
++checked: 2026-12-20
++extends: [python]
++summary: SQLModel table and data models, partial updates, queries and UTC datetimes
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt"]
++  contains: [sqlmodel]
++---
++## Idioms
++
++- Only `table=True` classes are tables. Request and response schemas are separate data models sharing a `Base` class. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
++- Inherit from data models only, never from a table model. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
++- Build a row from input with `Model.model_validate(data)`. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
++- Partial update: a model with all fields optional, then `row.sqlmodel_update(data.model_dump(exclude_unset=True))`. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Query with `session.exec(select(...))`, and by primary key with `session.get`. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Since 0.0.45 a `datetime` field is stored as UTC (`UTCDateTime`). Default it with `default_factory=lambda: datetime.now(UTC)` or a named function. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++
++## LLM anti-patterns
++
++- `from_orm()` (deprecated) and `.dict()`. Use `model_validate` and `model_dump`. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/), [update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Dumping an update without `exclude_unset=True`, which overwrites unsent fields. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Expecting `Table(...)` construction to validate. It doesn't; use `model_validate`. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++- Naive `datetime.now()` in writes, updates or query filters. It fails at flush. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++- `Field(min_items=..., max_items=...)`, deprecated in 0.0.41. ([release notes](https://sqlmodel.tiangolo.com/release-notes/))
++- Changing a column's datetime type in the model only. Existing columns aren't altered; write a migration and convert existing values with a known source timezone. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++
++## When not to
++
++- Keep naive storage where it is intentional: `NaiveDatetime`, or `Field(sa_type=DateTime(timezone=False))`. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++
++## Checks
++
++None mechanical: the SQLModel docs name no linter for these rules, so review applies them. ([release notes](https://sqlmodel.tiangolo.com/release-notes/))
+diff --git a/.clean-claude/packs/typescript.md b/.clean-claude/packs/typescript.md
+new file mode 100644
+index 0000000..3dc0922
+--- /dev/null
++++ b/.clean-claude/packs/typescript.md
+@@ -0,0 +1,122 @@
++---
++id: typescript
++layer: technology
++kind: language
++versions: ">=5.0 <8"
++upstream: npm:typescript
++checked: 2026-12-20
++applies: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"]
++summary: TypeScript and plain JavaScript (Node or browser) idioms, type-safety shortcuts models take, promise handling and ESLint/tsc checks
++detect:
++  files: ["**/package.json"]
++---
++## Idioms
++
++- **Plain JS projects get the same rules** minus the types: JSDoc types only where the project already uses `checkJs`, and the promise and module rules below apply in full.
++- **Narrow, don't assert.** `typeof`, `in`, `instanceof`, discriminated unions (`kind: "card" | "bank"`) and user-defined guards (`(x): x is Invoice`) give the compiler proof. `as` gives it a promise you might break.
++- **`unknown` at every boundary.** `JSON.parse`, `res.json()`, `req.body`, message payloads, `catch (err)`. Parse once into a typed value with the schema library the project already uses (zod, valibot, class-validator, ajv). If there is none, write a small guard; don't add a library for one endpoint.
++
++  ```ts
++  const InvoiceCreate = z.object({ customerId: z.string().uuid(), amountMinor: z.number().int().positive() });
++  type InvoiceCreate = z.infer<typeof InvoiceCreate>;   // one source of truth: no hand-written twin interface
++  const body = InvoiceCreate.parse(req.body);            // unknown in, typed out
++  ```
++
++- **`satisfies`** (4.9+) checks a literal against a type without widening it: `const STATUS = { ... } satisfies Record<DomainErrorCode, number>`.
++- **Union literals over `enum`.** `type Status = "draft" | "paid"` or `as const` objects with `(typeof X)[keyof typeof X]`. They erase to nothing, work with `erasableSyntaxOnly` (5.8+) and Node's built-in type stripping, and don't produce numeric reverse mappings. Keep `enum` where the codebase already standardised on it.
++- **Exhaustive switches:** a `default` that assigns to `never` (`const _exhaustive: never = s`), or the `switch-exhaustiveness-check` rule. Adding a union member then breaks the build where it matters.
++- **Every promise is awaited, returned, or explicitly handed off** (`void queue.start()` with a comment why, or `.catch(log)`). Parallel work is `await Promise.all(items.map(fn))`, or `Promise.allSettled` when one failure must not cancel the rest. Sequential work is `for (const x of items) await fn(x)`.
++- **Import from the owning module**, not through an `index.ts` that re-exports a whole folder. Package entry points (`exports` in a library's `package.json`) are the one place a barrel belongs.
++- **Reuse map before new types.** Before declaring `interface User`, look for it: the shared/contracts package in a monorepo, the generated client (Prisma, OpenAPI, GraphQL codegen), the schema's `z.infer`. Derive variants with `Pick`, `Omit`, `Partial` and indexed access instead of copy-pasting fields.
++- **`import type`** for type-only imports (`verbatimModuleSyntax` makes it mandatory and keeps ESM output honest).
++- **Errors:** throw `Error` subclasses with a `cause` (`new PaymentFailed("…", { cause: err })`). In `catch (err)`, `err` is `unknown`; narrow with `instanceof` before reading `.message`.
++
++### Version notes
++
++- **TypeScript 6.0** changed the defaults to `strict: true`, `module: esnext`, `types: []` (list `"node"` etc. explicitly) and `rootDir` = the tsconfig's directory; **7.0** (native Go compiler, July 2026) keeps them. 6.0 deprecated and 7.0 removes: `baseUrl`, `target: es5`, `downlevelIteration`, `moduleResolution: node`/`node10`/`classic`, `module: amd/umd/system/none`, and `false` for `esModuleInterop`, `allowSyntheticDefaultImports` and `alwaysStrict`. Don't write tsconfigs with them; use `moduleResolution: "nodenext"` (Node) or `"bundler"` (Vite, esbuild, Next).
++- **TS 7 ships no compiler API**, so typescript-eslint (peer `typescript <6.1` as of 8.76) can't load it. The official side-by-side setup keeps `typescript` aliased to `@typescript/typescript6` for tools and installs 7 as `@typescript/native`; `tsc` comes from 7, `tsc6` from 6. Follow whichever the project has.
++
++## LLM anti-patterns
++
++- **`any` and `as` to make red squiggles go away:** `as any`, `as unknown as T`, `(err as Error).message`, `{} as Invoice`. Each hides a real gap. Fix the type, narrow, or parse.
++- **Non-null `!` sprinkled on lookups** (`map.get(id)!`, `arr.find(...)!`). Handle the missing case or throw a domain error.
++- **Hand-written interfaces that duplicate an existing type:** the DTO, the Prisma model, the API client's response type. They drift silently. Import or derive.
++- **Floating promises:** `sendEmail(user)` without `await` in a request handler. Errors become unhandled rejections (which crash Node by default) and the response returns before the work is done.
++- **`async` callbacks in `forEach`, `filter`, `some`, `reduce`.** `forEach` ignores the returned promises: nothing is awaited and errors escape. `filter(async ...)` keeps everything, because a promise is truthy.
++- **`await` in a loop over independent calls** where `Promise.all` was intended, or `Promise.all` over thousands of items with no concurrency limit (use the project's limiter, e.g. `p-limit`).
++- **`new Promise` around something that already returns a promise** (the explicit-construction anti-pattern). Wrap only callback APIs, or use `util.promisify` / the `node:*/promises` modules.
++- **New `index.ts` barrels in every folder.** They create import cycles, slow test startup and type checking, and defeat tree-shaking in some bundlers.
++- **`enum` for a set of strings in a codebase that uses unions**, and numeric enums serialised over the wire.
++- **`Function`, `Object`, `{}` as types**, `@ts-ignore` without a reason (use `// @ts-expect-error <why>`, which fails once the error is gone), and `// eslint-disable` for the whole file.
++
++## When not to
++
++- Don't add a validation library to a project that has none just for one boundary. A type guard is enough.
++- `as const`, `as` on DOM lookups (`as HTMLInputElement` after a known selector) and test fixtures (`partial as Invoice` in a unit test) are fine.
++- Don't rewrite existing `enum`s to unions in an unrelated change.
++- Fire-and-forget is legitimate for telemetry and background jobs started at boot. Mark it with `void` and a `.catch`.
++- Scripts and one-off migrations can skip the layering checks. They still await their promises.
++
++## Checks
++
++ESLint flat config with typescript-eslint, via clean-claude's **ratchet** (`format: "eslint-json"`). `recommendedTypeChecked` brings `no-floating-promises`, `no-misused-promises` (async in `forEach`), `no-explicit-any` and the `no-unsafe-*` family.
++
++```js
++// eslint.config.mjs (ESLint 9+/10, flat config only). Merge into the existing config.
++import js from "@eslint/js";
++import { defineConfig } from "eslint/config";
++import tseslint from "typescript-eslint";
++
++// Runtime persistence imports transport must not make. Framework packs add to this one list.
++const TRANSPORT_FORBIDDEN = [
++  "**/repositories/**", "**/*.repository", "**/*.repository.js", "**/*.repository.ts",
++  "**/db", "**/db.js", "**/db.ts", "**/prisma", "**/prisma.js", "**/prisma.ts", "**/lib/prisma*",
++  "@prisma/client", "@prisma/client/*", "**/generated/prisma/**", "pg", "mysql2", "mongoose", "typeorm", "knex",
++];
++
++export default defineConfig(
++  { ignores: ["dist/", "coverage/", "**/generated/"] },
++  {
++    files: ["**/*.{ts,tsx,mts,cts}"],
++    extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
++    languageOptions: { parserOptions: { projectService: true } },
++    rules: {
++      "@typescript-eslint/switch-exhaustiveness-check": "error",
++      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "as", objectLiteralTypeAssertions: "never" }],
++    },
++  },
++  {
++    // Plain JS: no type info, so only non-type-aware rules.
++    files: ["**/*.{js,mjs,cjs,jsx}"],
++    extends: [js.configs.recommended],
++    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },  // or every .jsx file is a parsing error
++    rules: { "no-promise-executor-return": "error" },
++  },
++  {
++    // Layering: transport doesn't touch persistence. Adjust globs to the project's folders.
++    files: ["src/routes/**", "src/controllers/**", "src/**/*.controller.{ts,js}"],
++    rules: {
++      "no-restricted-imports": ["error", { patterns: [{
++        group: TRANSPORT_FORBIDDEN,
++        allowTypeImports: true,
++        message: "Transport calls services; only repositories touch persistence.",
++      }] }],
++    },
++  },
++);
++```
++
++```json
++{ "name": "eslint", "cmd": ["npx", "eslint", "--format", "json", "."], "baseline": ".clean-claude/baselines/eslint.json", "format": "eslint-json" }
++```
++
++```json
++{ "name": "tsc", "cmd": ["npx", "tsc", "--noEmit"] }
++```
++
++- `tsc --noEmit` is **plain**: wire it only if it passes today. Use `["npx", "tsc", "-b"]` for project references, and the project's runner (`pnpm exec`, `yarn`) instead of `npx`.
++- **Plain JS:** the TS object's `files` doesn't match `.js`, and `no-floating-promises`/`no-misused-promises` need type information. The JS object above keeps what works without types (`no-async-promise-executor` from `recommended`, `no-promise-executor-return`) plus the layering rule. To get the promise rules in JS, enable `allowJs` + `checkJs` in tsconfig and add the JS globs to the type-checked object.
++- Import specifiers can end in `.js` (nodenext) or `.ts` (`allowImportingTsExtensions`, Node type stripping) or have none (bundler), so each pattern lists all three.
++- Rule options don't merge across config objects: if two objects match one file, the later `no-restricted-imports` replaces the earlier one. Keep one layering object per directory set and add to `TRANSPORT_FORBIDDEN` rather than adding a second object for the same files.
++- `allowTypeImports` lets a controller import a generated *type*; the runtime client stays out.
++- `**/prisma` also matches a `prisma/` folder: in transport files, any value import from it counts as persistence and fails; type imports pass.
+diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
+new file mode 100644
+index 0000000..9906bae
+--- /dev/null
++++ b/.clean-claude/profile.md
+@@ -0,0 +1,83 @@
++# Project profile
++
++Written by `clean-init`, approved by the team. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
++
++## Domains and paths
++
++| Domain | Paths |
++|---|---|
++| `backend-service` | `backend/app/**` |
++| `frontend-app` | `frontend/src/**` |
++
++## Packs
++
++| Pack | Pack `versions` | Project version | Applies to |
++|---|---|---|---|
++| `principles` | n/a | n/a | everywhere |
++| `backend-service` | n/a | n/a | `backend/app/**` |
++| `frontend-app` | n/a | n/a | `frontend/src/**` |
++| `python` | `>=3.10` | `3.14` | `**/*.py` |
++| `fastapi` | `>=0.100 <1.0` | `0.165.0` | `backend/**/*.py` |
++| `pydantic` | `>=2.0 <3.0` | `2.14.4` | `backend/**/*.py` |
++| `sqlmodel` | `>=0.0.45 <0.1` | `0.0.50` | `backend/**/*.py` |
++| `postgresql` | `>=13` | `18` | `backend/app/models.py`, `backend/app/alembic/**` |
++| `typescript` | `>=5.0 <8` | `6.0` | `frontend/**/*.{ts,tsx}`, `packages/react-email/**/*.{ts,tsx}` |
++| `react` | `>=18.2 <20` | `19.3` | `frontend/src/**/*.tsx`, `packages/react-email/**/*.tsx` |
++
++Area packs (`auth`, `migrations`) are review briefs for sensitive areas.
++
++## Layers
++
++| Layer | Path | Holds | May import |
++|---|---|---|---|
++| transport | `backend/app/api/routes/` | HTTP handlers | deps, crud, models, core, utils |
++| injection | `backend/app/api/deps.py` | session and current user | core, models |
++| persistence | `backend/app/crud.py` | user and item persistence | models, core.security |
++| models | `backend/app/models.py` | tables and schemas | nothing from the app |
++| core | `backend/app/core/` | config, engine, security | models, crud (`db.py` only) |
++| UI | `frontend/src/routes/`, `frontend/src/components/` | pages and components | hooks, client, utils |
++| API client | `frontend/src/client/` | generated, don't edit by hand | |
++
++## Conventions (project overrides)
++
++- Schemas live in `models.py`, named `XBase`, `XCreate`, `XUpdate`, `XPublic` (overrides `fastapi`: `*Read` schemas).
++- Dependencies are `Annotated` aliases in `deps.py`; endpoints are sync `def`; `settings` is imported from `app.core.config`.
++- Errors are raised as `HTTPException` in routes and deps.
++- Ruff keeps its existing rule selection (plus `FAST`). Biome is the only frontend linter; no ESLint.
++
++## Debt
++
++New code follows the pack. Existing code stays until cleaned up (`clean-audit`).
++
++- Queries, commits and ownership rules in `api/routes/items.py` and `users.py` (`backend-service`: transport → service → repository).
++- `crud.py` functions commit (`backend-service`: repositories never commit).
++- `utils.py` mixes email and token code (`python`: growing `utils.py`).
++- `as any` in `frontend/src/utils.ts` (`typescript`: no `any` to silence errors).
++
++## Sensitive functions in mixed files
++
++These files are not in a sensitive area, but changes to these parts still follow the `auth` brief:
++
++- `backend/app/crud.py`: `authenticate`, `create_user`, `update_user`
++- `backend/app/utils.py`: password reset tokens
++- `backend/app/api/routes/users.py`: password and superuser checks
++- `backend/app/core/config.py`: secret checks
++- `frontend/src/main.tsx`: token handling
++
++## Reuse map
++
++| Path | Provides |
++|---|---|
++| `backend/app/api/deps.py` | `SessionDep`, `CurrentUser`, `get_current_active_superuser` |
++| `backend/app/crud.py` | user create, update, lookup, authentication; `create_item` |
++| `backend/app/core/security.py` | password hashing, access tokens |
++| `backend/app/models.py` | `Message`, `get_datetime_utc` |
++| `backend/app/utils.py` | email sending, reset tokens |
++| `frontend/src/utils.ts` | `handleError`, `getInitials` |
++| `frontend/src/hooks/` | `useAuth`, `useCustomToast` |
++| `frontend/src/components/` | `Common/DataTable`, `ui/*` |
++
++## Research notes
++
++- `sqlmodel` (`>=0.0.45 <0.1`): https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/, https://sqlmodel.tiangolo.com/tutorial/fastapi/update/, https://sqlmodel.tiangolo.com/advanced/datetime/, https://sqlmodel.tiangolo.com/release-notes/
++- TanStack Query and Router: not researched (skipped by choice).
+diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
+new file mode 100644
+index 0000000..4c74f3f
+--- /dev/null
++++ b/.clean-claude/safeguards.json
+@@ -0,0 +1,4 @@
++{"areas": [
++  {"id": "auth", "brief": ".clean-claude/packs/auth.md", "paths": ["backend/app/core/security.py", "backend/app/api/deps.py", "backend/app/api/routes/login.py", "backend/app/api/routes/private.py", "frontend/src/hooks/useAuth.ts"]},
++  {"id": "migrations", "brief": ".clean-claude/packs/migrations.md", "paths": ["backend/app/alembic/versions/*.py", "backend/app/alembic/env.py", "backend/alembic.ini"]}
++]}
+diff --git a/.gitignore b/.gitignore
+index 3c697eb..b8ad483 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -6,3 +6,5 @@ backend/app/frontend/
+ /playwright-report/
+ /blob-report/
+ /playwright/.cache/
++.clean-claude/.state/
++.clean-claude/.tmp/
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000..d6c80b9
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,47 @@
++<!-- clean-claude:start -->
++## clean-claude
++
++This section is managed by clean-claude. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
++
++### Before coding
++
++- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
++- Read `.clean-claude/profile.md`: layers, conventions, debt, reuse map, and the packs to load for the paths you touch.
++- The project's conventions beat pack defaults.
++
++### Layers
++
++- `backend/app/api/routes/`: transport. New rules and queries don't go here.
++- `backend/app/crud.py`: persistence. New functions don't commit.
++- `backend/app/models.py`: tables and schemas.
++- `backend/app/core/`: config, engine, security.
++- `frontend/src/`: UI. `frontend/src/client/` is generated; don't edit it.
++
++### Reuse first
++
++- Before adding a function, class, model, schema or module, search for an existing one by name, by concept, and in the profile's reuse map.
++- State the result in one line: `Reusing <symbol> (<path>)` or `No existing <thing>; adding <symbol> in <path> because <reason>`.
++- Don't add an abstraction the change doesn't need. Comments explain why, never what.
++
++### Top idioms
++
++- Inject with the `Annotated` aliases in `backend/app/api/deps.py`.
++- Separate `XCreate`, `XUpdate`, `XPublic` schemas; never inherit from a table model.
++- Build rows with `model_validate`; update with `model_dump(exclude_unset=True)` and `sqlmodel_update`.
++- Datetimes are timezone-aware UTC.
++
++### Sensitive areas
++
++- `auth`: `core/security.py`, `api/deps.py`, `routes/login.py`, `routes/private.py` (all under `backend/app/`), `frontend/src/hooks/useAuth.ts`
++- `migrations`: `backend/app/alembic/versions/`, `backend/app/alembic/env.py`, `backend/alembic.ini`
++
++Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
++
++### Checks
++
++Run before saying a change is done, and fix what fails:
++
++```
++node .clean-claude/bin/cli.mjs run-checks
++```
++<!-- clean-claude:end -->
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..43c994c
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1 @@
++@AGENTS.md
+diff --git a/backend/pyproject.toml b/backend/pyproject.toml
+index 7892d50..2bd3e37 100644
+--- a/backend/pyproject.toml
++++ b/backend/pyproject.toml
+@@ -27,6 +27,7 @@ dev = [
+     "ty>=0.0.25",
+     "ruff<1.0.0,>=0.16.0",
+     "coverage<8.0.0,>=7.4.3",
++    "import-linter>=2.18",
+ ]
+ 
+ [build-system]
+@@ -42,6 +43,7 @@ target-version = "py314"
+ exclude = ["alembic"]
+ 
+ [tool.ruff.lint]
++extend-select = ["FAST"]
+ select = [
+     "E",  # pycodestyle errors
+     "W",  # pycodestyle warnings
+@@ -80,3 +82,19 @@ error-on-warning = true
+ 
+ [tool.fastapi]
+ entrypoint = "app.main:app"
++
++[tool.importlinter]
++root_package = "app"
++include_external_packages = true
++
++[[tool.importlinter.contracts]]
++name = "Routes don't query the database"
++type = "forbidden"
++source_modules = ["app.api.routes"]
++forbidden_modules = ["sqlalchemy", "sqlmodel", "app.core.db"]
++allow_indirect_imports = true
++ignored_imports = [
++    # existing violations, delete each line once fixed
++    "app.api.routes.items -> sqlmodel",
++    "app.api.routes.users -> sqlmodel",
++]
+diff --git a/uv.lock b/uv.lock
+index fe2adf1..eb8d488 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -86,6 +86,7 @@ dependencies = [
+ [package.dev-dependencies]
+ dev = [
+     { name = "coverage" },
++    { name = "import-linter" },
+     { name = "mypy" },
+     { name = "pytest" },
+     { name = "ruff" },
+@@ -113,6 +114,7 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "coverage", specifier = ">=7.4.3,<8.0.0" },
++    { name = "import-linter", specifier = ">=2.18" },
+     { name = "mypy", specifier = ">=1.8.0,<3.0.0" },
+     { name = "pytest", specifier = ">=7.4.3,<10.0.0" },
+     { name = "ruff", specifier = ">=0.16.0,<1.0.0" },
+@@ -730,6 +732,60 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/37/45/f794a81c91e9942c61f9110bd1f9a38a0ea565eab57f8b08cd53d3131e48/greenlet-3.5.2-cp315-cp315t-win_arm64.whl", hash = "sha256:db548d5ab6c2a8ead82c013f875090d79b5d7d2b67fc513934ce6cf66492ad7f", size = 242062, upload-time = "2026-06-17T17:35:39.814Z" },
+ ]
+ 
++[[package]]
++name = "grimp"
++version = "3.21"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/c7/83/00c33951789de4a5ed1663e3131efb88f599e32e7d3e1af7b19308599871/grimp-3.21.tar.gz", hash = "sha256:90c00c3cd0e734395d96e28fe28998d57c47706b64983a3cdcadaab10cd2af55", size = 837739, upload-time = "2026-12-11T15:20:03.017Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/4f/bb/970e104ca2eec78fd07fd7031e3b03ef41c91647ebb2c5a928ee66728f1d/grimp-3.21-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:fbeda047f7fb29593eb3a8fdc55479deb24a626f5f77071758665103bfac2fb7", size = 2161474, upload-time = "2026-12-11T15:18:52.309Z" },
++    { url = "https://files.pythonhosted.org/packages/40/f7/f45dbb3d2453ab6d24c3dd3019b4316e525aaa48d777d0ea89d590f9f7a9/grimp-3.21-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:9e15e27320dae78b87b74e7f70cd26d0a573c45710498c625d790c98873d4046", size = 2109561, upload-time = "2026-12-11T15:18:54.779Z" },
++    { url = "https://files.pythonhosted.org/packages/3c/30/c7a81a289f8c3aca6b022b18bc8458cab74c9516ce8a3227480a17e45f8d/grimp-3.21-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:716e4b1126d5d875dfb078095b321f4c95912c70021ba50cffbbd9e60af3dad5", size = 2288443, upload-time = "2026-12-11T15:18:56.142Z" },
++    { url = "https://files.pythonhosted.org/packages/ef/33/9a48d49bb9d3962fbecb80ffdc5415f111dc02f4d3e1ecc437e60e240d9a/grimp-3.21-cp314-cp314-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:06a20a3d38c04903eb80a665e10562a6cd6866af83dc927f6145a410ee806d89", size = 2232491, upload-time = "2026-12-11T15:18:57.42Z" },
++    { url = "https://files.pythonhosted.org/packages/f3/19/784c21b80c73ad61490b4518e41fb32857778ab7ea29d4ff5ca13739b392/grimp-3.21-cp314-cp314-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:918318c23f3362b08fe3b7c8d3bb444f92e30bb3c5e07e8d5113ef4cd41aba43", size = 2375879, upload-time = "2026-12-11T15:18:58.755Z" },
++    { url = "https://files.pythonhosted.org/packages/15/64/06dbe1bec5864c1c69771c97f7c177d07edfe15cf414f61a51089c53d333/grimp-3.21-cp314-cp314-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:ce7f70e8b59d30f8cef7ab42d1e0432d788a4999645659e306421e9aeefcdbe7", size = 2643427, upload-time = "2026-12-11T15:19:00.1Z" },
++    { url = "https://files.pythonhosted.org/packages/58/c3/4ce7553b3583dba912f851abbafcfb7a6f14c0d8d5cc1f586784bb37f8df/grimp-3.21-cp314-cp314-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:c71aaa4242eb7086821a3a7a491b17737762947fb3bff11fe07f1658149c74fc", size = 2372502, upload-time = "2026-12-11T15:19:02.098Z" },
++    { url = "https://files.pythonhosted.org/packages/83/b7/9e0b0fed737f5a5f661321d1e6f6a2d91a573339249222f217b376307595/grimp-3.21-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:26cf16dc1f29b93a39d043251851dac021dfb6af99a3750b71d436ca45560391", size = 2298247, upload-time = "2026-12-11T15:19:03.625Z" },
++    { url = "https://files.pythonhosted.org/packages/cd/4a/524ebcb16241ab0f84317fb851a1ce993a42144af9e5a22e1878a192083e/grimp-3.21-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:32cd4e9dd8dea3a96b8fc3ff61003abb2c392a3873e81b35f6f71f854c84c254", size = 2465439, upload-time = "2026-12-11T15:19:06.191Z" },
++    { url = "https://files.pythonhosted.org/packages/6f/b4/36acc2f2e136869976333c07e4d435427e3c634d57ba247448457113f1ea/grimp-3.21-cp314-cp314-musllinux_1_2_armv7l.whl", hash = "sha256:194ca7e5533523f9312a05c2b967bbc4043af814c69397c0c11c2976a301a358", size = 2504723, upload-time = "2026-12-11T15:19:08.271Z" },
++    { url = "https://files.pythonhosted.org/packages/0a/dc/e309c2e390efb18dd07c72c2748ea3bd3889fcf53258b408f03b99960a0c/grimp-3.21-cp314-cp314-musllinux_1_2_i686.whl", hash = "sha256:0278341d28570e83ee825116de73d73b2504c5aef2eba4c67c411e3af638b991", size = 2538202, upload-time = "2026-12-11T15:19:09.7Z" },
++    { url = "https://files.pythonhosted.org/packages/dc/63/b0571b19f7d5b35ac4b907e100289a9338694c4587429a74c12ef03d6c74/grimp-3.21-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:1427eba4f954044a9f4cb1354a4e8dceeb3fbef5c863be5dedeae537071d6497", size = 2557172, upload-time = "2026-12-11T15:19:11.715Z" },
++    { url = "https://files.pythonhosted.org/packages/c4/e5/a5562fcf0473763a87a1db8882b2429c31e002084bda1d169b32049a9a25/grimp-3.21-cp314-cp314-win32.whl", hash = "sha256:65ba4f3168f2a6702b1455ee636ab9f91408674bc49c86ce5ad63ae24ce95fde", size = 1884458, upload-time = "2026-12-11T15:19:13.044Z" },
++    { url = "https://files.pythonhosted.org/packages/89/96/3414889affeb69af370e8d35477a374f3261bb029abf63ee7dbd13206b99/grimp-3.21-cp314-cp314-win_amd64.whl", hash = "sha256:175d213771f2223b35e074b895abea9fc4e270b1c83fcdf512ab3ef0e4b90835", size = 2011991, upload-time = "2026-12-11T15:19:14.317Z" },
++    { url = "https://files.pythonhosted.org/packages/6d/67/b5b2df8ce0b9a2abb6c76a204f4d0545617947caf262f9e8d98af920864e/grimp-3.21-cp314-cp314-win_arm64.whl", hash = "sha256:141a8678406a056c83112a9252806b0c6adb682d987196d68a83b585fb1efa8a", size = 1933360, upload-time = "2026-12-11T15:19:15.592Z" },
++    { url = "https://files.pythonhosted.org/packages/d2/62/6e7651d203d2d1a125c04cdc7540118d47e31aa63d2d134ae32165cade03/grimp-3.21-cp314-cp314t-macosx_10_12_x86_64.whl", hash = "sha256:eca0275174ec5f12d610241c91cecabc7acb7f6939b0e71bbe9a94905eb79d61", size = 2161261, upload-time = "2026-12-11T15:19:16.915Z" },
++    { url = "https://files.pythonhosted.org/packages/a2/5a/ad31d4576836b8f7ba3f631f9e9ef15e6a8d999cc02d230cae1027640ee0/grimp-3.21-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:a1fd5972d4b9596d6d62cb783d373de63e365f9a4dc5a0b845e1baef868e2517", size = 2110063, upload-time = "2026-12-11T15:19:18.341Z" },
++    { url = "https://files.pythonhosted.org/packages/bc/5e/99e2ad2c4622c2e81b1b7562be853795c2a9fa8c776415e9d2fb5fed945a/grimp-3.21-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:4af0448d46b56f880c8c8b839b3bf361558cd5456173dd7ebc29fed3d24459b2", size = 2287597, upload-time = "2026-12-11T15:19:19.775Z" },
++    { url = "https://files.pythonhosted.org/packages/b8/ba/9057548e3e3bfa35a095e00f0358bdfffdd90cfa4db7b246f20e7d0981a5/grimp-3.21-cp314-cp314t-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:4ee7cc549a4c4fb2c72d767c003dbaa27eba8a0494da1464965ca3d6acad23c7", size = 2230720, upload-time = "2026-12-11T15:19:20.98Z" },
++    { url = "https://files.pythonhosted.org/packages/bf/cc/5de7c3fa244493de40857913e577ea8b66436dec2c76b7902690f5151880/grimp-3.21-cp314-cp314t-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:1bbc1823bbe39308f46a0b89cc60092d86e4584fb461124dc6b325580c85979c", size = 2376817, upload-time = "2026-12-11T15:19:22.674Z" },
++    { url = "https://files.pythonhosted.org/packages/aa/a7/d9c3bcbc70ef9de30ae495a7c1a9b8bd3e6ee67c39072c8d5cf663a1a9ba/grimp-3.21-cp314-cp314t-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:957359f662bcc55b2060a401ef02e00efee65144cf0ba58f5cb9e17d6c5b9d3d", size = 2642197, upload-time = "2026-12-11T15:19:24.074Z" },
++    { url = "https://files.pythonhosted.org/packages/f8/29/ce9f6aa50548d2090b2f010fa382a448587519326b458c771280a2e62873/grimp-3.21-cp314-cp314t-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:bfb9f8d337f6eced39e076c8fc961a473cc4966d891b1aab8312907597731506", size = 2373225, upload-time = "2026-12-11T15:19:25.445Z" },
++    { url = "https://files.pythonhosted.org/packages/bd/a2/9f0264037e5af1efa16dd3bbff2da3af72ea7099626b91304d29bcc4f8f4/grimp-3.21-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:1c9f8aa4a79f8108352172989a994e9d90012a75fcb2be5d9e68e81fee0dd528", size = 2300742, upload-time = "2026-12-11T15:19:26.918Z" },
++    { url = "https://files.pythonhosted.org/packages/d4/82/ac026ed4cf2840d0b9745230bd957884ac5e2fc34ab1e8b6b4b9dd663e83/grimp-3.21-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:2979826cfde06570b65f9c160d113f9a563c50c48ad1bdb20068e64204c28e55", size = 2465187, upload-time = "2026-12-11T15:19:29.285Z" },
++    { url = "https://files.pythonhosted.org/packages/8c/f0/0ef4bfd6e9de140dd4b44415f950e2ae71c908d1fc6b7e858dd211858084/grimp-3.21-cp314-cp314t-musllinux_1_2_armv7l.whl", hash = "sha256:c3e33b558b366ae91cfd398bb4fdbd828c0403b374eac9fb40ae1ff43447096c", size = 2504766, upload-time = "2026-12-11T15:19:31.913Z" },
++    { url = "https://files.pythonhosted.org/packages/57/45/7b188c08aedba8a13c0e98c5a364b0501895a6073b2e9feee7323dce89d7/grimp-3.21-cp314-cp314t-musllinux_1_2_i686.whl", hash = "sha256:34492f4665bfad5e16640b43e8c8f57fd6707662b6ec1b17544902a756579a2c", size = 2537916, upload-time = "2026-12-11T15:19:33.404Z" },
++    { url = "https://files.pythonhosted.org/packages/b3/ac/163fa303616aa4d13d517c80b86f43a9d7a2dfd9f63ff9797cfaacd9bf6f/grimp-3.21-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:7bfe43454dc044e02e154c22e648dbec0e88d6624919670445fdb2660aa2181e", size = 2558298, upload-time = "2026-12-11T15:19:34.725Z" },
++    { url = "https://files.pythonhosted.org/packages/78/4e/a47746220abbbd2215f08bbdb550c50dfd0da27d2632c741a7d854383db7/grimp-3.21-cp314-cp314t-win32.whl", hash = "sha256:68e466992face0528c2df371ae26eb56dbe92c9e227a9dbd9935fb84c4912010", size = 1881215, upload-time = "2026-12-11T15:19:36.096Z" },
++    { url = "https://files.pythonhosted.org/packages/25/b7/d364171aa77b8abb3939a302b9aa6ca245498e210414a8a186cf44870457/grimp-3.21-cp314-cp314t-win_amd64.whl", hash = "sha256:f8e0295d419bb84ca007ac3595bf183ee31e47cfbba565be678e91949be6fdc5", size = 2011156, upload-time = "2026-12-11T15:19:37.357Z" },
++    { url = "https://files.pythonhosted.org/packages/8f/38/b21e0dcd85a95c477a744c794d0013b51463aa76c8d6e6a341b890ae0660/grimp-3.21-cp314-cp314t-win_arm64.whl", hash = "sha256:d10f28dfdd561e9a06110c806be23161ba6d013a87e8ad7d2824a18859b083c5", size = 1932935, upload-time = "2026-12-11T15:19:38.819Z" },
++    { url = "https://files.pythonhosted.org/packages/b7/fb/bb7a1460b162fa8230dc897274c9b47ebc41b826f4ea7973f15a00737fae/grimp-3.21-cp315-cp315-macosx_10_12_x86_64.whl", hash = "sha256:ffd4535227058dd96ccf439f9d3f20636442d59f757fc1b1d3fbc96bd06038ad", size = 2162437, upload-time = "2026-12-11T15:19:40.201Z" },
++    { url = "https://files.pythonhosted.org/packages/7b/c7/3cd318eb0c27aeed019ba558acee434ea38e6197fdc0e41d9a46a661ffec/grimp-3.21-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:5ba80ec5267ecd1f5a3ac5f32ec8ef4639d89a9ad2220e05e42790dcf37dfd76", size = 2110215, upload-time = "2026-12-11T15:19:41.584Z" },
++    { url = "https://files.pythonhosted.org/packages/75/cc/b6bbda3677b56ed93bd8d7d08e49c57e71dbc6df3b3eb34d0b52f74d3a71/grimp-3.21-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:342a2319c91940123bf37c6e7730567b51039ca4b17ac3ecb87ef3d0fd2a6330", size = 2289991, upload-time = "2026-12-11T15:19:42.816Z" },
++    { url = "https://files.pythonhosted.org/packages/a9/5a/88ae85a9b918b990ba530b35f75bd7eeaca501f949d037781c7b68faccee/grimp-3.21-cp315-cp315-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:902f397f4ea2f8393a1147f1de1eb7f7007a640a94427822ee2af05fdd0aacea", size = 2376575, upload-time = "2026-12-11T15:19:44.228Z" },
++    { url = "https://files.pythonhosted.org/packages/a8/5d/7ccae487b75faa14daa5d386fdf5186b2adb2aedb32309b2c8d3585734c9/grimp-3.21-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:909650c06938f17108a05d95d6133748d23a83b84d26c830d873a1b5199a6ef5", size = 2298872, upload-time = "2026-12-11T15:19:45.41Z" },
++    { url = "https://files.pythonhosted.org/packages/16/ca/761e55bfbe8afcd505c050893f6f82cea078a04f3e6dbb8b396421decc33/grimp-3.21-cp315-cp315-win32.whl", hash = "sha256:e333631253d529ebe977a2b809bb1fbf27fe6527965978333e7e9fdd443dbec6", size = 1885755, upload-time = "2026-12-11T15:19:46.851Z" },
++    { url = "https://files.pythonhosted.org/packages/b7/60/cabd799e826d73313131450d53d8c15ed0b0279fee7a2a22e34f2654cf8f/grimp-3.21-cp315-cp315-win_amd64.whl", hash = "sha256:e30aafbbbc8e5d4d7f1f6de8d3a06acd9d99220cae4e9e4d085ecb508dba4a30", size = 2011952, upload-time = "2026-12-11T15:19:48.206Z" },
++    { url = "https://files.pythonhosted.org/packages/2e/b7/07ab722450e379256a3611a69f92f426667acd31e94c0c73a56111e632b3/grimp-3.21-cp315-cp315-win_arm64.whl", hash = "sha256:19b2f46ebd12a392e5fd3eeaa5a1199d0431be5535f3c549df99df3caf27f018", size = 1934006, upload-time = "2026-12-11T15:19:49.574Z" },
++    { url = "https://files.pythonhosted.org/packages/f1/87/402c1148dec0200638b863821154b24f2ec820c0726ee558a6d1f334ff96/grimp-3.21-cp315-cp315t-macosx_10_12_x86_64.whl", hash = "sha256:27d43008bbc7ad3d7d1d770ab18f9d4cd6bdf3a8b4b762ce4932157e6708ff95", size = 2161350, upload-time = "2026-12-11T15:19:50.829Z" },
++    { url = "https://files.pythonhosted.org/packages/58/c0/17a9cdc7e4be2fdc12137dc20273576cb1a072f9117e56db167d9d3ee545/grimp-3.21-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:aab8efd320096eb77aa7d821c76d6a62aaa240378c6ae510f15d6167104642fb", size = 2111236, upload-time = "2026-12-11T15:19:52.366Z" },
++    { url = "https://files.pythonhosted.org/packages/f3/91/fc163a1bb7d490ce418d3acd3cab6b88b6f46b0676c06e7dac1383af4b54/grimp-3.21-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:9989ada4ad67d22e5bb4ee37eae043818b97505f4fd151147c15a719f1358288", size = 2287782, upload-time = "2026-12-11T15:19:53.867Z" },
++    { url = "https://files.pythonhosted.org/packages/9a/a9/8811f1918543925eb276e529ecb28111c84ff9db77f8473ba20dc3c32368/grimp-3.21-cp315-cp315t-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:e2c2e8c1d62e23428e362e4ed3fc308c9a1c6995c1b94807d8ecfddca67fdc36", size = 2379090, upload-time = "2026-12-11T15:19:55.286Z" },
++    { url = "https://files.pythonhosted.org/packages/f0/e1/22460738a3e25015878b91a77626c4a8f41e2ffaef4aa8da8ce0e29c9f78/grimp-3.21-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:bf8e26eb0609c50cb0c4d1c55a59b917f2403086cc9b5a0b0b37715ddcbf9d66", size = 2301104, upload-time = "2026-12-11T15:19:56.589Z" },
++    { url = "https://files.pythonhosted.org/packages/4f/48/e89c4a9de41226b54e17c74913162a71daecf8a2898b9b17b3ca509d4ebc/grimp-3.21-cp315-cp315t-win32.whl", hash = "sha256:8ec0c058b9f5cbbaac1bd5544deb3a9cb35474a5e4668b5cc50243e54044482f", size = 1882324, upload-time = "2026-12-11T15:19:57.919Z" },
++    { url = "https://files.pythonhosted.org/packages/c7/49/32bba1666a678cf4210d6f25e21a8fc50489a64f8b5fcd6a16d408e5e0ff/grimp-3.21-cp315-cp315t-win_amd64.whl", hash = "sha256:4504c0faf58d1fd8a73ea89e6c6fcd36ca1c151bde4366ae633ba54c91114833", size = 2010962, upload-time = "2026-12-11T15:19:59.242Z" },
++    { url = "https://files.pythonhosted.org/packages/5b/23/63a1199d8ff6eff75a861e9ae5d816e528ad359ca1a574e3e739b1119527/grimp-3.21-cp315-cp315t-win_arm64.whl", hash = "sha256:bb7170a5a773b660c6727127260773643a605d39706479d406fd6aac25f6ad10", size = 1932849, upload-time = "2026-12-11T15:20:00.67Z" },
++]
++
+ [[package]]
+ name = "h11"
+ version = "0.16.0"
+@@ -836,6 +892,20 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/1e/5e/d4e9f1a599fb8e573b7b87160658329fbf28d19eac2718f51fc3def3aa5a/idna-3.18-py3-none-any.whl", hash = "sha256:7f952cbe720b688055e3f87de14f5c3e5fdaa8bc3928985c4077ca689de849a2", size = 65455, upload-time = "2026-06-02T14:34:06.319Z" },
+ ]
+ 
++[[package]]
++name = "import-linter"
++version = "2.18"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "click" },
++    { name = "grimp" },
++    { name = "rich" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/44/07/139ada057c093cb2edd4db303a1eae2bb987fbfa4d9350ae830f770746a3/import_linter-2.18.tar.gz", hash = "sha256:679dc9c428511edbca2bd6911534b3a855f55800a4ec5997bcd22e12e1e16399", size = 1436347, upload-time = "2026-12-17T10:52:49.409Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl", hash = "sha256:34977e6775593cbf33d687a89bb14416c2b64d17616fb133f960e33ea1883bac", size = 655197, upload-time = "2026-12-17T10:52:48.171Z" },
++]
++
+ [[package]]
+ name = "iniconfig"
+ version = "2.3.0"
+-- 
+2.56.1
+

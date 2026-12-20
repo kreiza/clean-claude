@@ -1,0 +1,142 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..135796d 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -47,11 +47,7 @@ router.get(
+   auth.required,
+   async (req: Request, res: Response, next: NextFunction) => {
+     try {
+-      const result = await getFeed(
+-        Number(req.query.offset),
+-        Number(req.query.limit),
+-        req.auth?.user?.id,
+-      );
++      const result = await getFeed(req.query, req.auth?.user?.id);
+       res.json(result);
+     } catch (error) {
+       next(error);
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..55e5f02 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -66,7 +66,39 @@ const buildFindAllQuery = (query: any, id: number | undefined) => {
+   return queries;
+ };
+ 
++const parseIntegerParam = (
++  name: string,
++  value: unknown,
++  fallback: number,
++  min: number,
++  max: number,
++) => {
++  if (value === undefined) {
++    return fallback;
++  }
++
++  // Strict match: Number() would accept '', '1e1' and ' 5 '.
++  if (typeof value !== 'string' || !/^-?\d+$/.test(value)) {
++    throw new HttpException(422, { errors: { [name]: ['must be an integer'] } });
++  }
++
++  const parsed = Number(value);
++
++  if (parsed < min || parsed > max) {
++    const range = max === Infinity ? `at least ${min}` : `between ${min} and ${max}`;
++    throw new HttpException(422, { errors: { [name]: [`must be ${range}`] } });
++  }
++
++  return parsed;
++};
++
++const parsePagination = (query: { limit?: unknown; offset?: unknown }) => ({
++  limit: parseIntegerParam('limit', query.limit, 10, 1, 100),
++  offset: parseIntegerParam('offset', query.offset, 0, 0, Infinity),
++});
++
+ export const getArticles = async (query: any, id?: number) => {
++  const { limit, offset } = parsePagination(query);
+   const andQueries = buildFindAllQuery(query, id);
+   const articlesCount = await prisma.article.count({
+     where: {
+@@ -79,8 +111,8 @@ export const getArticles = async (query: any, id?: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: Number(query.offset) || 0,
+-    take: Number(query.limit) || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+@@ -110,7 +142,8 @@ export const getArticles = async (query: any, id?: number) => {
+   };
+ };
+ 
+-export const getFeed = async (offset: number, limit: number, id: number) => {
++export const getFeed = async (query: { limit?: unknown; offset?: unknown }, id: number) => {
++  const { limit, offset } = parsePagination(query);
+   const articlesCount = await prisma.article.count({
+     where: {
+       author: {
+@@ -128,8 +161,8 @@ export const getFeed = async (offset: number, limit: number, id: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: offset || 0,
+-    take: limit || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+diff --git a/src/tests/services/article.service.test.ts b/src/tests/services/article.service.test.ts
+index 4f39562..f908b0d 100644
+--- a/src/tests/services/article.service.test.ts
++++ b/src/tests/services/article.service.test.ts
+@@ -2,10 +2,44 @@ import prismaMock from '../prisma-mock';
+ import {
+   deleteComment,
+   favoriteArticle,
++  getArticles,
++  getFeed,
+   unfavoriteArticle,
+ } from '../../app/routes/article/article.service';
+ 
+ describe('ArticleService', () => {
++  describe('pagination validation', () => {
++    test.each([
++      ['limit', 'abc'],
++      ['limit', '0'],
++      ['limit', '-5'],
++      ['limit', '101'],
++      ['limit', '1.5'],
++      ['offset', '-1'],
++      ['offset', 'x'],
++    ])('rejects %s=%s with 422', async (param, value) => {
++      const expected = {
++        errorCode: 422,
++        message: { errors: { [param]: [expect.any(String)] } },
++      };
++
++      await expect(getArticles({ [param]: value }, 1)).rejects.toMatchObject(expected);
++      await expect(getFeed({ [param]: value }, 1)).rejects.toMatchObject(expected);
++    });
++
++    test.each([{}, { limit: '1', offset: '0' }, { limit: '100', offset: '50' }])(
++      'does not reject valid values %j',
++      async (query) => {
++        // The unmocked findMany resolves to undefined, so a later mapping step may throw; only a 422 would be wrong.
++        const results = await Promise.allSettled([getArticles(query, 1), getFeed(query, 1)]);
++
++        results.forEach((result) => {
++          expect(result).not.toMatchObject({ reason: { errorCode: 422 } });
++        });
++      },
++    );
++  });
++
+   describe('deleteComment', () => {
+     test('should throw an error ', () => {
+       // Given

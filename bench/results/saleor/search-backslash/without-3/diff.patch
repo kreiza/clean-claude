@@ -1,0 +1,35 @@
+diff --git a/saleor/core/search.py b/saleor/core/search.py
+index b27f79fa0c..6153d75553 100644
+--- a/saleor/core/search.py
++++ b/saleor/core/search.py
+@@ -17,9 +17,9 @@ def _sanitize_word(word: str) -> str:
+     so that e.g. "22:20" becomes "22 20" (two separate tokens) rather than "2220".
+ 
+     Preserved: alphanumeric, underscore, hyphen, @, period
+-    Replaced with space: parentheses, &, |, !, :, <, >, ', *
++    Replaced with space: parentheses, &, |, !, :, <, >, ', *, backslash
+     """
+-    return re.sub(r"[()&|!:<>\'*]", " ", word).strip()
++    return re.sub(r"[()&|!:<>\'*\\]", " ", word).strip()
+ 
+ 
+ def _tokenize(value: str) -> list[dict]:
+diff --git a/saleor/core/tests/test_search.py b/saleor/core/tests/test_search.py
+index 5680b1322d..bd27f640a2 100644
+--- a/saleor/core/tests/test_search.py
++++ b/saleor/core/tests/test_search.py
+@@ -54,6 +54,14 @@ def test_sanitize_word_handles_only_metacharacters():
+     assert result == ""
+ 
+ 
++def test_parse_search_query_backslash():
++    assert parse_search_query("foo\\bar") == "foo:* & bar:*"
++
++
++def test_parse_search_query_only_backslash():
++    assert parse_search_query("\\") is None
++
++
+ def test_parse_search_query_single_word():
+     assert parse_search_query("coffee") == "coffee:*"
+ 

@@ -1,0 +1,100 @@
+diff --git a/saleor/graphql/product/filters/product_variant.py b/saleor/graphql/product/filters/product_variant.py
+index 64c93c83da..cc6fb91165 100644
+--- a/saleor/graphql/product/filters/product_variant.py
++++ b/saleor/graphql/product/filters/product_variant.py
+@@ -17,6 +17,7 @@ from ...attribute.shared_filters import (
+ from ...channel.filters import get_channel_slug_from_filter_data
+ from ...core.descriptions import (
+     ADDED_IN_322,
++    ADDED_IN_323,
+     ADDED_IN_324,
+ )
+ from ...core.doc_category import DOC_CATEGORY_PRODUCTS
+@@ -108,6 +109,11 @@ class ProductVariantWhere(MetadataWhereFilterBase):
+         method="filter_product_sku",
+         help_text="Filter by product SKU.",
+     )
++    external_reference = ObjectTypeWhereFilter(
++        input_class=StringFilterInput,
++        method="filter_external_reference",
++        help_text="Filter by external reference." + ADDED_IN_323,
++    )
+     updated_at = ObjectTypeWhereFilter(
+         input_class=DateTimeRangeInput,
+         method="filter_updated_at",
+@@ -140,6 +146,10 @@ class ProductVariantWhere(MetadataWhereFilterBase):
+     def filter_product_sku(qs, _, value):
+         return filter_where_by_value_field(qs, "sku", value)
+ 
++    @staticmethod
++    def filter_external_reference(qs, _, value):
++        return filter_where_by_value_field(qs, "external_reference", value)
++
+     @staticmethod
+     def filter_updated_at(qs, _, value):
+         return filter_where_by_range_field(qs, "updated_at", value)
+diff --git a/saleor/graphql/product/tests/queries/test_product_variants_query_with_where.py b/saleor/graphql/product/tests/queries/test_product_variants_query_with_where.py
+index 857c6ee9db..9edb0ac69a 100644
+--- a/saleor/graphql/product/tests/queries/test_product_variants_query_with_where.py
++++ b/saleor/graphql/product/tests/queries/test_product_variants_query_with_where.py
+@@ -172,3 +172,42 @@ def test_product_variant_filter_by_sku(
+     assert len(variants) == len(indexes)
+     skus = {node["node"]["sku"] for node in variants}
+     assert skus == {product_variant_list[index].sku for index in indexes}
++
++
++@pytest.mark.parametrize(
++    ("where", "indexes"),
++    [
++        ({"eq": "ref-1"}, [0]),
++        ({"eq": "ref-2"}, [1]),
++        ({"eq": "ref-non-existent"}, []),
++        ({"oneOf": ["ref-1", "ref-2"]}, [0, 1]),
++        ({"oneOf": ["ref-1", "ref-non-existent"]}, [0]),
++        ({"oneOf": []}, []),
++        (None, []),
++        ({}, []),
++    ],
++)
++def test_product_variant_filter_by_external_reference(
++    where,
++    indexes,
++    product_variant_list,
++    api_client,
++    channel_USD,
++):
++    # given
++    product_variant_list[0].external_reference = "ref-1"
++    product_variant_list[1].external_reference = "ref-2"
++    product_variant_list[2].external_reference = "ref-3"
++    ProductVariant.objects.bulk_update(product_variant_list, ["external_reference"])
++
++    variables = {"channel": channel_USD.slug, "where": {"externalReference": where}}
++
++    # when
++    response = api_client.post_graphql(PRODUCT_VARIANTS_WHERE_QUERY, variables)
++
++    # then
++    content = get_graphql_content(response)
++    variants = content["data"]["productVariants"]["edges"]
++    assert len(variants) == len(indexes)
++    skus = {node["node"]["sku"] for node in variants}
++    assert skus == {product_variant_list[index].sku for index in indexes}
+diff --git a/saleor/graphql/schema.graphql b/saleor/graphql/schema.graphql
+index 5ed1eaff7e..26bb906bc9 100644
+--- a/saleor/graphql/schema.graphql
++++ b/saleor/graphql/schema.graphql
+@@ -10151,6 +10151,13 @@ input ProductVariantWhereInput @doc(category: "Products") {
+   """Filter by product SKU."""
+   sku: StringFilterInput
+ 
++  """
++  Filter by external reference.
++
++  Added in Saleor 3.23.
++  """
++  externalReference: StringFilterInput
++
+   """Filter by when was the most recent update."""
+   updatedAt: DateTimeRangeInput
+ 

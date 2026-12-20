@@ -1,0 +1,36 @@
+[
+  {
+    "rep": "1",
+    "result": {
+      "correctness": "tie",
+      "fit": "with",
+      "reuse": "tie",
+      "simplicity": "with",
+      "readability": "tie",
+      "tests": "with",
+      "overall": "with"
+    },
+    "reasoning": [
+      "The fixes are effectively identical. All eight services reuse `get_by_name` and fall back to `get_default_or_raise`, and both rewrite the ValidationError construction to use `from_exception_data`. A names the error after the Read schema; B uses the model name, which is a cosmetic difference. B commits a leftover `fix_defaults_tmp.py` at the repo root, a clear review blocker. On tests, A runs against the real database with fixtures, so the actual queries and default flags are checked. B monkeypatches `get_by_name` and `get_default`, so it only checks control flow. B's mocks do add a check that a known name is preferred, but A's integration tests say more about the real fix. Both update the signal test assertions correctly.",
+      "The source fixes are the same and correct in both: get_by_name with a fallback to get_default_or_raise, plus the same ValidationError construction fix. A commits a stray one-off script (fix_defaults_tmp.py) at the repo root, which a reviewer would reject. B's tests use real database fixtures to check the fallback and the \"no default defined\" error, which makes them more meaningful than A's tests, which fake the lookup functions. A does add a useful test that a known name returns the matching record, which B lacks. B's test file location (tests/project/) is a bit odd. A's docstrings are slightly cleaner. Overall B wins, mainly because of A's leftover file."
+    ],
+    "cost": 0.2583068
+  },
+  {
+    "rep": "2",
+    "result": {
+      "correctness": "tie",
+      "fit": "with",
+      "reuse": "tie",
+      "simplicity": "with",
+      "readability": "with",
+      "tests": "tie",
+      "overall": "with"
+    },
+    "reasoning": [
+      "Both fix all eight get_by_name_or_default functions the same way: look up by name, fall back to get_default_or_raise. Both rebuild the \"No default\" ValidationErrors the same way and update the signal tests to match. B commits its scratch rewrite script (_tmp_fix.py), which shouldn't be in the change, and leaves lines past the project's length limit, so it wasn't formatted. B does make a real related fix in case/service.py: the error message now uses the resolved case_type.name, avoiding a failure when the case type came from the default. The parametrized monkeypatch tests are about equally good: B's fixture is a bit neater, and A also checks an empty name. The committed scratch script outweighs B's small extra fix, so A is better overall.",
+      "Both fix all eight get_by_name_or_default the same way (get_by_name, then fall back to get_default_or_raise) and switch ValidationError to from_exception_data, so correctness is a tie. A commits a stray _tmp_fix.py regex-rewrite script, which is a clear review blocker. It also makes an out-of-scope edit to case/service.py's error message, and its get_by_name calls go past the project's line length. B is formatted like the rest of the code and has no extra files. B's tests are slightly clearer: each case mocks independently, it also covers an empty-string name, and it checks for the precise exception type."
+    ],
+    "cost": 0.27618279999999995
+  }
+]

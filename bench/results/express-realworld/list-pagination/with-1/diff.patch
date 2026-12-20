@@ -1,0 +1,170 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..a45b155 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -20,8 +20,8 @@ const router = Router();
+  * Get paginated articles
+  * @auth optional
+  * @route {GET} /articles
+- * @queryparam offset number of articles dismissed from the first one
+- * @queryparam limit number of articles returned
++ * @queryparam offset number of articles dismissed from the first one (integer >= 0, default 0)
++ * @queryparam limit number of articles returned (integer 1-100, default 10)
+  * @queryparam tag
+  * @queryparam author
+  * @queryparam favorited
+@@ -40,6 +40,8 @@ router.get('/articles', auth.optional, async (req: Request, res: Response, next:
+  * Get paginated feed articles
+  * @auth required
+  * @route {GET} /articles/feed
++ * @queryparam offset integer >= 0, default 0
++ * @queryparam limit integer 1-100, default 10
+  * @returns articles list of articles
+  */
+ router.get(
+@@ -47,11 +49,7 @@ router.get(
+   auth.required,
+   async (req: Request, res: Response, next: NextFunction) => {
+     try {
+-      const result = await getFeed(
+-        Number(req.query.offset),
+-        Number(req.query.limit),
+-        req.auth?.user?.id,
+-      );
++      const result = await getFeed(req.query, req.auth?.user?.id);
+       res.json(result);
+     } catch (error) {
+       next(error);
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..6314109 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -3,6 +3,7 @@ import prisma from '../../../prisma/prisma-client';
+ import HttpException from '../../models/http-exception.model';
+ import profileMapper from '../profile/profile.utils';
+ import articleMapper from './article.mapper';
++import { parsePagination } from './article.utils';
+ import { Tag } from '../tag/tag.model';
+ 
+ const buildFindAllQuery = (query: any, id: number | undefined) => {
+@@ -67,6 +68,7 @@ const buildFindAllQuery = (query: any, id: number | undefined) => {
+ };
+ 
+ export const getArticles = async (query: any, id?: number) => {
++  const { limit, offset } = parsePagination(query);
+   const andQueries = buildFindAllQuery(query, id);
+   const articlesCount = await prisma.article.count({
+     where: {
+@@ -79,8 +81,8 @@ export const getArticles = async (query: any, id?: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: Number(query.offset) || 0,
+-    take: Number(query.limit) || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+@@ -110,7 +112,8 @@ export const getArticles = async (query: any, id?: number) => {
+   };
+ };
+ 
+-export const getFeed = async (offset: number, limit: number, id: number) => {
++export const getFeed = async (query: { limit?: unknown; offset?: unknown }, id: number) => {
++  const { limit, offset } = parsePagination(query);
+   const articlesCount = await prisma.article.count({
+     where: {
+       author: {
+@@ -128,8 +131,8 @@ export const getFeed = async (offset: number, limit: number, id: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: offset || 0,
+-    take: limit || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+diff --git a/src/app/routes/article/article.utils.ts b/src/app/routes/article/article.utils.ts
+new file mode 100644
+index 0000000..7fb00b7
+--- /dev/null
++++ b/src/app/routes/article/article.utils.ts
+@@ -0,0 +1,32 @@
++import HttpException from '../../models/http-exception.model';
++
++const parseIntegerParam = (
++  name: string,
++  value: unknown,
++  fallback: number,
++  min: number,
++  max: number,
++): number => {
++  if (value === undefined) {
++    return fallback;
++  }
++
++  // Strict match: Number() would accept '', '1e2', ' 5 ' and arrays like ['1'].
++  if (typeof value !== 'string' || !/^-?\d+$/.test(value)) {
++    throw new HttpException(422, { errors: { [name]: ['must be an integer'] } });
++  }
++
++  const parsed = Number(value);
++
++  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
++    const range = max === Infinity ? `at least ${min}` : `between ${min} and ${max}`;
++    throw new HttpException(422, { errors: { [name]: [`must be ${range}`] } });
++  }
++
++  return parsed;
++};
++
++export const parsePagination = (query: { limit?: unknown; offset?: unknown }) => ({
++  limit: parseIntegerParam('limit', query.limit, 10, 1, 100),
++  offset: parseIntegerParam('offset', query.offset, 0, 0, Infinity),
++});
+diff --git a/src/tests/utils/article.utils.test.ts b/src/tests/utils/article.utils.test.ts
+new file mode 100644
+index 0000000..b5a9665
+--- /dev/null
++++ b/src/tests/utils/article.utils.test.ts
+@@ -0,0 +1,37 @@
++import { parsePagination } from '../../app/routes/article/article.utils';
++
++describe('parsePagination', () => {
++  test('applies defaults', () => {
++    expect(parsePagination({})).toEqual({ limit: 10, offset: 0 });
++  });
++
++  test('accepts valid values and boundaries', () => {
++    expect(parsePagination({ limit: '1', offset: '0' })).toEqual({ limit: 1, offset: 0 });
++    expect(parsePagination({ limit: '100', offset: '250' })).toEqual({ limit: 100, offset: 250 });
++  });
++
++  test.each(['abc', '-5', '0', '101', '100000', '', '1.5', '1e2', ' 5'])(
++    'rejects limit=%j with 422 naming limit',
++    (limit) => {
++      expect(() => parsePagination({ limit })).toThrow(
++        expect.objectContaining({
++          errorCode: 422,
++          message: { errors: { limit: [expect.any(String)] } },
++        }),
++      );
++    },
++  );
++
++  test.each(['abc', '-1', '', '1.5'])('rejects offset=%j with 422 naming offset', (offset) => {
++    expect(() => parsePagination({ offset })).toThrow(
++      expect.objectContaining({
++        errorCode: 422,
++        message: { errors: { offset: [expect.any(String)] } },
++      }),
++    );
++  });
++
++  test('rejects repeated params', () => {
++    expect(() => parsePagination({ limit: ['1', '2'] })).toThrow();
++  });
++});

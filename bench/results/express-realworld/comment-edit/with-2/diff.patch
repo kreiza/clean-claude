@@ -1,0 +1,205 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..c080111 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -5,6 +5,7 @@ import {
+   createArticle,
+   deleteArticle,
+   deleteComment,
++  updateComment,
+   favoriteArticle,
+   getArticle,
+   getArticles,
+@@ -180,6 +181,33 @@ router.post(
+   },
+ );
+ 
++/**
++ * Update comment
++ * @auth required
++ * @route {PUT} /articles/:slug/comments/:id
++ * @param slug slug of the article (based on the title)
++ * @param id id of the comment
++ * @bodyparam body new content of the comment
++ * @returns comment updated comment
++ */
++router.put(
++  '/articles/:slug/comments/:id',
++  auth.required,
++  async (req: Request, res: Response, next: NextFunction) => {
++    try {
++      const comment = await updateComment(
++        req.body.comment?.body,
++        req.params.slug,
++        Number(req.params.id),
++        req.auth?.user?.id,
++      );
++      res.json({ comment });
++    } catch (error) {
++      next(error);
++    }
++  },
++);
++
+ /**
+  * Delete comment
+  * @auth required
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..983ac9b 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -1,3 +1,4 @@
++import { Prisma } from '@prisma/client';
+ import slugify from 'slugify';
+ import prisma from '../../../prisma/prisma-client';
+ import HttpException from '../../models/http-exception.model';
+@@ -470,6 +471,25 @@ export const getCommentsByArticle = async (slug: string, id?: number) => {
+   return result;
+ };
+ 
++type CommentWithAuthor = Prisma.CommentGetPayload<{
++  include: {
++    author: { select: { username: true; bio: true; image: true; followedBy: true } };
++  };
++}>;
++
++const commentResponse = (comment: CommentWithAuthor, userId: number | undefined) => ({
++  id: comment.id,
++  createdAt: comment.createdAt,
++  updatedAt: comment.updatedAt,
++  body: comment.body,
++  author: {
++    username: comment.author.username,
++    bio: comment.author.bio,
++    image: comment.author.image,
++    following: comment.author.followedBy.some(follow => follow.id === userId),
++  },
++});
++
+ export const addComment = async (body: string, slug: string, id: number) => {
+   if (!body) {
+     throw new HttpException(422, { errors: { body: ["can't be blank"] } });
+@@ -510,18 +530,56 @@ export const addComment = async (body: string, slug: string, id: number) => {
+     },
+   });
+ 
+-  return {
+-    id: comment.id,
+-    createdAt: comment.createdAt,
+-    updatedAt: comment.updatedAt,
+-    body: comment.body,
+-    author: {
+-      username: comment.author.username,
+-      bio: comment.author.bio,
+-      image: comment.author.image,
+-      following: comment.author.followedBy.some((follow: any) => follow.id === id),
++  return commentResponse(comment, id);
++};
++
++export const updateComment = async (body: string, slug: string, id: number, userId: number) => {
++  if (!body) {
++    throw new HttpException(422, { errors: { body: ["can't be blank"] } });
++  }
++
++  const comment = await prisma.comment.findFirst({
++    where: {
++      id,
++      article: {
++        slug,
++      },
+     },
+-  };
++    select: {
++      authorId: true,
++    },
++  });
++
++  if (!comment) {
++    throw new HttpException(404, {});
++  }
++
++  if (comment.authorId !== userId) {
++    throw new HttpException(403, {
++      message: 'You are not authorized to edit this comment',
++    });
++  }
++
++  const updated = await prisma.comment.update({
++    where: {
++      id,
++    },
++    data: {
++      body,
++    },
++    include: {
++      author: {
++        select: {
++          username: true,
++          bio: true,
++          image: true,
++          followedBy: true,
++        },
++      },
++    },
++  });
++
++  return commentResponse(updated, userId);
+ };
+ 
+ export const deleteComment = async (id: number, userId: number) => {
+diff --git a/src/tests/services/article.service.test.ts b/src/tests/services/article.service.test.ts
+index 4f39562..c01254b 100644
+--- a/src/tests/services/article.service.test.ts
++++ b/src/tests/services/article.service.test.ts
+@@ -3,6 +3,7 @@ import {
+   deleteComment,
+   favoriteArticle,
+   unfavoriteArticle,
++  updateComment,
+ } from '../../app/routes/article/article.service';
+ 
+ describe('ArticleService', () => {
+@@ -21,6 +22,43 @@ describe('ArticleService', () => {
+     });
+   });
+ 
++  describe('updateComment', () => {
++    const now = new Date();
++    const stored = { id: 1, createdAt: now, updatedAt: now, body: 'old', articleId: 5, authorId: 2 };
++
++    test('should throw 404 when the comment is not on the article', async () => {
++      prismaMock.comment.findFirst.mockResolvedValue(null);
++
++      await expect(updateComment('new', 'slug', 1, 2)).rejects.toMatchObject({ errorCode: 404 });
++    });
++
++    test('should throw 403 when the user is not the author', async () => {
++      prismaMock.comment.findFirst.mockResolvedValue({ ...stored, authorId: 9 });
++
++      await expect(updateComment('new', 'slug', 1, 2)).rejects.toMatchObject({ errorCode: 403 });
++    });
++
++    test('should throw 422 on an empty body', async () => {
++      await expect(updateComment('', 'slug', 1, 2)).rejects.toMatchObject({ errorCode: 422 });
++    });
++
++    test('should return the updated comment', async () => {
++      const updated = {
++        ...stored,
++        body: 'new',
++        author: { username: 'u', bio: null, image: null, followedBy: [] },
++      };
++      prismaMock.comment.findFirst.mockResolvedValue(stored);
++      prismaMock.comment.update.mockResolvedValue(updated);
++
++      await expect(updateComment('new', 'slug', 1, 2)).resolves.toMatchObject({
++        id: 1,
++        body: 'new',
++        author: { username: 'u', following: false },
++      });
++    });
++  });
++
+   describe('favoriteArticle', () => {
+     test('should return the favorited article', async () => {
+       // Given

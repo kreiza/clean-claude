@@ -1,0 +1,218 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..c080111 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -5,6 +5,7 @@ import {
+   createArticle,
+   deleteArticle,
+   deleteComment,
++  updateComment,
+   favoriteArticle,
+   getArticle,
+   getArticles,
+@@ -180,6 +181,33 @@ router.post(
+   },
+ );
+ 
++/**
++ * Update comment
++ * @auth required
++ * @route {PUT} /articles/:slug/comments/:id
++ * @param slug slug of the article (based on the title)
++ * @param id id of the comment
++ * @bodyparam body new content of the comment
++ * @returns comment updated comment
++ */
++router.put(
++  '/articles/:slug/comments/:id',
++  auth.required,
++  async (req: Request, res: Response, next: NextFunction) => {
++    try {
++      const comment = await updateComment(
++        req.body.comment?.body,
++        req.params.slug,
++        Number(req.params.id),
++        req.auth?.user?.id,
++      );
++      res.json({ comment });
++    } catch (error) {
++      next(error);
++    }
++  },
++);
++
+ /**
+  * Delete comment
+  * @auth required
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..7af9727 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -470,6 +470,39 @@ export const getCommentsByArticle = async (slug: string, id?: number) => {
+   return result;
+ };
+ 
++const commentAuthorInclude = {
++  author: {
++    select: {
++      username: true,
++      bio: true,
++      image: true,
++      followedBy: true,
++    },
++  },
++};
++
++const commentMapper = (
++  comment: {
++    id: number;
++    createdAt: Date;
++    updatedAt: Date;
++    body: string;
++    author: { username: string; bio: string | null; image: string | null; followedBy: { id: number }[] };
++  },
++  userId: number,
++) => ({
++  id: comment.id,
++  createdAt: comment.createdAt,
++  updatedAt: comment.updatedAt,
++  body: comment.body,
++  author: {
++    username: comment.author.username,
++    bio: comment.author.bio,
++    image: comment.author.image,
++    following: comment.author.followedBy.some(follow => follow.id === userId),
++  },
++});
++
+ export const addComment = async (body: string, slug: string, id: number) => {
+   if (!body) {
+     throw new HttpException(422, { errors: { body: ["can't be blank"] } });
+@@ -498,30 +531,41 @@ export const addComment = async (body: string, slug: string, id: number) => {
+         },
+       },
+     },
+-    include: {
+-      author: {
+-        select: {
+-          username: true,
+-          bio: true,
+-          image: true,
+-          followedBy: true,
+-        },
+-      },
+-    },
++    include: commentAuthorInclude,
+   });
+ 
+-  return {
+-    id: comment.id,
+-    createdAt: comment.createdAt,
+-    updatedAt: comment.updatedAt,
+-    body: comment.body,
+-    author: {
+-      username: comment.author.username,
+-      bio: comment.author.bio,
+-      image: comment.author.image,
+-      following: comment.author.followedBy.some((follow: any) => follow.id === id),
+-    },
+-  };
++  return commentMapper(comment, id);
++};
++
++export const updateComment = async (body: unknown, slug: string, id: number, userId: number) => {
++  if (typeof body !== 'string' || !body.trim()) {
++    throw new HttpException(422, { errors: { body: ["can't be blank"] } });
++  }
++
++  // Scoping by slug makes a comment of another article a 404.
++  const existing = await prisma.comment.findFirst({
++    where: { id, article: { slug } },
++    select: { authorId: true },
++  });
++
++  if (!existing) {
++    throw new HttpException(404, {});
++  }
++
++  if (existing.authorId !== userId) {
++    throw new HttpException(403, {
++      message: 'You are not authorized to edit this comment',
++    });
++  }
++
++  // Comment has no @updatedAt in the schema, so it is set explicitly.
++  const comment = await prisma.comment.update({
++    where: { id },
++    data: { body, updatedAt: new Date() },
++    include: commentAuthorInclude,
++  });
++
++  return commentMapper(comment, userId);
+ };
+ 
+ export const deleteComment = async (id: number, userId: number) => {
+diff --git a/src/tests/services/article.service.test.ts b/src/tests/services/article.service.test.ts
+index 4f39562..9f18b38 100644
+--- a/src/tests/services/article.service.test.ts
++++ b/src/tests/services/article.service.test.ts
+@@ -3,6 +3,7 @@ import {
+   deleteComment,
+   favoriteArticle,
+   unfavoriteArticle,
++  updateComment,
+ } from '../../app/routes/article/article.service';
+ 
+ describe('ArticleService', () => {
+@@ -21,6 +22,51 @@ describe('ArticleService', () => {
+     });
+   });
+ 
++  describe('updateComment', () => {
++    const baseComment = {
++      id: 1,
++      createdAt: new Date(),
++      updatedAt: new Date(),
++      body: 'old',
++      articleId: 1,
++      authorId: 2,
++    };
++
++    test('rejects an empty or missing body with 422', async () => {
++      await expect(updateComment('', 'slug', 1, 2)).rejects.toMatchObject({ errorCode: 422 });
++      await expect(updateComment(undefined, 'slug', 1, 2)).rejects.toMatchObject({
++        errorCode: 422,
++      });
++    });
++
++    test('rejects an unknown comment or article with 404', async () => {
++      prismaMock.comment.findFirst.mockResolvedValue(null);
++
++      await expect(updateComment('hi', 'slug', 1, 2)).rejects.toMatchObject({ errorCode: 404 });
++    });
++
++    test('rejects a non-author with 403', async () => {
++      prismaMock.comment.findFirst.mockResolvedValue({ ...baseComment, authorId: 9 });
++
++      await expect(updateComment('hi', 'slug', 1, 2)).rejects.toMatchObject({ errorCode: 403 });
++      expect(prismaMock.comment.update).not.toHaveBeenCalled();
++    });
++
++    test('updates the body for the author', async () => {
++      prismaMock.comment.findFirst.mockResolvedValue(baseComment);
++      prismaMock.comment.update.mockResolvedValue({
++        ...baseComment,
++        body: 'edited',
++        author: { username: 'u', bio: null, image: null, followedBy: [] },
++      } as never);
++
++      const result = await updateComment('edited', 'slug', 1, 2);
++
++      expect(result.body).toBe('edited');
++      expect(result.author.following).toBe(false);
++    });
++  });
++
+   describe('favoriteArticle', () => {
+     test('should return the favorited article', async () => {
+       // Given

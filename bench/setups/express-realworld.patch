@@ -1,0 +1,2440 @@
+From 551080514879c9cc1a15895d52ef6c619a00f581 Mon Sep 17 00:00:00 2001
+From: bench <bench@example.invalid>
+Date: Sun, 20 Dec 2026 16:10:34 -0500
+Subject: [PATCH] clean-claude setup
+
+---
+ .clean-claude/baselines/eslint.json    |  25 +++
+ .clean-claude/bin/approval.mjs         |  38 ++++
+ .clean-claude/bin/checks.mjs           |  76 +++++++
+ .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
+ .clean-claude/bin/freshness.mjs        | 185 +++++++++++++++++
+ .clean-claude/bin/frontmatter.mjs      |  59 ++++++
+ .clean-claude/bin/glob.mjs             |  44 ++++
+ .clean-claude/bin/hook.mjs             | 256 +++++++++++++++++++++++
+ .clean-claude/bin/packs.mjs            | 189 +++++++++++++++++
+ .clean-claude/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
+ .clean-claude/bin/reviewdocs.mjs       |  39 ++++
+ .clean-claude/bin/safeguards.mjs       |  88 ++++++++
+ .clean-claude/bin/skills-check.mjs     |  44 ++++
+ .clean-claude/bin/vendor.mjs           |  45 ++++
+ .clean-claude/checks.json              |  12 ++
+ .clean-claude/packs/auth.md            |  49 +++++
+ .clean-claude/packs/backend-service.md |  58 ++++++
+ .clean-claude/packs/express.md         |  87 ++++++++
+ .clean-claude/packs/migrations.md      |  46 +++++
+ .clean-claude/packs/principles.md      |  48 +++++
+ .clean-claude/packs/prisma-4-16.md     |  41 ++++
+ .clean-claude/packs/typescript.md      | 122 +++++++++++
+ .clean-claude/profile.md               |  61 ++++++
+ .clean-claude/safeguards.json          |  18 ++
+ .eslintrc.json                         |  16 ++
+ .gitignore                             |   2 +
+ AGENTS.md                              |  47 +++++
+ CLAUDE.md                              |   1 +
+ GEMINI.md                              |   1 +
+ 29 files changed, 2192 insertions(+)
+ create mode 100644 .clean-claude/baselines/eslint.json
+ create mode 100644 .clean-claude/bin/approval.mjs
+ create mode 100644 .clean-claude/bin/checks.mjs
+ create mode 100644 .clean-claude/bin/cli.mjs
+ create mode 100644 .clean-claude/bin/freshness.mjs
+ create mode 100644 .clean-claude/bin/frontmatter.mjs
+ create mode 100644 .clean-claude/bin/glob.mjs
+ create mode 100644 .clean-claude/bin/hook.mjs
+ create mode 100644 .clean-claude/bin/packs.mjs
+ create mode 100644 .clean-claude/bin/ratchet.mjs
+ create mode 100644 .clean-claude/bin/reviewdocs.mjs
+ create mode 100644 .clean-claude/bin/safeguards.mjs
+ create mode 100644 .clean-claude/bin/skills-check.mjs
+ create mode 100644 .clean-claude/bin/vendor.mjs
+ create mode 100644 .clean-claude/checks.json
+ create mode 100644 .clean-claude/packs/auth.md
+ create mode 100644 .clean-claude/packs/backend-service.md
+ create mode 100644 .clean-claude/packs/express.md
+ create mode 100644 .clean-claude/packs/migrations.md
+ create mode 100644 .clean-claude/packs/principles.md
+ create mode 100644 .clean-claude/packs/prisma-4-16.md
+ create mode 100644 .clean-claude/packs/typescript.md
+ create mode 100644 .clean-claude/profile.md
+ create mode 100644 .clean-claude/safeguards.json
+ create mode 100644 AGENTS.md
+ create mode 100644 CLAUDE.md
+ create mode 100644 GEMINI.md
+
+diff --git a/.clean-claude/baselines/eslint.json b/.clean-claude/baselines/eslint.json
+new file mode 100644
+index 0000000..d305d1e
+--- /dev/null
++++ b/.clean-claude/baselines/eslint.json
+@@ -0,0 +1,25 @@
++{
++  "cmd": [
++    "npx",
++    "eslint",
++    "--format",
++    "json",
++    "src"
++  ],
++  "format": "eslint-json",
++  "counts": {
++    "src/app/models/http-exception.model.ts|@typescript-eslint/no-explicit-any": 1,
++    "src/app/routes/article/article.mapper.ts|@typescript-eslint/no-explicit-any": 3,
++    "src/app/routes/article/article.service.ts|@typescript-eslint/no-explicit-any": 12,
++    "src/app/routes/article/article.service.ts|@typescript-eslint/no-unused-vars": 2,
++    "src/app/routes/article/author.mapper.ts|@typescript-eslint/no-explicit-any": 1,
++    "src/app/routes/auth/auth.service.ts|@typescript-eslint/no-explicit-any": 2,
++    "src/app/routes/auth/user.model.ts|@typescript-eslint/no-explicit-any": 1,
++    "src/app/routes/profile/profile.utils.ts|@typescript-eslint/no-explicit-any": 1,
++    "src/prisma/prisma-client.ts|@typescript-eslint/no-namespace": 1,
++    "src/tests/services/article.service.test.ts|@typescript-eslint/ban-ts-comment": 3,
++    "src/tests/services/article.service.test.ts|@typescript-eslint/no-unused-vars": 4,
++    "src/tests/services/auth.service.test.ts|@typescript-eslint/ban-ts-comment": 1,
++    "src/tests/services/profile.service.test.ts|@typescript-eslint/ban-ts-comment": 1
++  }
++}
+diff --git a/.clean-claude/bin/approval.mjs b/.clean-claude/bin/approval.mjs
+new file mode 100644
+index 0000000..83e2f1f
+--- /dev/null
++++ b/.clean-claude/bin/approval.mjs
+@@ -0,0 +1,38 @@
++import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
++import { join } from "node:path";
++
++export const APPROVAL_TTL_MS = 86_400_000;
++export const MAX_CLOCK_SKEW_MS = 60_000;
++export const STATE_DIR = ".clean-claude/.state";
++export const APPROVAL_FILE = ".clean-claude/.state/approval.json";
++
++export function readApproval(root) {
++  try {
++    const a = JSON.parse(readFileSync(join(root, APPROVAL_FILE), "utf8"));
++    if (typeof a?.plan === "string" && Array.isArray(a.areas) && typeof a.approvedAt === "string") return a;
++  } catch {}
++  return null;
++}
++
++export function writeApproval(root, { plan, areas }, now = Date.now()) {
++  const approval = { plan, areas, approvedAt: new Date(now).toISOString() };
++  mkdirSync(join(root, STATE_DIR), { recursive: true });
++  writeFileSync(join(root, APPROVAL_FILE), JSON.stringify(approval, null, 2) + "\n");
++  return approval;
++}
++
++export function clearApproval(root) {
++  rmSync(join(root, APPROVAL_FILE), { force: true });
++}
++
++export function isExpired(approval, now = Date.now()) {
++  const t = Date.parse(approval.approvedAt);
++  // A timestamp too far in the future would otherwise never expire.
++  return !(now - t < APPROVAL_TTL_MS) || t - now > MAX_CLOCK_SKEW_MS;
++}
++
++export function isCovered(approval, areaIds, now = Date.now()) {
++  if (areaIds.length === 0) return true;
++  if (!approval) return false;
++  return areaIds.every((id) => approval.areas.includes(id)) && !isExpired(approval, now);
++}
+diff --git a/.clean-claude/bin/checks.mjs b/.clean-claude/bin/checks.mjs
+new file mode 100644
+index 0000000..fe6d90d
+--- /dev/null
++++ b/.clean-claude/bin/checks.mjs
+@@ -0,0 +1,76 @@
++import { readFileSync, existsSync } from "node:fs";
++import { join, resolve } from "node:path";
++import { runRatchet, runCommand, FORMATS, isValidReportPath } from "./ratchet.mjs";
++
++export function loadChecks(root) {
++  const file = join(root, ".clean-claude", "checks.json");
++  if (!existsSync(file)) return [];
++  let data;
++  try {
++    data = JSON.parse(readFileSync(file, "utf8"));
++  } catch (e) {
++    throw new Error(`${file}: invalid JSON: ${e.message}`);
++  }
++  if (!data || !Array.isArray(data.checks)) throw new Error(`${file}: "checks" must be an array`);
++  const names = new Map();
++  const baselines = new Map();
++  data.checks.forEach((c, i) => {
++    if (!c || typeof c.name !== "string" || !c.name) throw new Error(`${file}: checks[${i}] needs a string "name"`);
++    if (!Array.isArray(c.cmd) || c.cmd.length === 0 || !c.cmd.every((s) => typeof s === "string")) {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") needs "cmd" as a non-empty array of strings`);
++    }
++    if (c.baseline !== undefined && typeof c.baseline !== "string") {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "baseline" must be a string`);
++    }
++    if (c.format !== undefined && !FORMATS.includes(c.format)) {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "format" must be one of ${FORMATS.join(", ")}`);
++    }
++    if (c.report !== undefined && (c.format ?? "lines") === "lines") {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" needs "format" sarif or eslint-json`);
++    }
++    if (c.report !== undefined && !isValidReportPath(c.report, root)) {
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .clean-claude/.tmp/ without ".."`);
++    }
++    // one entry per tool per project root: a repeated name or baseline means two packs' entries were not merged
++    if (names.has(c.name)) throw new Error(`${file}: checks[${i}] duplicate name "${c.name}" (also checks[${names.get(c.name)}])`);
++    names.set(c.name, i);
++    if (c.baseline !== undefined) {
++      const b = resolve(root, c.baseline);
++      if (baselines.has(b)) throw new Error(`${file}: checks[${i}] ("${c.name}") duplicate baseline "${c.baseline}" (also checks[${baselines.get(b)}])`);
++      baselines.set(b, i);
++    }
++  });
++  return data.checks;
++}
++
++/** The checks.json entry whose baseline resolves to `baselinePath`, or undefined. */
++export function checkForBaseline(root, baselinePath) {
++  const target = resolve(baselinePath);
++  return loadChecks(root).find((c) => c.baseline !== undefined && resolve(root, c.baseline) === target);
++}
++
++const LABEL = ["PASS", "FAIL", "ERROR"];
++
++export async function runChecks(root) {
++  const file = join(root, ".clean-claude", "checks.json");
++  if (!existsSync(file)) return { code: 2, report: `no checks configured (${file})` };
++  const checks = loadChecks(root);
++  if (checks.length === 0) return { code: 0, report: "0 checks configured" };
++  const lines = [];
++  let code = 0;
++  for (const check of checks) {
++    let result;
++    if (check.baseline) {
++      result = await runRatchet({ baselinePath: resolve(root, check.baseline), cmd: check.cmd, cwd: root, format: check.format, report: check.report });
++    } else {
++      const run = await runCommand(check.cmd, root);
++      if (run.spawnError) result = { code: 2, report: `cannot run ${check.cmd[0]}: ${run.spawnError.message}` };
++      else if (run.status === 0) result = { code: 0, report: "" };
++      else result = { code: 1, report: run.output.trim() };
++    }
++    code = Math.max(code, result.code);
++    lines.push(`${LABEL[result.code]} ${check.name}`);
++    if (result.code !== 0 && result.report) lines.push(...result.report.split("\n").map((l) => `    ${l}`));
++  }
++  return { code, report: lines.join("\n") };
++}
+diff --git a/.clean-claude/bin/cli.mjs b/.clean-claude/bin/cli.mjs
+new file mode 100644
+index 0000000..394f7b8
+--- /dev/null
++++ b/.clean-claude/bin/cli.mjs
+@@ -0,0 +1,219 @@
++#!/usr/bin/env node
++import { realpathSync, existsSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { resolve, dirname, join } from "node:path";
++import { loadPacks, validatePacks, detectPacks } from "./packs.mjs";
++import { validateSkills } from "./skills-check.mjs";
++import { findProjectRoot, loadSafeguards, matchSensitive } from "./safeguards.mjs";
++import { runRatchet } from "./ratchet.mjs";
++import { runFreshness } from "./freshness.mjs";
++import { runChecks, checkForBaseline } from "./checks.mjs";
++import { vendor } from "./vendor.mjs";
++import { findReviewDocs } from "./reviewdocs.mjs";
++import { readApproval, writeApproval, clearApproval, isExpired } from "./approval.mjs";
++
++const here = dirname(fileURLToPath(import.meta.url));
++
++function flag(args, name) {
++  const i = args.indexOf(name);
++  return i >= 0 ? args[i + 1] : undefined;
++}
++
++function projectRoot(args) {
++  const given = flag(args, "--root");
++  const root = given ? (existsSync(join(resolve(given), ".clean-claude")) ? resolve(given) : null) : findProjectRoot(process.cwd());
++  if (!root) console.error("not a clean-claude project");
++  return root;
++}
++
++// Each handler takes args and returns an exit code (or a promise of one). Later tasks add commands here.
++export const commands = {
++  "check-packs"(args) {
++    const dir = args.find((a) => !a.startsWith("--"));
++    if (!dir) {
++      console.error("usage: check-packs <dir>");
++      return 2;
++    }
++    if (!existsSync(resolve(dir))) {
++      console.error(`no such directory: ${dir}`);
++      return 2;
++    }
++    const packs = loadPacks(resolve(dir));
++    const errors = validatePacks(packs);
++    if (errors.length) {
++      console.log(errors.join("\n"));
++      return 1;
++    }
++    console.log(`ok: ${packs.length} packs`);
++    return 0;
++  },
++  "check-skills"(args) {
++    const dir = args.find((a) => !a.startsWith("--"));
++    if (!dir) {
++      console.error("usage: check-skills <dir>");
++      return 2;
++    }
++    if (!existsSync(resolve(dir))) {
++      console.error(`no such directory: ${dir}`);
++      return 2;
++    }
++    const errors = validateSkills(resolve(dir));
++    if (errors.length) {
++      console.log(errors.join("\n"));
++      return 1;
++    }
++    console.log("ok: skills valid");
++    return 0;
++  },
++  async freshness(args) {
++    const mi = args.indexOf("--max-age");
++    const dir = args.find((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1));
++    const maxAge = mi >= 0 ? args[mi + 1] : "180";
++    if (!dir || !/^\d+$/.test(maxAge ?? "")) {
++      console.error("usage: freshness <packsDir> [--max-age <days>] [--json]");
++      return 2;
++    }
++    try {
++      const { code, report } = await runFreshness({ packsDir: resolve(dir), maxAgeDays: Number(maxAge), json: args.includes("--json") });
++      console.log(report);
++      return code;
++    } catch (e) {
++      // an uncaught throw would exit 1, which the workflow reads as "packs flagged"
++      console.error(`freshness: ${e.message}`);
++      return 2;
++    }
++  },
++  detect(args) {
++    const root = resolve(flag(args, "--root") ?? ".");
++    const packsDir = resolve(flag(args, "--packs") ?? resolve(here, "../packs"));
++    console.log(JSON.stringify({ packs: detectPacks(root, loadPacks(packsDir)) }, null, 2));
++    return 0;
++  },
++  "review-docs"(args) {
++    const root = resolve(flag(args, "--root") ?? ".");
++    console.log(JSON.stringify({ docs: findReviewDocs(root) }, null, 2));
++    return 0;
++  },
++  sensitive(args) {
++    const root = projectRoot(args);
++    if (!root) return 2;
++    const ri = args.indexOf("--root");
++    const paths = args.filter((a, i) => !(ri >= 0 && (i === ri || i === ri + 1)));
++    const sg = loadSafeguards(root);
++    console.log(JSON.stringify(Object.fromEntries(paths.map((p) => [p, matchSensitive(root, p, sg)])), null, 2));
++    return 0;
++  },
++  approve(args) {
++    const root = projectRoot(args);
++    if (!root) return 2;
++    if (args.includes("--clear")) {
++      clearApproval(root);
++      return 0;
++    }
++    if (args.includes("--status")) {
++      const approval = readApproval(root);
++      console.log(JSON.stringify({ approval, expired: approval ? isExpired(approval) : false }, null, 2));
++      return 0;
++    }
++    const plan = flag(args, "--plan");
++    const areas = (flag(args, "--areas") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
++    if (!plan || areas.length === 0) {
++      console.error("usage: approve --plan <file> --areas a,b [--root R] | --clear | --status");
++      return 2;
++    }
++    if (existsSync(join(root, ".clean-claude", "safeguards.json"))) {
++      let known = null;
++      try {
++        known = new Set(loadSafeguards(root).areas.map((a) => a.id));
++      } catch {}
++      const unknown = known ? areas.filter((a) => !known.has(a)) : [];
++      if (unknown.length) {
++        console.error(`unknown area id(s): ${unknown.join(", ")}`);
++        return 2;
++      }
++    }
++    console.log(JSON.stringify(writeApproval(root, { plan, areas }), null, 2));
++    return 0;
++  },
++  async ratchet(args) {
++    const sep = args.indexOf("--");
++    const cmd = sep >= 0 ? args.slice(sep + 1) : [];
++    const head = sep >= 0 ? args.slice(0, sep) : args;
++    const baselinePath = flag(head, "--baseline");
++    if (sep < 0 || cmd.length === 0 || !baselinePath) {
++      console.error("usage: ratchet --baseline F [--format sarif|eslint-json|lines] [--report P] [--update] -- <cmd...>");
++      return 2;
++    }
++    try {
++      let format = flag(head, "--format");
++      let report = flag(head, "--report");
++      let cwd = process.cwd();
++      // A baseline that belongs to a checks.json entry is recorded exactly as run-checks will compare it:
++      // format, report and cwd come from the entry, and contradicting flags are refused.
++      const root = findProjectRoot(cwd);
++      const entry = root ? checkForBaseline(root, resolve(baselinePath)) : undefined;
++      if (entry) {
++        for (const [name, given, want] of [["--format", format, entry.format ?? "lines"], ["--report", report, entry.report]]) {
++          const same = name === "--report" && given !== undefined && want !== undefined ? resolve(cwd, given) === resolve(root, want) : given === want;
++          if (given !== undefined && !same) {
++            console.error(`ratchet: ${name} ${given} contradicts checks.json entry "${entry.name}" (${name.slice(2)} ${want ?? "none"}); use the entry's values`);
++            return 2;
++          }
++        }
++        format = entry.format;
++        report = entry.report;
++        cwd = root;
++      }
++      const { code, report: out } = await runRatchet({
++        baselinePath: resolve(baselinePath),
++        cmd,
++        update: head.includes("--update"),
++        cwd,
++        format: format ?? undefined,
++        report: report ?? undefined,
++      });
++      console.log(out);
++      return code;
++    } catch (e) {
++      console.error(`ratchet: ${e.message}`);
++      return 2;
++    }
++  },
++  vendor(args) {
++    const root = resolve(flag(args, "--root") ?? ".");
++    const packIds = (flag(args, "--packs") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
++    const packsDir = resolve(flag(args, "--packs-dir") ?? resolve(here, "../packs"));
++    try {
++      console.log(JSON.stringify(vendor({ root, packsDir, packIds, scriptsDir: here }), null, 2));
++      return 0;
++    } catch (e) {
++      console.error(`vendor: ${e.message}`);
++      return 2;
++    }
++  },
++  async "run-checks"(args) {
++    const root = projectRoot(args);
++    if (!root) return 2;
++    try {
++      const { code, report } = await runChecks(root);
++      console.log(report);
++      return code;
++    } catch (e) {
++      console.error(e.message);
++      return 2;
++    }
++  },
++};
++
++export async function main(argv) {
++  const handler = commands[argv[0]];
++  if (!handler) {
++    console.error(`usage: cli.mjs <${Object.keys(commands).join("|")}> [args]`);
++    return 2;
++  }
++  return await handler(argv.slice(1));
++}
++
++if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  process.exitCode = await main(process.argv.slice(2));
++}
+diff --git a/.clean-claude/bin/freshness.mjs b/.clean-claude/bin/freshness.mjs
+new file mode 100644
+index 0000000..0c69966
+--- /dev/null
++++ b/.clean-claude/bin/freshness.mjs
+@@ -0,0 +1,185 @@
++// Pack freshness: does each technology pack's `versions` range cover the latest stable upstream
++// release, and was it checked recently? Zero dependencies; `fetchImpl` is injectable for tests.
++import { existsSync } from "node:fs";
++import { loadPacks } from "./packs.mjs";
++
++export const USER_AGENT = "clean-claude-pack-freshness";
++export const UPSTREAM_SCHEMES = ["npm", "pypi", "maven", "nuget", "go", "crates", "endoflife"];
++
++const COMPARATOR = /^(>=|>|<=|<|=)(\d+(?:\.\d+){0,2})$/;
++const WILDCARD = /^(\d+)(?:\.(\d+))?\.x$/;
++// Stable: numeric dot parts, optionally a Maven release qualifier. Build metadata (+...) is ignored.
++const STABLE = /^v?(\d+(?:\.\d+)*)(?:\.(?:RELEASE|Final|GA))?$/i;
++
++const triple = (s) => {
++  const p = s.split(".").map(Number);
++  return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
++};
++
++function cmp(a, b) {
++  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
++  return 0;
++}
++
++/** Parse a stable version to [major, minor, patch]; null for prereleases or junk. */
++function parseVersion(v) {
++  const m = String(v).trim().replace(/\+.*$/, "").match(STABLE);
++  return m ? triple(m[1]) : null;
++}
++
++export function parseRange(range) {
++  if (typeof range !== "string" || range.trim() === "") throw new RangeError(`empty version range`);
++  return range.split("||").map((group) => {
++    const tokens = group.trim().split(/\s+/).filter(Boolean);
++    if (!tokens.length) throw new RangeError(`empty group in version range "${range}"`);
++    return tokens.flatMap((t) => {
++      let m = t.match(COMPARATOR);
++      if (m) return [{ op: m[1], version: triple(m[2]) }];
++      m = t.match(WILDCARD);
++      if (m) {
++        const major = Number(m[1]);
++        if (m[2] === undefined) return [{ op: ">=", version: [major, 0, 0] }, { op: "<", version: [major + 1, 0, 0] }];
++        const minor = Number(m[2]);
++        return [{ op: ">=", version: [major, minor, 0] }, { op: "<", version: [major, minor + 1, 0] }];
++      }
++      throw new RangeError(`unsupported comparator "${t}" in version range "${range}"`);
++    });
++  });
++}
++
++const OPS = { ">=": (c) => c >= 0, ">": (c) => c > 0, "<=": (c) => c <= 0, "<": (c) => c < 0, "=": (c) => c === 0 };
++
++export function satisfies(version, range) {
++  const groups = parseRange(range);
++  const v = parseVersion(version);
++  if (!v) return false;
++  return groups.some((g) => g.every(({ op, version: r }) => OPS[op](cmp(v, r))));
++}
++
++function newestStable(versions) {
++  let best = null;
++  let bestV = null;
++  for (const s of versions) {
++    const v = parseVersion(s);
++    if (v && (!bestV || cmp(v, bestV) > 0)) [best, bestV] = [s, v];
++  }
++  if (!best) throw new Error("no stable release found");
++  return best;
++}
++
++function requireStable(v, upstream) {
++  if (!v || !parseVersion(v)) throw new Error(`${upstream}: no stable release (got ${JSON.stringify(v ?? null)})`);
++  return String(v).replace(/^v/, "");
++}
++
++// Go module proxy case-encoding: each uppercase letter becomes "!" + lowercase.
++const goEscape = (mod) => mod.replace(/[A-Z]/g, (c) => `!${c.toLowerCase()}`);
++
++async function get(fetchImpl, url, as = "json") {
++  const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
++  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
++  return as === "text" ? res.text() : res.json();
++}
++
++export async function latestVersion(upstream, fetchImpl = fetch) {
++  const i = String(upstream).indexOf(":");
++  const scheme = i > 0 ? upstream.slice(0, i) : "";
++  const name = i > 0 ? upstream.slice(i + 1) : "";
++  if (!UPSTREAM_SCHEMES.includes(scheme) || !name) throw new Error(`unknown upstream "${upstream}"`);
++  switch (scheme) {
++    case "npm":
++      return requireStable((await get(fetchImpl, `https://registry.npmjs.org/${name}/latest`)).version, upstream);
++    case "pypi":
++      return requireStable((await get(fetchImpl, `https://pypi.org/pypi/${encodeURIComponent(name)}/json`)).info?.version, upstream);
++    case "maven": {
++      // search.maven.org's Solr index lags months behind; the repository metadata is authoritative.
++      const [group, artifact] = name.split(":");
++      if (!group || !artifact) throw new Error(`unknown upstream "${upstream}": expected maven:<group>:<artifact>`);
++      const xml = await get(fetchImpl, `https://repo1.maven.org/maven2/${group.replaceAll(".", "/")}/${artifact}/maven-metadata.xml`, "text");
++      return newestStable([...xml.matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1].trim()));
++    }
++    case "nuget": {
++      const data = await get(fetchImpl, `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`);
++      return newestStable(data.versions ?? []);
++    }
++    case "go":
++      return requireStable((await get(fetchImpl, `https://proxy.golang.org/${goEscape(name)}/@latest`)).Version, upstream);
++    case "crates":
++      return requireStable((await get(fetchImpl, `https://crates.io/api/v1/crates/${encodeURIComponent(name)}`)).crate?.max_stable_version, upstream);
++    case "endoflife": {
++      const cycles = await get(fetchImpl, `https://endoflife.date/api/${encodeURIComponent(name)}.json`);
++      return newestStable((Array.isArray(cycles) ? cycles : []).map((c) => c.latest).filter((v) => typeof v === "string"));
++    }
++  }
++}
++
++/** True for a real calendar date written as YYYY-MM-DD. */
++export function isIsoDate(s) {
++  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
++  const d = new Date(`${s}T00:00:00Z`);
++  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
++}
++
++const DAY = 86_400_000;
++
++export async function checkFreshness(packs, { now = new Date(), maxAgeDays = 180, fetchImpl = fetch } = {}) {
++  const tech = packs.filter((p) => p.layer === "technology");
++  return Promise.all(
++    tech.map(async (p) => {
++      const r = { id: p.id, upstream: p.upstream ?? null, range: p.versions ?? null, latest: null, covered: null, checked: p.checked ?? null, ageDays: null, stale: false, error: null };
++      if (isIsoDate(p.checked)) {
++        r.ageDays = Math.floor((now.getTime() - Date.parse(`${p.checked}T00:00:00Z`)) / DAY);
++        r.stale = r.ageDays > maxAgeDays;
++      } else {
++        r.error = `invalid checked date ${JSON.stringify(p.checked ?? null)}`;
++      }
++      try {
++        if (!p.upstream) throw new Error("missing upstream");
++        r.latest = await latestVersion(p.upstream, fetchImpl);
++        r.covered = satisfies(r.latest, p.versions);
++      } catch (e) {
++        r.error = r.error ? `${r.error}; ${e.message}` : e.message;
++      }
++      return r;
++    }),
++  );
++}
++
++const statusOf = (r) => (r.covered === false ? "OUTDATED" : r.stale ? "STALE" : r.error ? "ERROR" : "OK");
++
++function line(r) {
++  const parts = [r.status.padEnd(8), r.id.padEnd(16), String(r.upstream ?? "-").padEnd(28)];
++  if (r.latest) parts.push(`latest ${r.latest} ${r.covered ? "in" : "NOT in"} "${r.range}"`);
++  parts.push(`checked ${r.checked ?? "-"}${r.ageDays === null ? "" : ` (${r.ageDays}d${r.stale ? ", too old" : ""})`}`);
++  if (r.error) parts.push(`error: ${r.error}`);
++  return parts.join("  ").trimEnd();
++}
++
++export async function runFreshness({ packsDir, maxAgeDays = 180, json = false, fetchImpl = fetch, now = new Date() }) {
++  if (!existsSync(packsDir)) return { code: 2, report: `no such directory: ${packsDir}` };
++  const results = (await checkFreshness(loadPacks(packsDir), { now, maxAgeDays, fetchImpl })).map((r) => ({ ...r, status: statusOf(r) }));
++  const flagged = results.some((r) => r.covered === false || r.stale);
++  const code = flagged ? 1 : results.some((r) => r.error) ? 2 : 0;
++  const report = json ? JSON.stringify({ maxAgeDays, packs: results }, null, 2) : results.map(line).join("\n");
++  return { code, report };
++}
++
++// Registry data goes into a public issue: keep version strings to version characters and errors to one plain line.
++const cleanVersion = (v) => String(v ?? "").replace(/[^0-9A-Za-z.+-]/g, "");
++const cleanError = (e) => String(e ?? "").replace(/\s+/g, " ").replace(/[^\w .:/()"',=+-]/g, "").slice(0, 200).trim();
++
++/** Markdown body of the weekly pack-freshness issue, from runFreshness's --json output. */
++export function renderIssue({ packs, maxAgeDays }) {
++  const out = ["Packs that need a refresh (from the weekly `npm run check-freshness`).", ""];
++  const section = (title, items, fmt) => {
++    if (!items.length) return;
++    out.push(title, "");
++    for (const p of items) out.push(fmt(p));
++    out.push("");
++  };
++  section("## OUTDATED: latest stable release is outside `versions`", packs.filter((p) => p.covered === false), (p) => `- \`${p.id}\` (${p.upstream}): latest ${cleanVersion(p.latest)}, range \`${p.range}\``);
++  section(`## STALE: \`checked\` is older than ${maxAgeDays} days`, packs.filter((p) => p.stale), (p) => `- \`${p.id}\`: checked ${p.checked} (${p.ageDays} days ago)`);
++  section("## ERROR: registry lookup failed", packs.filter((p) => p.error), (p) => `- \`${p.id}\` (${p.upstream ?? "-"}): ${cleanError(p.error)}`);
++  out.push('To refresh a pack: re-verify it against the upstream docs, update its content and `versions`, and bump `checked`. See README, "Keeping packs current".');
++  return out.join("\n") + "\n";
++}
+diff --git a/.clean-claude/bin/frontmatter.mjs b/.clean-claude/bin/frontmatter.mjs
+new file mode 100644
+index 0000000..752413e
+--- /dev/null
++++ b/.clean-claude/bin/frontmatter.mjs
+@@ -0,0 +1,59 @@
++// Minimal frontmatter parser: `key: value`, `key: [a, b]`, and one nested map level (2-space indent).
++
++function unquote(s) {
++  s = s.trim();
++  if (s.length >= 2 && ((s[0] === '"' && s.at(-1) === '"') || (s[0] === "'" && s.at(-1) === "'"))) {
++    return s.slice(1, -1);
++  }
++  return s;
++}
++
++function splitList(inner) {
++  const items = [];
++  let cur = "";
++  let quote = null;
++  for (const ch of inner) {
++    if (quote) {
++      if (ch === quote) quote = null;
++      cur += ch;
++    } else if (ch === '"' || ch === "'") {
++      quote = ch;
++      cur += ch;
++    } else if (ch === ",") {
++      items.push(cur);
++      cur = "";
++    } else cur += ch;
++  }
++  items.push(cur);
++  return items.map(unquote).filter((s) => s !== "");
++}
++
++function parseValue(raw) {
++  const v = raw.trim();
++  if (v.startsWith("[") && v.endsWith("]")) return splitList(v.slice(1, -1));
++  return unquote(v);
++}
++
++export function parseFrontmatter(text) {
++  const lines = text.split(/\r?\n/);
++  if (lines[0].trim() !== "---") return { data: {}, body: text };
++  const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
++  if (end === -1) throw new Error("unterminated frontmatter");
++  const data = {};
++  let nested = null;
++  for (const line of lines.slice(1, end)) {
++    if (line.trim() === "" || line.trim().startsWith("#")) continue;
++    const m = line.match(/^(\s*)([A-Za-z0-9_-]+):\s*(.*)$/);
++    if (!m) continue;
++    const [, indent, key, rest] = m;
++    if (indent.length >= 2 && nested) {
++      nested[key] = parseValue(rest);
++    } else if (rest.trim() === "") {
++      nested = data[key] = {};
++    } else {
++      nested = null;
++      data[key] = parseValue(rest);
++    }
++  }
++  return { data, body: lines.slice(end + 1).join("\n") };
++}
+diff --git a/.clean-claude/bin/glob.mjs b/.clean-claude/bin/glob.mjs
+new file mode 100644
+index 0000000..a0d7325
+--- /dev/null
++++ b/.clean-claude/bin/glob.mjs
+@@ -0,0 +1,44 @@
++import { readdirSync } from "node:fs";
++import { join } from "node:path";
++
++export const SKIP_DIRS = [".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".clean-claude"];
++
++export const toPosix = (p) => p.replace(/\\/g, "/");
++
++export function globToRegExp(glob) {
++  const g = toPosix(glob);
++  let re = "";
++  for (let i = 0; i < g.length; i++) {
++    const c = g[i];
++    if (c === "*") {
++      if (g[i + 1] === "*") {
++        if (g[i + 2] === "/") {
++          re += "(?:.*/)?"; // zero or more segments
++          i += 2;
++        } else {
++          re += ".*";
++          i += 1;
++        }
++      } else re += "[^/]*";
++    } else if (c === "?") re += "[^/]";
++    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
++  }
++  return new RegExp(`^${re}$`);
++}
++
++export const matchGlob = (relPosixPath, glob) => globToRegExp(glob).test(relPosixPath);
++
++// A file directly in root has depth 1.
++export function walkFiles(root, { maxDepth = Infinity } = {}) {
++  const out = [];
++  const walk = (abs, rel, depth) => {
++    for (const e of readdirSync(abs, { withFileTypes: true })) {
++      const r = rel ? `${rel}/${e.name}` : e.name;
++      if (e.isDirectory()) {
++        if (!SKIP_DIRS.includes(e.name) && depth < maxDepth) walk(join(abs, e.name), r, depth + 1);
++      } else if (e.isFile() && depth <= maxDepth) out.push(r);
++    }
++  };
++  walk(root, "", 1);
++  return out.sort();
++}
+diff --git a/.clean-claude/bin/hook.mjs b/.clean-claude/bin/hook.mjs
+new file mode 100644
+index 0000000..3884064
+--- /dev/null
++++ b/.clean-claude/bin/hook.mjs
+@@ -0,0 +1,256 @@
++import { readFileSync, realpathSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { homedir } from "node:os";
++import { dirname, resolve } from "node:path";
++import { toPosix } from "./glob.mjs";
++import { findProjectRoot, loadSafeguards, matchSensitive, relativePaths, briefPaths, SafeguardsError } from "./safeguards.mjs";
++import { readApproval, clearApproval, isCovered, STATE_DIR } from "./approval.mjs";
++
++const FILE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
++const STATE_REASON = 'Approval state can only be written by the human-approved "approve" command.';
++const WRITE_TOKENS = [">", "tee ", "sed -i", "mv ", "cp ", "rm ", "truncate "];
++
++const PROTECTED_REASON =
++  "This is a clean-claude protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
++const RATCHET_REASON =
++  "clean-claude baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
++const REMOVE_CONFIG_REASON =
++  "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
++const SETTINGS_REASON =
++  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
++const BRIEF_REASON =
++  "This is a project review doc used as a clean-claude safeguard brief. Changing it changes what the review checks. The human must review this change.";
++const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
++const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
++const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
++// Only these exact, side-effect-free forms skip the approval prompt.
++const SAFE_APPROVE_RE = /^node\s+[^\s;&|"'`$<>()\\#]*cli\.mjs\s+approve\s+--(?:status|clear)(?:\s+--root\s+[^\s;&|"'`$<>()\\#]+)?$/;
++
++const isProtected = (relRaw) => {
++  const rel = relRaw.toLowerCase();
++  return rel === ".clean-claude/safeguards.json" ||
++  rel === ".clean-claude/checks.json" ||
++  [".clean-claude/bin/", ".clean-claude/packs/", ".clean-claude/baselines/"].some((p) => rel.startsWith(p));
++};
++
++// Plan and spec docs are never in a sensitive area: the safeguard flow itself writes them.
++const EXEMPT_DOC_DIRS = ["docs/clean-claude/", "docs/superpowers/"];
++const isExemptDoc = (root, file) => {
++  const rels = relativePaths(root, file);
++  return rels.length > 0 && rels.every((r) => EXEMPT_DOC_DIRS.some((d) => r.toLowerCase().startsWith(d)));
++};
++
++const PROJECT_SETTINGS = new Set([".claude/settings.json", ".claude/settings.local.json"]);
++function isClaudeSettings(root, abs) {
++  if (relativePaths(root, abs).some((r) => PROJECT_SETTINGS.has(r.toLowerCase()))) return true;
++  const userDir = `${toPosix(resolve(homedir(), ".claude")).toLowerCase()}/`;
++  const target = toPosix(abs).toLowerCase();
++  return target.startsWith(userDir) && /^settings[^/]*\.json$/.test(target.slice(userDir.length));
++}
++
++const context = (additionalContext) => ({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } });
++const decide = (permissionDecision, permissionDecisionReason) => ({
++  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason },
++});
++
++export function sessionStart({ cwd, source } = {}) {
++  const root = findProjectRoot(cwd ?? process.cwd());
++  // Approvals end with the session; resume, clear and compact continue it.
++  if (root && source === "startup") clearApproval(root);
++  return context(
++    root
++      ? "This repository uses clean-claude. Before planning or writing code, load the using-clean-claude skill and follow .clean-claude/profile.md."
++      : "clean-claude is installed. If the user starts substantial work in a repository without .clean-claude/, offer to run the clean-init skill once.",
++  );
++}
++
++const areaReason = (file, ids) =>
++  `"${file}" is in sensitive area(s) ${ids.join(", ")}, which this plan has not approved. Load the clean-safeguard skill: run its AI review, then ask the human to approve the plan scope.`;
++
++const insideState = (root, file) =>
++  relativePaths(root, file).some((r) => {
++    const l = r.toLowerCase();
++    return l === STATE_DIR || l.startsWith(`${STATE_DIR}/`);
++  });
++
++function loadOrError(root) {
++  try {
++    return { safeguards: loadSafeguards(root) };
++  } catch (e) {
++    if (e instanceof SafeguardsError) return { error: e.message };
++    throw e;
++  }
++}
++
++function fileToolDecision(root, input, file, now) {
++  if (insideState(root, file)) return decide("deny", STATE_REASON);
++  if (isClaudeSettings(root, file)) return decide("ask", SETTINGS_REASON);
++  const protectedTarget = relativePaths(root, file).some(isProtected);
++  const { safeguards, error } = loadOrError(root);
++  if (protectedTarget) return decide("ask", PROTECTED_REASON);
++  if (error) {
++    return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
++  }
++  const briefs = briefPaths(safeguards).map((b) => b.toLowerCase());
++  if (relativePaths(root, file).some((r) => briefs.includes(r.toLowerCase()))) return decide("ask", BRIEF_REASON);
++  if (isExemptDoc(root, file)) return null;
++  const ids = matchSensitive(root, file, safeguards);
++  return isCovered(readApproval(root), ids, now) ? null : decide("deny", areaReason(file, ids));
++}
++
++const unquote = (v) => v.replace(/^(["'])(.*)\1$/, "$2");
++const flagValue = (cmd, flag) => {
++  const m = cmd.match(new RegExp(`--${flag}(?:=|\\s+)("[^"]*"|'[^']*'|\\S+)`));
++  return m ? unquote(m[1]) : "(not given)";
++};
++
++// Static glob prefix before the first wildcard, trailing "/" trimmed; only if >= 2 segments.
++function staticPrefix(glob) {
++  const cut = glob.search(/[*?]/);
++  const prefix = (cut === -1 ? glob : glob.slice(0, cut)).replace(/\/+$/, "");
++  return prefix.split("/").filter(Boolean).length >= 2 ? prefix : null;
++}
++
++// Longest literal path segment (no wildcard, >= 4 chars), e.g. "billing" from "**/billing/**".
++function literalSegment(glob) {
++  return toPosix(glob)
++    .split("/")
++    .filter((seg) => seg.length >= 4 && !/[*?]/.test(seg))
++    .reduce((best, seg) => (seg.length > best.length ? seg : best), "") || null;
++}
++
++const escapeRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
++const TOKEN_START = "(^|[\\s=<>|;&(])";
++// `<seg>/` at the start of a token, or `/<seg>/` anywhere.
++const segmentInCommand = (norm, seg) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(seg.toLowerCase())}/`).test(norm);
++
++// An exact-file area entry: the full path, or its last two segments after a `cd` (e.g. "api/deps.py").
++function fileInCommand(norm, file) {
++  const segs = toPosix(file).toLowerCase().split("/").filter(Boolean);
++  const tail = segs.slice(-2).join("/");
++  const full = segs.join("/");
++  const re = (v) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(v)}(?=$|[\\s;&|<>)])`);
++  return re(full).test(norm) || (segs.length > 2 && re(tail).test(norm)) ? file : null;
++}
++
++// Drops tokens that are paths under the exempt doc dirs, so they never match an area.
++function stripExemptDocs(norm, root) {
++  const rootRe = escapeRe(toPosix(root).toLowerCase());
++  const dirs = EXEMPT_DOC_DIRS.map((d) => escapeRe(d)).join("|");
++  // a token containing ".." is never exempt: it could traverse back into a sensitive area
++  return norm.replace(new RegExp(`${TOKEN_START}(?![^\\s;&|<>()]*\\.\\.)(?:${rootRe}/|\\./)?(?:${dirs})[^\\s;&|<>()]*`, "g"), "$1");
++}
++
++// `git [global options] commit|push`, within one shell segment.
++const GIT_COMMIT_RE = /\bgit\b[^;&|\n]*?\scommit\b/;
++const GIT_COMMIT_OR_PUSH_RE = /\bgit\b[^;&|\n]*?\s(?:commit|push)\b/;
++// `--no-verify` or a git-accepted abbreviation of it (`--no-veri`, `--no-verif`).
++const NO_VERIFY_RE = /(?:^|\s)--no-veri(?:fy?)?(?=\s|$)/;
++// commit's `-n`, alone or bundled (`-an`, `-nm`); a value-taking flag (m, f, c, t, u) ends the bundle.
++const SHORT_N_RE = /(?:^|\s)-(?:(?![mfctu])[a-z])*n[a-z]*(?=\s|$)/;
++const segments = (v) => v.split(/[;&|\n]/);
++
++// Is this command skipping git hooks? `lower` is the lowercased command with quotes kept.
++function skipsHooks(lower) {
++  const norm = lower.replace(/['"\\]/g, "");
++  if (segments(norm).some((seg) => GIT_COMMIT_OR_PUSH_RE.test(seg) && NO_VERIFY_RE.test(seg))) return true;
++  // A quoted argument with whitespace that isn't a flag (a commit message) is text, not flags.
++  const flags = lower.replace(/"(?!-)[^"]*\s[^"]*"|'(?!-)[^']*\s[^']*'/g, " ").replace(/['"\\]/g, "");
++  return segments(flags).some((seg) => GIT_COMMIT_RE.test(seg) && SHORT_N_RE.test(seg));
++}
++
++// Redirects that write nothing: `2>&1`, `>/dev/null`, `2>>/dev/null`.
++const HARMLESS_REDIRECT_RE = /\d*>&\d+|&?\d*>{1,2}\s*\/dev\/null\b/g;
++
++function bashDecision(root, input, now) {
++  const cmd = input.tool_input?.command;
++  if (typeof cmd !== "string") return null;
++  const trimmed = cmd.trim();
++  const norm = cmd.toLowerCase().replace(/['"\\]/g, "").replace(HARMLESS_REDIRECT_RE, " ");
++  // Collect every ask, run every deny check, then decide: any deny beats any ask.
++  const asks = [];
++  if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
++    asks.push(
++      `clean-claude approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
++    );
++  }
++  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".clean-claude")) asks.push(REMOVE_CONFIG_REASON);
++  if (/cli\.mjs/.test(norm) && /\bratchet\b/.test(norm) && /--update\b/.test(norm)) asks.push(RATCHET_REASON);
++  if (skipsHooks(cmd.toLowerCase())) asks.push(NO_VERIFY_REASON);
++  const deny = bashDenyReason(root, norm, now);
++  if (deny) return decide("deny", deny);
++  if (WRITE_TOKENS.some((t) => norm.includes(t))) {
++    if (norm.includes(".claude/settings")) asks.push(SETTINGS_REASON);
++    if (PROTECTED_BASH_HINTS.some((h) => norm.includes(h))) asks.push(PROTECTED_REASON);
++    if (mentionsBrief(root, norm)) asks.push(BRIEF_REASON);
++  }
++  return asks.length ? decide("ask", asks[0]) : null;
++}
++
++// Does the command name a review-doc brief, by its path or (after a cd) its file name?
++function mentionsBrief(root, norm) {
++  const { safeguards } = loadOrError(root);
++  if (!safeguards) return false;
++  return briefPaths(safeguards).some((b) => {
++    const name = b.toLowerCase().split("/").pop();
++    return new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(name)}(?=$|[\\s;&|<>)])`).test(norm);
++  });
++}
++
++// The deny reason for a Bash command (state dir, or a write into an unapproved area), or null.
++function bashDenyReason(root, norm, now) {
++  if (STATE_BASH_HINTS.some((h) => norm.includes(h))) return STATE_REASON;
++  if (!WRITE_TOKENS.some((t) => norm.includes(t))) return null;
++  const { safeguards } = loadOrError(root);
++  if (!safeguards) return null;
++  const approval = readApproval(root);
++  const target = stripExemptDocs(norm, root);
++  for (const area of safeguards.areas) {
++    if (isCovered(approval, [area.id], now)) continue;
++    const globs = area.paths.filter((g) => /[*?]/.test(g));
++    const files = area.paths.filter((g) => !/[*?]/.test(g));
++    const hit =
++      files.map((f) => fileInCommand(target, f)).find(Boolean) ??
++      globs.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
++      globs.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
++    if (hit) return areaReason(hit, [area.id]);
++  }
++  return null;
++}
++
++export function preToolUse(input, { now = Date.now() } = {}) {
++  const cwd = input.cwd ?? process.cwd();
++  if (FILE_TOOLS.has(input.tool_name)) {
++    const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
++    if (typeof target !== "string" || !target) return null;
++    const abs = resolve(cwd, toPosix(target));
++    const root = findProjectRoot(dirname(abs)) ?? findProjectRoot(cwd);
++    return root ? fileToolDecision(root, input, abs, now) : null;
++  }
++  const root = findProjectRoot(cwd);
++  if (!root) return null;
++  if (input.tool_name === "Bash") return bashDecision(root, input, now);
++  return null;
++}
++
++export function main(argv, stdin) {
++  try {
++    const input = JSON.parse(stdin);
++    const handlers = { "session-start": sessionStart, "pre-tool-use": preToolUse };
++    const handler = handlers[argv[0]];
++    if (!handler) throw new Error(`unknown event "${argv[0]}"`);
++    const out = handler(input);
++    if (out) process.stdout.write(JSON.stringify(out) + "\n");
++  } catch (e) {
++    process.stderr.write(`clean-claude hook error: ${e.message}\n`);
++  }
++  return 0;
++}
++
++if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  let stdin = "";
++  try {
++    stdin = readFileSync(0, "utf8");
++  } catch {}
++  process.exitCode = main(process.argv.slice(2), stdin);
++}
+diff --git a/.clean-claude/bin/packs.mjs b/.clean-claude/bin/packs.mjs
+new file mode 100644
+index 0000000..b811e35
+--- /dev/null
++++ b/.clean-claude/bin/packs.mjs
+@@ -0,0 +1,189 @@
++import { readdirSync, readFileSync, existsSync } from "node:fs";
++import { join, relative } from "node:path";
++import { parseFrontmatter } from "./frontmatter.mjs";
++import { matchGlob, toPosix, walkFiles } from "./glob.mjs";
++import { parseRange, isIsoDate, UPSTREAM_SCHEMES } from "./freshness.mjs";
++
++export const LAYERS = ["universal", "domain", "technology", "area"];
++const KINDS = ["language", "framework", "library"];
++const REQUIRED_HEADINGS = {
++  universal: ["Principles", "When not to"],
++  domain: ["Priorities", "Relax", "LLM anti-patterns"],
++  technology: ["Idioms", "LLM anti-patterns", "When not to", "Checks"],
++  area: ["Review brief", "Sensitive paths"],
++};
++const MAX_LINES = 150;
++
++const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
++
++function mdFiles(dir) {
++  const out = [];
++  for (const e of readdirSync(dir, { withFileTypes: true })) {
++    const p = join(dir, e.name);
++    if (e.isDirectory()) out.push(...mdFiles(p));
++    else if (e.isFile() && e.name.endsWith(".md")) out.push(p);
++  }
++  return out.sort();
++}
++
++export function loadPacks(dir) {
++  if (!existsSync(dir)) return [];
++  return mdFiles(dir).map((file) => {
++    const text = readFileSync(file, "utf8");
++    const path = toPosix(relative(dir, file));
++    let parsed;
++    try {
++      parsed = parseFrontmatter(text);
++    } catch (e) {
++      return { id: "", layer: "", extends: [], summary: "", detect: { files: [], contains: [], paths: [] }, path, body: text, lines: 0, parseError: e.message };
++    }
++    const { data, body } = parsed;
++    const d = data.detect && typeof data.detect === "object" ? data.detect : {};
++    return {
++      id: data.id ?? "",
++      layer: data.layer ?? "",
++      kind: data.kind,
++      extends: list(data.extends),
++      versions: data.versions,
++      upstream: data.upstream,
++      checked: data.checked,
++      applies: data.applies,
++      summary: data.summary ?? "",
++      detect: { files: list(d.files), contains: list(d.contains), paths: list(d.paths) },
++      path,
++      body,
++      lines: text.replace(/\n$/, "").split("\n").length,
++    };
++  });
++}
++
++function validUpstream(u) {
++  const m = typeof u === "string" && u.match(/^([a-z]+):(\S+)$/);
++  if (!m || !UPSTREAM_SCHEMES.includes(m[1])) return false;
++  return m[1] !== "maven" || /^[^:]+:[^:]+$/.test(m[2]);
++}
++
++const DAY = 86_400_000;
++
++export function validatePacks(packs, { now = new Date() } = {}) {
++  // one day of slack so a pack checked "today" east of UTC is not flagged
++  const latestChecked = new Date(now.getTime() + DAY).toISOString().slice(0, 10);
++  const errors = [];
++  const ids = new Set(packs.map((p) => p.id));
++  const seen = new Set();
++  for (const p of packs) {
++    const err = (m) => errors.push(`${p.path}: ${m}`);
++    if (p.parseError) {
++      err(p.parseError);
++      continue;
++    }
++    const stem = p.path.split("/").pop().replace(/\.md$/, "");
++    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id)) err(`id "${p.id}" must be kebab-case`);
++    if (p.id !== stem) err(`id must equal file name ("${p.id}" vs "${stem}")`);
++    if (seen.has(p.id)) err(`duplicate id "${p.id}"`);
++    seen.add(p.id);
++    if (!LAYERS.includes(p.layer)) err(`layer must be one of ${LAYERS.join(", ")}`);
++    if (!p.summary) err("missing summary");
++    if (p.layer === "technology") {
++      if (!KINDS.includes(p.kind)) err(`kind must be one of ${KINDS.join(", ")}`);
++      if (!p.versions) err("missing versions");
++      else {
++        try {
++          parseRange(p.versions);
++        } catch (e) {
++          err(`versions: ${e.message}`);
++        }
++      }
++      if (!p.upstream) err("missing upstream");
++      else if (!validUpstream(p.upstream)) err(`upstream "${p.upstream}" must be one of ${UPSTREAM_SCHEMES.map((s) => `${s}:`).join(", ")} followed by a name (maven:<group>:<artifact>)`);
++      if (!p.checked) err("missing checked");
++      else if (!isIsoDate(p.checked)) err(`checked "${p.checked}" must be a real date YYYY-MM-DD`);
++      else if (p.checked > latestChecked) err(`checked "${p.checked}" is in the future`);
++      if (p.kind === "framework" && p.extends.length === 0) err("framework pack needs non-empty extends");
++    } else {
++      for (const key of ["upstream", "checked", "versions"]) if (p[key] !== undefined) err(`${key} is only allowed on technology packs`);
++    }
++    if (p.applies !== undefined) {
++      if (p.layer !== "technology" && p.layer !== "domain") err("applies is only allowed on technology and domain packs (areas use ## Sensitive paths)");
++      else if (!Array.isArray(p.applies) || p.applies.length === 0) err("applies must be a non-empty inline list of globs");
++      else if (!p.applies.every((g) => typeof g === "string" && g.trim() !== "")) err("applies items must be non-empty strings");
++    }
++    for (const x of p.extends) if (!ids.has(x)) err(`extends unknown pack "${x}"`);
++    const headings = new Set([...p.body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]));
++    for (const h of REQUIRED_HEADINGS[p.layer] ?? []) if (!headings.has(h)) err(`missing section "${h}"`);
++    if (p.lines > MAX_LINES) err(`exceeds ${MAX_LINES} lines (${p.lines})`);
++  }
++  return errors;
++}
++
++function depthOf(p, byId, seen = new Set()) {
++  if (!p.extends.length || seen.has(p.id)) return 0;
++  seen.add(p.id);
++  return 1 + Math.max(...p.extends.map((x) => (byId.get(x) ? depthOf(byId.get(x), byId, new Set(seen)) : 0)));
++}
++
++function sortPacks(packs, all) {
++  const byId = new Map(all.map((p) => [p.id, p]));
++  const key = (p) => [LAYERS.indexOf(p.layer), depthOf(p, byId)];
++  return [...packs].sort((a, b) => {
++    const [la, da] = key(a);
++    const [lb, db] = key(b);
++    return la - lb || da - db || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
++  });
++}
++
++export function composeOrder(packs, ids) {
++  const byId = new Map(packs.map((p) => [p.id, p]));
++  const want = new Set();
++  const add = (id) => {
++    const p = byId.get(id);
++    if (!p || want.has(id)) return;
++    want.add(id);
++    p.extends.forEach(add);
++  };
++  ids.forEach(add);
++  return sortPacks([...want].map((id) => byId.get(id)), packs);
++}
++
++export function detectPacks(root, packs) {
++  const shallow = walkFiles(root, { maxDepth: 3 });
++  let full = null;
++  const contentCache = new Map();
++  const read = (f) => {
++    if (!contentCache.has(f)) {
++      try {
++        contentCache.set(f, readFileSync(join(root, f), "utf8").toLowerCase());
++      } catch {
++        contentCache.set(f, "");
++      }
++    }
++    return contentCache.get(f);
++  };
++  const matched = [];
++  for (const p of packs) {
++    if (p.layer === "universal") {
++      matched.push({ p, suggested: false });
++      continue;
++    }
++    const { files, contains, paths } = p.detect;
++    let hit = false;
++    if (files.length) {
++      hit = shallow.some(
++        (f) => files.some((g) => matchGlob(f, g)) && (!contains.length || contains.some((c) => read(f).includes(c.toLowerCase()))),
++      );
++    }
++    if (!hit && paths.length) {
++      full ??= walkFiles(root);
++      hit = full.some((f) => paths.some((g) => matchGlob(f, g)));
++    }
++    if (hit) matched.push({ p, suggested: p.layer === "domain" || p.layer === "area" });
++  }
++  const flag = new Map(matched.map(({ p, suggested }) => [p.id, suggested]));
++  return sortPacks(matched.map((m) => m.p), packs).map((p) => ({
++    id: p.id,
++    layer: p.layer,
++    path: p.path,
++    suggested: flag.get(p.id),
++    ...(p.applies === undefined ? {} : { applies: p.applies }),
++  }));
++}
+diff --git a/.clean-claude/bin/ratchet.mjs b/.clean-claude/bin/ratchet.mjs
+new file mode 100644
+index 0000000..6d65341
+--- /dev/null
++++ b/.clean-claude/bin/ratchet.mjs
+@@ -0,0 +1,276 @@
++import { spawn } from "node:child_process";
++import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync, lstatSync } from "node:fs";
++import { dirname, resolve, isAbsolute, sep } from "node:path";
++import { toPosix } from "./glob.mjs";
++
++const LINE = /^([^\s:][^:]*):(\d+)(?::\d+)?:\s*([A-Za-z][\w./-]*)/;
++
++export function parseViolations(output) {
++  const counts = {};
++  for (const line of output.split(/\r?\n/)) {
++    const m = LINE.exec(line);
++    if (!m) continue;
++    const key = `${toPosix(m[1])}|${m[3]}`;
++    counts[key] = (counts[key] ?? 0) + 1;
++  }
++  return counts;
++}
++
++export const FORMATS = ["lines", "sarif", "eslint-json"];
++
++const TMP_DIR = ".clean-claude/.tmp";
++
++/** True when `report` is relative, has no `..` and resolves under <cwd>/.clean-claude/.tmp/. */
++export function isValidReportPath(report, cwd) {
++  if (typeof report !== "string" || !report || isAbsolute(report) || /^[A-Za-z]:|^[\\/]/.test(report)) return false;
++  if (report.split(/[\\/]/).includes("..")) return false;
++  const root = resolve(cwd, TMP_DIR);
++  return resolve(cwd, report).startsWith(root + sep);
++}
++
++const isUnder = (child, parent) => child === parent || child.startsWith(parent + sep);
++
++/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .clean-claude/.tmp. */
++function reportConfined(cwd, reportPath) {
++  try {
++    const realCwd = realpathSync(cwd);
++    const claudeDir = resolve(cwd, ".clean-claude");
++    const claudeSt = lstatSync(claudeDir, { throwIfNoEntry: false });
++    if (!claudeSt) return true; // nothing exists yet, so no symlink can redirect the lexically valid path
++    const realClaude = realpathSync(claudeDir);
++    if (!isUnder(realClaude, realCwd)) return false;
++    const tmpDir = resolve(cwd, TMP_DIR);
++    const tmpSt = lstatSync(tmpDir, { throwIfNoEntry: false });
++    if (!tmpSt) return true;
++    if (tmpSt.isSymbolicLink() || !tmpSt.isDirectory()) return false;
++    const realTmp = realpathSync(tmpDir);
++    if (!isUnder(realTmp, realClaude)) return false;
++    let anc = dirname(reportPath);
++    while (!lstatSync(anc, { throwIfNoEntry: false })) anc = dirname(anc);
++    if (!isUnder(realpathSync(anc), realTmp)) return false;
++    const self = lstatSync(reportPath, { throwIfNoEntry: false });
++    return !(self && self.isSymbolicLink());
++  } catch {
++    return false;
++  }
++}
++
++/** URI or path -> posix path, relative to cwd when it lies under it. Percent-decodes only when `decode`. */
++function relPath(raw, cwd, decode = false) {
++  let p = String(raw);
++  if (p.startsWith("file://")) {
++    p = p.slice("file://".length);
++    if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
++    decode = true;
++  }
++  if (decode) {
++    try {
++      p = decodeURIComponent(p);
++    } catch {
++      // keep as-is
++    }
++  }
++  p = toPosix(p);
++  while (p.startsWith("./")) p = p.slice(2);
++  // tools report real paths, so also try cwd with symlinks resolved (e.g. macOS /var -> /private/var)
++  let real = cwd;
++  try {
++    real = realpathSync(cwd);
++  } catch {
++    // cwd may not exist
++  }
++  for (const c of [cwd, real]) {
++    const base = toPosix(c).replace(/\/+$/, "");
++    if (base && p.startsWith(`${base}/`)) return p.slice(base.length + 1);
++  }
++  return p;
++}
++
++const bump = (counts, key) => {
++  counts[key] = (counts[key] ?? 0) + 1;
++};
++
++// SARIF result kinds that are not findings (kind defaults to "fail"); level "none" is not a finding either.
++const NOT_FAILING_KINDS = ["pass", "notApplicable", "informational"];
++
++export function parseSarif(text, cwd) {
++  const doc = JSON.parse(text);
++  if (!doc || !Array.isArray(doc.runs)) throw new Error('missing "runs" array');
++  const counts = {};
++  for (const run of doc.runs ?? []) {
++    for (const r of run.results ?? []) {
++      if (Array.isArray(r.suppressions) && r.suppressions.length) continue;
++      if (NOT_FAILING_KINDS.includes(r.kind) || r.level === "none") continue;
++      const rule = r.ruleId ?? r.rule?.id ?? "unknown";
++      const uri = r.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
++      bump(counts, `${uri === undefined ? "(no file)" : relPath(uri, cwd, true)}|${rule}`);
++    }
++  }
++  return counts;
++}
++
++export function parseEslintJson(text, cwd) {
++  const doc = JSON.parse(text);
++  if (!Array.isArray(doc)) throw new Error("expected a JSON array of file results");
++  const counts = {};
++  for (const f of doc) {
++    for (const m of f.messages ?? []) {
++      const rule = m.ruleId ?? (m.fatal ? "eslint-fatal" : "eslint");
++      bump(counts, `${relPath(f.filePath, cwd)}|${rule}`);
++    }
++  }
++  return counts;
++}
++
++const JSON_PARSERS = { sarif: parseSarif, "eslint-json": parseEslintJson };
++
++export function compareCounts(baseline, current) {
++  const added = [];
++  const improved = [];
++  for (const key of new Set([...Object.keys(baseline), ...Object.keys(current)])) {
++    const b = baseline[key] ?? 0;
++    const c = current[key] ?? 0;
++    if (c > b) added.push({ key, baseline: b, current: c });
++    else if (c < b) improved.push({ key, baseline: b, current: c });
++  }
++  return { added, improved };
++}
++
++/** Runs argv without a shell. Resolves {spawnError} or {status, signal, output (stdout+stderr), stdout}; never rejects. */
++export function runCommand(cmd, cwd) {
++  return new Promise((resolve) => {
++    let output = "";
++    let stdout = "";
++    let child;
++    try {
++      child = spawn(cmd[0], cmd.slice(1), { cwd, shell: false, stdio: ["ignore", "pipe", "pipe"] });
++    } catch (e) {
++      return resolve({ spawnError: e });
++    }
++    child.stdout.setEncoding("utf8");
++    child.stderr.setEncoding("utf8");
++    child.stdout.on("data", (d) => {
++      output += d;
++      stdout += d;
++    });
++    child.stderr.on("data", (d) => (output += d));
++    child.on("error", (e) => resolve({ spawnError: e }));
++    child.on("close", (status, signal) => resolve({ status, signal, output, stdout }));
++  });
++}
++
++function readBaselineFile(baselinePath) {
++  let data;
++  try {
++    data = JSON.parse(readFileSync(baselinePath, "utf8"));
++  } catch (e) {
++    throw new Error(`cannot read baseline ${baselinePath}: ${e.message}`);
++  }
++  if (!data || typeof data.counts !== "object" || data.counts === null || Array.isArray(data.counts)) {
++    throw new Error(`invalid baseline ${baselinePath}: missing "counts" object`);
++  }
++  return data;
++}
++
++const fmt = (list) => list.map((a) => `  ${a.key}: ${a.baseline} -> ${a.current}`).join("\n");
++
++export async function runRatchet({ baselinePath, cmd, update = false, cwd = process.cwd(), format = "lines", report }) {
++  if (!Array.isArray(cmd) || cmd.length === 0) return { code: 2, report: "ratchet: empty command" };
++  if (!FORMATS.includes(format)) return { code: 2, report: `ratchet: unknown format "${format}" (use ${FORMATS.join(", ")})` };
++  if (report !== undefined && format === "lines") {
++    return { code: 2, report: "ratchet: --report works only with --format sarif or eslint-json (lines reads the tool's output)" };
++  }
++  if (report !== undefined && !isValidReportPath(report, cwd)) {
++    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (relative, no "..")` };
++  }
++  if (report !== undefined && resolve(cwd, report) === resolve(cwd, baselinePath)) {
++    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ and differ from the baseline` };
++  }
++  const reportPath = report ? resolve(cwd, report) : undefined;
++  if (reportPath && !reportConfined(cwd, reportPath)) {
++    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (symlinks may not leave it)` };
++  }
++  if (reportPath) {
++    rmSync(reportPath, { force: true });
++    mkdirSync(dirname(reportPath), { recursive: true });
++  }
++  const run = await runCommand(cmd, cwd);
++  if (run.spawnError) return { code: 2, report: `ratchet: cannot run ${cmd[0]}: ${run.spawnError.message}` };
++  if (format !== "lines" && run.status === null) {
++    return { code: 2, report: `ratchet: tool killed by ${run.signal}\n${run.output.trim()}` };
++  }
++  let current;
++  if (format === "lines") {
++    current = parseViolations(run.output);
++  } else {
++    let text = run.stdout;
++    if (reportPath) {
++      if (!existsSync(reportPath)) {
++        return { code: 2, report: `ratchet: no report written at ${report} (exit ${run.status ?? run.signal})\n${run.output.trim()}` };
++      }
++      text = readFileSync(reportPath, "utf8");
++    }
++    try {
++      current = JSON_PARSERS[format](text, cwd);
++    } catch (e) {
++      return { code: 2, report: `ratchet: cannot parse ${format} output: ${e.message}\n${run.output.trim()}` };
++    }
++  }
++  if (format === "lines" && run.status !== 0 && Object.keys(current).length === 0) {
++    const how = run.status === null ? `killed by ${run.signal}` : `exit ${run.status}`;
++    return {
++      code: 2,
++      report: `ratchet: tool failed and produced no parseable violations (${how})\n${run.output.trim()}`,
++    };
++  }
++
++  if (update) {
++    let warning = "";
++    let old = null;
++    if (existsSync(baselinePath)) {
++      try {
++        old = readBaselineFile(baselinePath);
++      } catch {
++        // unreadable old baseline is being replaced
++      }
++    }
++    if (old) {
++      const recorded = old.format ?? "lines";
++      if (recorded !== format) {
++        return {
++          code: 2,
++          report: `ratchet: baseline ${baselinePath} was recorded with format ${recorded}, not ${format}; pass --format ${recorded} (the checks.json entry's format), or delete the baseline first if the format really changed`,
++        };
++      }
++      const { added } = compareCounts(old.counts, current);
++      if (added.length) warning = `\nWARNING: baseline increased:\n${fmt(added)}`;
++    }
++    mkdirSync(dirname(baselinePath), { recursive: true });
++    writeFileSync(baselinePath, JSON.stringify({ cmd, format, counts: current }, null, 2) + "\n");
++    return { code: 0, report: `baseline written: ${baselinePath} (${Object.keys(current).length} keys)${warning}` };
++  }
++
++  if (!existsSync(baselinePath)) {
++    return { code: 2, report: `ratchet: no baseline at ${baselinePath}; run with --update to create it` };
++  }
++  let baseline;
++  try {
++    const data = readBaselineFile(baselinePath);
++    baseline = data.counts;
++    const recorded = data.format ?? "lines";
++    if (recorded !== format) {
++      return {
++        code: 2,
++        report: `ratchet: baseline was recorded with format ${recorded}, not ${format}; if ${format} is right, delete the baseline and re-record it with --update --format ${format}`,
++      };
++    }
++  } catch (e) {
++    return { code: 2, report: `ratchet: ${e.message}` };
++  }
++  const { added, improved } = compareCounts(baseline, current);
++  if (added.length) return { code: 1, report: `new violations:\n${fmt(added)}` };
++  if (improved.length) {
++    return { code: 0, report: `no new violations; improved:\n${fmt(improved)}\nrun with --update to lock in improvements` };
++  }
++  return { code: 0, report: "no new violations" };
++}
+diff --git a/.clean-claude/bin/reviewdocs.mjs b/.clean-claude/bin/reviewdocs.mjs
+new file mode 100644
+index 0000000..281a421
+--- /dev/null
++++ b/.clean-claude/bin/reviewdocs.mjs
+@@ -0,0 +1,39 @@
++import { readFileSync } from "node:fs";
++import { join, basename } from "node:path";
++import { walkFiles } from "./glob.mjs";
++
++// Words in a doc's file name that mark it as a review guide for an area. null: a generic review guide.
++const NAME_AREAS = {
++  billing: "billing", payment: "billing", payments: "billing", invoicing: "billing",
++  security: "security",
++  auth: "auth", authentication: "auth", authorization: "auth", permissions: "auth",
++  privacy: "personal-data", gdpr: "personal-data", pii: "personal-data", hipaa: "personal-data",
++  migrations: "migrations", migration: "migrations",
++  deploy: "deploy",
++  review: null, checklist: null, guidelines: null,
++};
++// Other words allowed in a review guide's file name ("payments_guide", "data-privacy"); any other word means
++// the doc is about something else ("billing-api-reference", "release-notes").
++const GUIDE_WORDS = new Set(["guide", "guidelines", "rules", "policy", "policies", "standards", "review", "checklist", "data", "docs"]);
++
++const SKIP_NAMES = ["readme", "changelog", "license", "code_of_conduct", "agents", "claude", "gemini"];
++const SKIP_PREFIXES = ["docs/clean-claude/", "docs/superpowers/", ".clean-claude/"];
++const REVIEW_HEADING = /^#{1,6}\s.*\b(review|checklist)\b/im;
++
++// Markdown files (depth ≤ 3) that read like project review guides: [{path, area, reason}], sorted by path.
++export function findReviewDocs(root) {
++  const out = [];
++  for (const path of walkFiles(root, { maxDepth: 3 })) {
++    if (!/\.md$/i.test(path) || SKIP_PREFIXES.some((p) => path.startsWith(p))) continue;
++    const stem = basename(path).replace(/\.md$/i, "").toLowerCase();
++    if (SKIP_NAMES.includes(stem)) continue;
++    const words = stem.split(/[^a-z0-9]+/).filter(Boolean);
++    const word = words.find((w) => w in NAME_AREAS);
++    if (word !== undefined && words.every((w) => w in NAME_AREAS || GUIDE_WORDS.has(w))) {
++      out.push({ path, area: NAME_AREAS[word], reason: `file name: ${word}` });
++    } else if (REVIEW_HEADING.test(readFileSync(join(root, path), "utf8"))) {
++      out.push({ path, area: null, reason: "has a review or checklist heading" });
++    }
++  }
++  return out;
++}
+diff --git a/.clean-claude/bin/safeguards.mjs b/.clean-claude/bin/safeguards.mjs
+new file mode 100644
+index 0000000..96742b9
+--- /dev/null
++++ b/.clean-claude/bin/safeguards.mjs
+@@ -0,0 +1,88 @@
++import { existsSync, readFileSync, realpathSync } from "node:fs";
++import { dirname, join, resolve, relative, isAbsolute, basename } from "node:path";
++import { toPosix, matchGlob } from "./glob.mjs";
++
++export class SafeguardsError extends Error {
++  constructor(message) {
++    super(message);
++    this.name = "SafeguardsError";
++  }
++}
++
++export function findProjectRoot(startDir) {
++  let dir = resolve(startDir);
++  for (;;) {
++    if (existsSync(join(dir, ".clean-claude"))) return dir;
++    const parent = dirname(dir);
++    if (parent === dir) return null;
++    dir = parent;
++  }
++}
++
++export function loadSafeguards(root) {
++  const file = join(root, ".clean-claude", "safeguards.json");
++  if (!existsSync(file)) return { areas: [] };
++  let data;
++  try {
++    data = JSON.parse(readFileSync(file, "utf8"));
++  } catch (e) {
++    throw new SafeguardsError(`${file}: invalid JSON (${e.message})`);
++  }
++  if (!data || !Array.isArray(data.areas)) throw new SafeguardsError(`${file}: missing "areas" array`);
++  data.areas.forEach((a, i) => {
++    const bad = (why) => new SafeguardsError(`${file}: areas[${i}] ${why}`);
++    if (!a || typeof a !== "object" || Array.isArray(a)) throw bad("must be an object");
++    if (typeof a.id !== "string" || !a.id) throw bad('needs a non-empty string "id"');
++    if (!Array.isArray(a.paths) || !a.paths.every((g) => typeof g === "string")) throw bad('"paths" must be an array of strings');
++    const briefOk = typeof a.brief === "string" || (Array.isArray(a.brief) && a.brief.length > 0 && a.brief.every((x) => typeof x === "string"));
++    if (!briefOk) throw bad('"brief" must be a string or a non-empty array of strings');
++  });
++  return data;
++}
++
++// realpath of the longest existing ancestor, with the non-existent tail re-appended.
++function realResolve(abs) {
++  const tail = [];
++  let cur = abs;
++  for (;;) {
++    try {
++      return join(realpathSync.native(cur), ...tail.reverse());
++    } catch {
++      const parent = dirname(cur);
++      if (parent === cur) return abs;
++      tail.push(basename(cur));
++      cur = parent;
++    }
++  }
++}
++
++const relInside = (root, abs) => {
++  const rel = toPosix(relative(root, abs));
++  return !rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) ? null : rel;
++};
++
++// Root-relative POSIX paths of filePath (lexical and symlink-resolved); empty when outside root.
++export function relativePaths(root, filePath) {
++  const lexRoot = resolve(root);
++  const abs = resolve(lexRoot, toPosix(filePath));
++  return [
++    ...new Set([relInside(lexRoot, abs), relInside(realResolve(lexRoot), realResolve(abs))].filter(Boolean)),
++  ];
++}
++
++export function matchSensitive(root, filePath, safeguards) {
++  const rels = relativePaths(root, filePath);
++  return safeguards.areas
++    .filter((a) => a.paths.some((g) => rels.some((r) => matchGlob(r, g))))
++    .map((a) => a.id);
++}
++
++// Project review docs used as briefs: file-path briefs outside .clean-claude/ (inline briefs contain whitespace).
++export function briefPaths(safeguards) {
++  const all = safeguards.areas.flatMap((a) => (Array.isArray(a.brief) ? a.brief : [a.brief]));
++  const paths = all
++    .filter((b) => b && !/\s/.test(b))
++    .map((b) => toPosix(b).replace(/^\.\//, ""))
++    .filter((b) => !b.toLowerCase().startsWith(".clean-claude/"));
++  return [...new Set(paths)];
++}
+diff --git a/.clean-claude/bin/skills-check.mjs b/.clean-claude/bin/skills-check.mjs
+new file mode 100644
+index 0000000..e254fe6
+--- /dev/null
++++ b/.clean-claude/bin/skills-check.mjs
+@@ -0,0 +1,44 @@
++import { readdirSync, readFileSync, existsSync } from "node:fs";
++import { join } from "node:path";
++import { parseFrontmatter } from "./frontmatter.mjs";
++
++const MAX_DESCRIPTION = 1024;
++const MAX_BODY_LINES = 300;
++
++function brokenLinks(body, skillDir) {
++  const text = body.replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
++  const broken = [];
++  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
++    const target = m[1].split("#")[0];
++    if (!target || /^([a-z][a-z0-9+.-]*:|\/)/i.test(target)) continue;
++    if (!existsSync(join(skillDir, target))) broken.push(m[1]);
++  }
++  return broken;
++}
++
++export function validateSkills(skillsDir) {
++  const errors = [];
++  const entries = readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => (a.name < b.name ? -1 : 1));
++  for (const e of entries) {
++    const skillDir = join(skillsDir, e.name);
++    const file = join(skillDir, "SKILL.md");
++    if (!existsSync(file)) continue;
++    const err = (m) => errors.push(`${e.name}/SKILL.md: ${m}`);
++    let parsed;
++    try {
++      parsed = parseFrontmatter(readFileSync(file, "utf8"));
++    } catch (x) {
++      err(x.message);
++      continue;
++    }
++    const { data, body } = parsed;
++    if (data.name !== e.name) err(`name must equal directory name ("${data.name ?? ""}" vs "${e.name}")`);
++    const d = typeof data.description === "string" ? data.description : "";
++    if (!d.startsWith("Use when")) err('description must start with "Use when"');
++    if (d.length > MAX_DESCRIPTION) err(`description exceeds ${MAX_DESCRIPTION} characters (${d.length})`);
++    const lines = body.replace(/\n$/, "").split("\n").length;
++    if (lines > MAX_BODY_LINES) err(`body exceeds ${MAX_BODY_LINES} lines (${lines})`);
++    for (const l of brokenLinks(body, skillDir)) err(`broken link ${l}`);
++  }
++  return errors;
++}
+diff --git a/.clean-claude/bin/vendor.mjs b/.clean-claude/bin/vendor.mjs
+new file mode 100644
+index 0000000..f678ee1
+--- /dev/null
++++ b/.clean-claude/bin/vendor.mjs
+@@ -0,0 +1,45 @@
++import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
++import { join, dirname } from "node:path";
++import { loadPacks, composeOrder } from "./packs.mjs";
++
++const IGNORE_LINES = [".clean-claude/.state/", ".clean-claude/.tmp/"];
++
++// Copies helper scripts and the project's packs into <root>/.clean-claude/. Never overwrites a differing file.
++export function vendor({ root, packsDir, packIds, scriptsDir }) {
++  const packs = loadPacks(packsDir);
++  const known = new Set(packs.map((p) => p.id));
++  const unknown = packIds.filter((id) => !known.has(id));
++  if (unknown.length) throw new Error(`unknown pack ids: ${unknown.join(", ")}`);
++
++  const files = readdirSync(scriptsDir, { withFileTypes: true })
++    .filter((e) => e.isFile() && e.name.endsWith(".mjs"))
++    .sort((a, b) => a.name.localeCompare(b.name))
++    .map((e) => ({ rel: `.clean-claude/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
++  for (const p of composeOrder(packs, packIds)) {
++    files.push({ rel: `.clean-claude/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
++  }
++
++  const written = [];
++  const skipped = [];
++  for (const { rel, content } of files) {
++    const dest = join(root, rel);
++    if (existsSync(dest)) {
++      if (!readFileSync(dest).equals(content)) skipped.push(rel);
++      continue;
++    }
++    mkdirSync(dirname(dest), { recursive: true });
++    writeFileSync(dest, content);
++    written.push(rel);
++  }
++
++  const gi = join(root, ".gitignore");
++  const current = existsSync(gi) ? readFileSync(gi, "utf8") : "";
++  const have = new Set(current.split("\n").map((l) => l.trim()));
++  const missing = IGNORE_LINES.filter((l) => !have.has(l));
++  if (missing.length) {
++    const sep = current === "" || current.endsWith("\n") ? "" : "\n";
++    writeFileSync(gi, `${current}${sep}${missing.join("\n")}\n`);
++    written.push(".gitignore");
++  }
++  return { written, skipped };
++}
+diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
+new file mode 100644
+index 0000000..8dedc3e
+--- /dev/null
++++ b/.clean-claude/checks.json
+@@ -0,0 +1,12 @@
++{
++  "checks": [
++    {
++      "name": "eslint",
++      "cmd": ["npx", "eslint", "--format", "json", "src"],
++      "baseline": ".clean-claude/baselines/eslint.json",
++      "format": "eslint-json"
++    },
++    { "name": "tsc", "cmd": ["npx", "tsc", "--noEmit", "-p", "tsconfig.app.json"] },
++    { "name": "prisma-validate", "cmd": ["npx", "prisma", "validate"] }
++  ]
++}
+diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
+new file mode 100644
+index 0000000..5472bf9
+--- /dev/null
++++ b/.clean-claude/packs/auth.md
+@@ -0,0 +1,49 @@
++---
++id: auth
++layer: area
++summary: Review brief for authentication, authorisation, sessions and secrets handling
++detect:
++  paths: ["**/auth/**", "**/*auth*", "**/permissions*", "**/security*"]
++---
++## Review brief
++
++Review every change under these paths, and every new endpoint anywhere, against this list.
++
++- **Password hashing.**
++  - Passwords are hashed with argon2id (`argon2-cffi` or `pwdlib[argon2]`), or with the `bcrypt` package directly. Never sha256/md5 or a home-made salt scheme.
++  - bcrypt reads at most 72 bytes of input (older versions truncate silently, newer ones raise), so cap password length or prefer argon2id.
++  - Not passlib: it is unmaintained, warns with bcrypt ≥ 4.1, fails with bcrypt 5, and its `crypt` backend is gone in Python 3.13.
++  - Hashes are re-hashed on login when parameters change (`needs_rehash`).
++  - Hashing runs off the event loop in async code.
++- **Nothing secret in logs.**
++  - Passwords, tokens (access, refresh, reset, API keys), session ids, `Authorization` headers and full request bodies on auth routes stay out of logs, error messages, exceptions and analytics.
++  - Secrets are typed `SecretStr` (or equivalent), so they don't leak in `repr`.
++- **Authorisation on every endpoint, not just authentication.**
++  - "Is logged in" is not "may access this invoice".
++  - Each handler, or the service it calls, checks ownership, tenant or role for the specific resource.
++  - Queries are scoped (`WHERE tenant_id = :tenant`), not filtered after loading.
++  - New endpoints are deny-by-default.
++  - Look for IDOR: `/{id}` routes that fetch by id without an owner check.
++- **Token lifetime.**
++  - Access tokens are short-lived (`exp` is set and verified).
++  - Refresh tokens rotate on use, and reuse of an old one revokes the family.
++  - Logout and password change invalidate existing sessions and refresh tokens.
++  - JWT verification pins the algorithm (`algorithms=["RS256"]`, never taken from the token header) and checks `aud` and `iss`.
++- **Constant-time comparison** for tokens, API keys, HMAC signatures and reset codes: `hmac.compare_digest` / `secrets.compare_digest`, never `==`.
++- **Random values** come from `secrets` (`token_urlsafe`), not `random` or `uuid1`.
++- **No user-controlled redirects.** `next=` and `redirect_uri` are validated against an allowlist of paths or registered URIs. Echoing back an arbitrary URL is an open redirect.
++- **Enumeration and brute force.**
++  - Login and reset responses don't reveal whether an account exists.
++  - Login, reset and verification endpoints are rate-limited.
++- **Cookies** carrying sessions are `HttpOnly`, `Secure` and `SameSite`. Cookie-authenticated state changes are protected against CSRF.
++- **No home-made crypto or JWT parsing.** Use the maintained library the project already depends on.
++- **Tests** cover the forbidden path (another user's resource returns 403/404), expired and tampered tokens, and refresh-token reuse.
++
++## Sensitive paths
++
++Init proposes these defaults. The project confirms or edits them in its safeguards.
++
++- `**/auth/**`
++- `**/*auth*`
++- `**/permissions*`
++- `**/security*`
+diff --git a/.clean-claude/packs/backend-service.md b/.clean-claude/packs/backend-service.md
+new file mode 100644
+index 0000000..43afe26
+--- /dev/null
++++ b/.clean-claude/packs/backend-service.md
+@@ -0,0 +1,58 @@
++---
++id: backend-service
++layer: domain
++summary: Layering, dependency injection, transactions and error mapping for HTTP and RPC backend services
++detect:
++  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "**/package.json", "**/go.mod", "**/pom.xml", "**/build.gradle", "**/build.gradle.kts", "**/*.csproj", "**/Cargo.toml", "**/manage.py"]
++  contains: [fastapi, flask, django, '"express"', '"fastify"', '"hono"', '"koa"', "@nestjs/core", "spring-boot-starter-web", "io.ktor", "github.com/gin-gonic/gin", "github.com/go-chi/chi", "github.com/labstack/echo", "Microsoft.NET.Sdk.Web", "axum", "actix-web", "rocket ="]
++  paths: ["**/routers/**", "**/routes/**", "**/controllers/**", "**/api/**", "**/controller/**", "**/handlers/**", "**/handler/**", "**/endpoints/**"]
++---
++## Priorities
++
++- **Transport → service → repository.**
++  - The transport layer (router, controller, handler) parses input, calls one service function and serialises the result. It holds no business rules and no queries.
++  - The service holds business rules and orchestrates repositories and clients.
++  - The repository is the only layer that builds queries. It returns domain objects or rows, not HTTP responses.
++- **Inject collaborators.** Sessions, settings, HTTP clients and the current user come in through the framework's DI or constructor arguments. Nothing below the transport layer imports a global session or reads the environment.
++- **One unit of work per request or command.** The transaction opens and commits (or rolls back) in one place: the service or a unit-of-work wrapper. Repositories never commit. A request that fails halfway leaves no partial writes.
++- **Idempotent handlers.** Anything a client, queue or webhook can retry (create, charge, send) takes an idempotency key or a natural unique key, and the DB enforces it. Retrying returns the original result instead of repeating the side effect.
++- **Domain errors, mapped at the edge.** Services raise domain exceptions (`InvoiceNotFound`, `Overpayment`). One exception-handler table at the transport edge maps them to status codes. Services never raise HTTP errors.
++- **Long-lived clients.** HTTP, DB and cache clients are created once at startup (lifespan or app factory), reused, and closed on shutdown. Every outbound call has a timeout.
++- **Structured logging.** Log events with fields (`invoice_id`, `user_id`, `request_id`), not interpolated sentences. Never log secrets, tokens, passwords, full card or bank numbers, or whole request bodies.
++- **Config in one typed object.** Load and validate it once at startup, then inject it. Fail fast on missing values.
++
++## Relax
++
++- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.clean-claude/`) so reviewers don't flag it, and add the service when the first rule shows up.
++- **Services may own data access** when the project has no repository layer and its services consistently query the ORM. Keep the queries in the service (never in transport), and don't add a repository module for one feature: a single repository next to services that don't use one is less consistent, not cleaner. Introduce the layer project-wide, through `clean-audit`, if it's wanted.
++- **No ports and adapters for a single database.** The repository *is* the abstraction. Don't add a `Repository` interface plus `SqlRepository` implementation, or a hexagonal `ports/` tree, unless there are really two backends.
++- **No generic `BaseRepository[T]`** with ten methods when each repository needs two. Write the queries the service calls.
++- **No CQRS, event bus or mediator** in a service with one database and one deployable.
++- **Internal helpers** called only by validated code don't re-validate their inputs.
++
++## LLM anti-patterns
++
++- **Business logic and SQL in handlers.** The route function fetches rows, checks balances, computes totals, writes and commits. Every rule becomes untestable without HTTP, and the next endpoint copies it.
++
++  ```python
++  # Before: everything in the route
++  @router.post("/invoices/{id}/pay")
++  def pay(id: int, amount: float):
++      row = session.execute(text(f"SELECT ... WHERE id = {id}")).fetchone()
++      if row is None: raise HTTPException(404)
++      ...
++      session.commit()
++
++  # After: the route is transport only
++  @router.post("/invoices/{invoice_id}/payments", response_model=PaymentRead)
++  def pay(invoice_id: int, body: PaymentCreate, billing: BillingDep, user: CurrentUser) -> PaymentRead:
++      return billing.pay(invoice_id, body, actor=user)  # body carries amount, currency, idempotency_key
++  ```
++
++- **A new client per call.** `httpx.Client()`, `create_engine()` or `boto3.client()` inside a function body throws away connection pooling. They also leak sockets under load.
++- **Catch-all swallowing.** `except Exception: log; return {"ok": False}` (or a 200) hides bugs and breaks transactions. Catch the specific error you can handle. Let the rest reach the global handler, which logs it and returns 500.
++- **Scattered `os.environ` / `os.getenv`.** Config reads with ad-hoc defaults inside services and repositories. Missing values surface at 3 a.m. instead of at startup, and tests can't override them.
++- **Commit-per-repository-call.** Each `repo.save()` commits, so a multi-step operation can't roll back.
++- **Returning ORM rows or dicts straight from handlers.** This leaks internal columns and couples the API contract to the table layout. Return explicit response schemas.
++- **Retry loops with no idempotency.** The model wraps a charge or an email send in `for attempt in range(3)`.
++- **Validation duplicated in every layer** instead of once at the boundary, plus invariants enforced in the DB.
+diff --git a/.clean-claude/packs/express.md b/.clean-claude/packs/express.md
+new file mode 100644
+index 0000000..500781e
+--- /dev/null
++++ b/.clean-claude/packs/express.md
+@@ -0,0 +1,87 @@
++---
++id: express
++layer: technology
++kind: framework
++versions: ">=4.17 <6"
++upstream: npm:express
++checked: 2026-12-20
++extends: [typescript]
++applies: ["**/*.ts", "**/*.js"]
++summary: Thin Express routers, async error forwarding (4 vs 5), edge validation, one error middleware and an app factory for tests
++detect:
++  files: ["**/package.json"]
++  contains: ['"express"']
++---
++## Idioms
++
++- **Express 5 is current** (5.x active, Node 18+; 4.x is maintenance-only until December 2027). Check `package.json` before writing handlers: async error handling differs.
++  - **5.x:** a rejected promise or a throw in an `async` handler or middleware is forwarded to the error middleware. No wrapper needed.
++  - **4.x:** it is **not**. An `async` handler that throws leaves the request hanging and logs an unhandled rejection. Use the project's `asyncHandler` wrapper (or `express-async-errors`) or `try/catch` → `next(err)`.
++- **Thin handlers:** parse → call one service function → send. Business rules and queries live in services and repositories, plain modules with injected collaborators.
++
++  ```ts
++  // routes/invoices.ts
++  export function invoicesRouter(billing: BillingService): Router {
++    const router = Router();
++    router.post("/:invoiceId/payments", async (req, res) => {        // Express 5: rejections reach errorHandler
++      const body = PaymentCreate.parse(req.body);                      // validation at the edge
++      const payment = await billing.pay(req.params.invoiceId, body, res.locals.user);
++      res.status(201).json(toPaymentRead(payment));
++    });
++    return router;
++  }
++  ```
++
++- **Validate at the edge** with the project's schema library (zod, valibot, joi, celebrate, express-validator): body, params and query, once, before the service. Services receive typed values, never `req`.
++- **One error-handling middleware**, registered last, with four parameters (`(err, req, res, next)`; Express detects it by arity). It maps domain errors and validation errors to statuses with one table, and hides internals on 5xx:
++
++  ```ts
++  const STATUS = new Map<new (...args: never[]) => DomainError, number>([[InvoiceNotFound, 404], [Overpayment, 409]]);
++  export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
++    if (res.headersSent) return next(err);                             // let Express close the connection
++    if (err instanceof ZodError) return res.status(422).json({ errors: err.issues });
++    if (err instanceof DomainError) {
++      const status = [...STATUS].find(([type]) => err instanceof type)?.[1] ?? 400;
++      return res.status(status).json({ detail: err.message });
++    }
++    logger.error({ err }, "unhandled");                                // internals stay in the log
++    res.status(500).json({ detail: "Internal error" });
++  };
++  ```
++
++- **App factory separate from `listen`.** `createApp(deps)` builds and returns the app; `server.ts` creates the clients, calls it and listens. Tests call `createApp(fakes)` with supertest and never bind a port.
++- **Wire dependencies in the factory** (composition root): create the pool/Prisma client, repositories and services once and pass them to router factories. No module-level singletons imported by handlers.
++- **Express 5 route syntax** (path-to-regexp 8): wildcards are named (`/*splat`, `/{*splat}` to include the root), optional segments use braces (`/:file{.:ext}`), no inline regexes. `req.body` is `undefined` without a body parser, and `req.query` is read-only.
++
++## LLM anti-patterns
++
++- **Queries and rules in route handlers:** `await prisma.invoice.update(...)`, balance checks, status transitions inside `router.post`.
++- **Express 4 assumptions in Express 5 code:** `asyncHandler(...)` wrappers on every route, `express-async-errors` imports, `res.send(404)`, `res.json(obj, status)`, `app.del`, `/*` and `/:id?` paths. They are noise or crash under 5.
++- **Express 5 assumptions in Express 4 code:** bare `async` handlers with no wrapper, so a rejection hangs the request.
++- **`try/catch` in every handler** that builds its own error JSON (or returns 200 with `{ success: false }`). Throw or `next(err)`; the error middleware maps it.
++- **Several error handlers** with different response shapes, or an error handler with three parameters (it is then an ordinary middleware and never runs for errors).
++- **Services that take `req`/`res`** or throw `createHttpError(404)`. Services raise domain errors; HTTP stays in the transport layer.
++- **`app.listen()` inside `app.ts`**, so importing the app in tests opens a port.
++- **Trusting `req.body` without validation**, or `req.body as InvoiceCreate`.
++- **Stack traces or `err.message` of unknown errors sent to clients** in production.
++
++## When not to
++
++- A small service (a few routes, one feature) can keep its routes in `app.ts`. Split into router modules when a second feature arrives.
++- Don't build controller classes, decorators or a DI container on top of Express. If the project wants that structure, it uses NestJS.
++- Don't add a generic `BaseController` or `BaseRepository<T>`. Functions taking their collaborators are enough.
++- Don't upgrade 4 → 5 inside an unrelated change. Follow the installed major.
++- Thin CRUD read endpoints may call a repository directly if the backend-service `Relax` rule and the profile allow it; record the exception in the layering check.
++
++## Checks
++
++checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Express; add no second entry. Extend the typescript pack's transport object `files` to the router folders, with **no second layering object** (it would override or be overridden by the first, depending on order). Its `TRANSPORT_FORBIDDEN` list already forbids the client module (`**/db`, `**/prisma`, `**/lib/prisma*`, each with `.js`/`.ts`), repositories and drivers; add the project's own client module path if it is named differently:
++
++```js
++// The typescript pack's transport object:
++files: [/* ...existing, */ "src/routers/**", "src/middleware/**"],
++```
++
++- `import { prisma } from "../db.js"` in a route is the most common Express layering leak, because the app factory makes the client easy to reach. It fails this rule.
++- Existing violations go into the ESLint ratchet baseline; new ones fail.
++- On Express 4 (`@types/express` 4), `@typescript-eslint/no-misused-promises` (in `recommendedTypeChecked`) flags `async` handlers passed where Express expects a `void` callback. That is the real hanging-request bug: wrap the handler, don't disable the rule. With `@types/express` 5, handlers may return a promise and the rule stays quiet.
+diff --git a/.clean-claude/packs/migrations.md b/.clean-claude/packs/migrations.md
+new file mode 100644
+index 0000000..61867d5
+--- /dev/null
++++ b/.clean-claude/packs/migrations.md
+@@ -0,0 +1,46 @@
++---
++id: migrations
++layer: area
++summary: Review brief for schema and data migrations, covering reversibility, data safety, locking and deploy order
++detect:
++  paths: ["**/alembic/**", "**/migrations/**"]
++---
++## Review brief
++
++Review every migration file and every model change that should have produced one.
++
++- **Downgrade path.**
++  - `downgrade()` really reverses `upgrade()`.
++  - If it can't (dropped data, lossy type change), it raises with a comment saying why, and the PR says so.
++  - A `pass` downgrade is a finding.
++- **No data loss without an explicit backfill.**
++  - Dropping or renaming a column or table, narrowing a type, or adding `NOT NULL` to a populated column needs a backfill step and a stated plan for existing rows.
++  - Autogenerate renders a rename as drop + add, which loses the data. Use `op.alter_column(..., new_column_name=...)`.
++- **Autogenerate output was reviewed, not committed raw.** Check for:
++  - spurious drops (models not imported into the metadata),
++  - missing server defaults,
++  - unnamed constraints,
++  - enum and type changes it can't see.
++- **Lock impact on large tables.**
++  - Indexes are created with `CREATE INDEX CONCURRENTLY` (Alembic: `postgresql_concurrently=True` inside `with op.get_context().autocommit_block():`).
++  - `NOT NULL` is staged: add the column nullable, backfill in batches, add `CHECK (...) NOT VALID`, `VALIDATE CONSTRAINT`, then `SET NOT NULL`.
++  - FKs are added `NOT VALID` and validated separately.
++  - Type changes that rewrite the table are called out.
++  - A `lock_timeout` is set for DDL on hot tables.
++- **Data migrations are separate from schema migrations.**
++  - Backfills are batched, idempotent (safe to re-run) and don't import application models. Use `op.execute` / table stubs, because the models will change later.
++  - Large backfills run as a job, not inside the deploy transaction.
++- **Schema and code deploy order.** For each change, state which ships first.
++  - *Expand* (add nullable columns or tables, new indexes) ships before the code that uses it.
++  - *Contract* (drop columns, add constraints old code would violate) ships after no running code depends on the old shape.
++  - Mid-rollout, old and new code both run against the new schema.
++- **One head.** No branched Alembic history. The new revision's `down_revision` is the current head.
++- **Defaults and constraints are server-side** (`server_default`, named `UNIQUE`/`CHECK`/FK), not only in the ORM.
++- **Applied migrations are never edited.** Fix forward with a new revision.
++
++## Sensitive paths
++
++Init proposes these defaults. The project confirms or edits them in its safeguards.
++
++- `**/alembic/**`
++- `**/migrations/**`
+diff --git a/.clean-claude/packs/principles.md b/.clean-claude/packs/principles.md
+new file mode 100644
+index 0000000..118727b
+--- /dev/null
++++ b/.clean-claude/packs/principles.md
+@@ -0,0 +1,48 @@
++---
++id: principles
++layer: universal
++summary: Operational meaning of KISS, DRY, YAGNI, SOLID, separation of concerns and least surprise, with when-not-to limits
++---
++## Principles
++
++Each line is what the principle asks of a diff. The limits are under `When not to`.
++
++- **KISS:** pick the most direct design that handles the cases that actually exist. A reader should follow the control flow without jumping across files.
++- **DRY:** one *rule* in one place. A tax rate, a status transition or a permission check lives in a single function. Similar-looking code is not a rule.
++- **YAGNI:** build for the current task. No flags, plugin hooks, config keys or parameters for callers that don't exist yet.
++- **SOLID:**
++  - **S:** a module changes for one reason. Split when two unrelated changes keep touching the same unit, not when it gets long.
++  - **O:** add a case by adding code next to the others (a dict entry, a new handler), not by editing a shared `if` chain in five places.
++  - **L:** a subclass honours the parent's contract. If it has to raise `NotImplementedError` or ignore arguments, it shouldn't be a subclass.
++  - **I:** callers depend on the few methods they use. Pass the narrow thing (a session, a function) rather than a whole service object.
++  - **D:** high-level code receives its collaborators (session, client, clock, settings) instead of constructing or importing globals. That is the test seam.
++- **Separation of concerns:** transport, business rules and persistence change for different reasons, so they live in different places. Business rules don't know about HTTP status codes or SQL.
++- **Least surprise:** names say what the code does. Functions don't mutate their arguments or hit the network unless the name says so. Follow the project's existing patterns over your preferred ones.
++
++## When not to
++
++- **DRY:** don't merge code that looks alike but changes for different reasons, such as two validators that happen to share three lines today. Wait for three real uses before extracting a helper. A wrong abstraction costs more than duplication.
++- **SOLID (O, D):** no interface, `Protocol` or abstract base for a single implementation, unless it's a test seam you actually use or a process boundary (external API, message queue, payment provider).
++- **SRP:** don't split a 30-line cohesive function into five one-caller helpers. Extract when a piece has its own name in the domain, or a second caller.
++- **YAGNI:** it doesn't excuse skipping things the task already implies: input validation, transactions, error handling at boundaries.
++- **KISS:** simple doesn't mean flattening the project's layering. A handler that writes SQL "because it's shorter" breaks the structure the next change relies on.
++- **Least surprise:** if the project's convention is worse than the textbook, follow the convention and raise it separately. Don't mix styles in one codebase.
++
++## Comments
++
++- Comment *why*: a constraint, a workaround with its ticket, a non-obvious invariant. Never restate *what* the next line does.
++- No commented-out code. Delete it; git keeps history.
++- Docstrings only on public APIs (exported functions, library entry points, endpoints whose docs are generated). Skip them on private helpers whose name and types already say it.
++- No banner comments, section dividers or `# end of function`.
++- Don't leave notes to the reviewer or narrate the change (`# changed to use the new service`). That belongs in the commit message.
++
++```python
++# Bad
++# Get the user by id
++user = repo.get(user_id)
++
++# Good
++# Stripe retries for 3 days; dedupe on event id, not on payload.
++if events.seen(event.id):
++    return
++```
+diff --git a/.clean-claude/packs/prisma-4-16.md b/.clean-claude/packs/prisma-4-16.md
+new file mode 100644
+index 0000000..7301313
+--- /dev/null
++++ b/.clean-claude/packs/prisma-4-16.md
+@@ -0,0 +1,41 @@
++---
++id: prisma-4-16
++layer: technology
++kind: library
++versions: ">=4.16 <4.17"
++upstream: npm:@prisma/client
++checked: 2026-12-20
++extends: [typescript]
++replaces: prisma
++applies: ["**/*.ts", "**/*.js", "**/*.prisma"]
++summary: Prisma ORM 4.16 client lifetime, interactive transactions, OrThrow lookups and upgrade-ready code
++detect:
++  files: ["**/package.json", "**/schema.prisma"]
++  contains: ["@prisma/client", "prisma"]
++---
++## Idioms
++
++- **One `PrismaClient` per process**, created in one module (`src/prisma/prisma-client.ts`) and imported everywhere. It owns the connection pool.
++- **Interactive transactions are GA since 4.7.** For multi-step writes use `prisma.$transaction(async (tx) => { ... })` and run every query on `tx`. Keep them short: long transactions hurt the database and can deadlock. Options are `maxWait`, `timeout` and `isolationLevel`. ([transactions reference](https://www.prisma.io/docs/orm/prisma-client/queries/transactions))
++- **Use `findUniqueOrThrow` / `findFirstOrThrow`** when a missing row is an error. Don't use the `rejectOnNotFound` option: Prisma 5 removed it. ([Upgrade to Prisma 5](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-5))
++- **Write `OR`, `in` and `notIn` filters with arrays.** Prisma 5 requires array values, so scalar shortcuts break on upgrade. ([Upgrade to Prisma 5](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-5))
++
++## LLM anti-patterns
++
++- Passing `rejectOnNotFound` to queries or the client: removed in Prisma 5. ([Upgrade to Prisma 5](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-5))
++- Importing from `@prisma/client/runtime`, or using the `beforeExit` hook or `experimentalFeatures`: all removed in Prisma 5. ([Upgrade to Prisma 5](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-5))
++- `findUniqueOrThrow` inside the sequential `$transaction([...])` array: a throw does not roll back the other operations. Use the interactive form. ([transactions reference](https://www.prisma.io/docs/orm/prisma-client/queries/transactions))
++- Copying Prisma 6/7 setup (`prisma-client` generator, driver adapters, `prisma.config.ts`) into this project. It is not valid for 4.16. ([Prisma 8 upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm))
++
++## When not to
++
++- A one-off `$transaction([a, b])` batch of independent writes needs no interactive transaction. ([transactions reference](https://www.prisma.io/docs/orm/prisma-client/queries/transactions))
++- Don't upgrade Prisma as a side effect of a feature. Upgrade one major at a time, as its own change. ([Prisma 8 upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm))
++
++## Checks
++
++Layering follows the typescript pack's ESLint entry. Schema validation is a **plain** check:
++
++```json
++{ "name": "prisma-validate", "cmd": ["npx", "prisma", "validate"] }
++```
+diff --git a/.clean-claude/packs/typescript.md b/.clean-claude/packs/typescript.md
+new file mode 100644
+index 0000000..3dc0922
+--- /dev/null
++++ b/.clean-claude/packs/typescript.md
+@@ -0,0 +1,122 @@
++---
++id: typescript
++layer: technology
++kind: language
++versions: ">=5.0 <8"
++upstream: npm:typescript
++checked: 2026-12-20
++applies: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"]
++summary: TypeScript and plain JavaScript (Node or browser) idioms, type-safety shortcuts models take, promise handling and ESLint/tsc checks
++detect:
++  files: ["**/package.json"]
++---
++## Idioms
++
++- **Plain JS projects get the same rules** minus the types: JSDoc types only where the project already uses `checkJs`, and the promise and module rules below apply in full.
++- **Narrow, don't assert.** `typeof`, `in`, `instanceof`, discriminated unions (`kind: "card" | "bank"`) and user-defined guards (`(x): x is Invoice`) give the compiler proof. `as` gives it a promise you might break.
++- **`unknown` at every boundary.** `JSON.parse`, `res.json()`, `req.body`, message payloads, `catch (err)`. Parse once into a typed value with the schema library the project already uses (zod, valibot, class-validator, ajv). If there is none, write a small guard; don't add a library for one endpoint.
++
++  ```ts
++  const InvoiceCreate = z.object({ customerId: z.string().uuid(), amountMinor: z.number().int().positive() });
++  type InvoiceCreate = z.infer<typeof InvoiceCreate>;   // one source of truth: no hand-written twin interface
++  const body = InvoiceCreate.parse(req.body);            // unknown in, typed out
++  ```
++
++- **`satisfies`** (4.9+) checks a literal against a type without widening it: `const STATUS = { ... } satisfies Record<DomainErrorCode, number>`.
++- **Union literals over `enum`.** `type Status = "draft" | "paid"` or `as const` objects with `(typeof X)[keyof typeof X]`. They erase to nothing, work with `erasableSyntaxOnly` (5.8+) and Node's built-in type stripping, and don't produce numeric reverse mappings. Keep `enum` where the codebase already standardised on it.
++- **Exhaustive switches:** a `default` that assigns to `never` (`const _exhaustive: never = s`), or the `switch-exhaustiveness-check` rule. Adding a union member then breaks the build where it matters.
++- **Every promise is awaited, returned, or explicitly handed off** (`void queue.start()` with a comment why, or `.catch(log)`). Parallel work is `await Promise.all(items.map(fn))`, or `Promise.allSettled` when one failure must not cancel the rest. Sequential work is `for (const x of items) await fn(x)`.
++- **Import from the owning module**, not through an `index.ts` that re-exports a whole folder. Package entry points (`exports` in a library's `package.json`) are the one place a barrel belongs.
++- **Reuse map before new types.** Before declaring `interface User`, look for it: the shared/contracts package in a monorepo, the generated client (Prisma, OpenAPI, GraphQL codegen), the schema's `z.infer`. Derive variants with `Pick`, `Omit`, `Partial` and indexed access instead of copy-pasting fields.
++- **`import type`** for type-only imports (`verbatimModuleSyntax` makes it mandatory and keeps ESM output honest).
++- **Errors:** throw `Error` subclasses with a `cause` (`new PaymentFailed("…", { cause: err })`). In `catch (err)`, `err` is `unknown`; narrow with `instanceof` before reading `.message`.
++
++### Version notes
++
++- **TypeScript 6.0** changed the defaults to `strict: true`, `module: esnext`, `types: []` (list `"node"` etc. explicitly) and `rootDir` = the tsconfig's directory; **7.0** (native Go compiler, July 2026) keeps them. 6.0 deprecated and 7.0 removes: `baseUrl`, `target: es5`, `downlevelIteration`, `moduleResolution: node`/`node10`/`classic`, `module: amd/umd/system/none`, and `false` for `esModuleInterop`, `allowSyntheticDefaultImports` and `alwaysStrict`. Don't write tsconfigs with them; use `moduleResolution: "nodenext"` (Node) or `"bundler"` (Vite, esbuild, Next).
++- **TS 7 ships no compiler API**, so typescript-eslint (peer `typescript <6.1` as of 8.76) can't load it. The official side-by-side setup keeps `typescript` aliased to `@typescript/typescript6` for tools and installs 7 as `@typescript/native`; `tsc` comes from 7, `tsc6` from 6. Follow whichever the project has.
++
++## LLM anti-patterns
++
++- **`any` and `as` to make red squiggles go away:** `as any`, `as unknown as T`, `(err as Error).message`, `{} as Invoice`. Each hides a real gap. Fix the type, narrow, or parse.
++- **Non-null `!` sprinkled on lookups** (`map.get(id)!`, `arr.find(...)!`). Handle the missing case or throw a domain error.
++- **Hand-written interfaces that duplicate an existing type:** the DTO, the Prisma model, the API client's response type. They drift silently. Import or derive.
++- **Floating promises:** `sendEmail(user)` without `await` in a request handler. Errors become unhandled rejections (which crash Node by default) and the response returns before the work is done.
++- **`async` callbacks in `forEach`, `filter`, `some`, `reduce`.** `forEach` ignores the returned promises: nothing is awaited and errors escape. `filter(async ...)` keeps everything, because a promise is truthy.
++- **`await` in a loop over independent calls** where `Promise.all` was intended, or `Promise.all` over thousands of items with no concurrency limit (use the project's limiter, e.g. `p-limit`).
++- **`new Promise` around something that already returns a promise** (the explicit-construction anti-pattern). Wrap only callback APIs, or use `util.promisify` / the `node:*/promises` modules.
++- **New `index.ts` barrels in every folder.** They create import cycles, slow test startup and type checking, and defeat tree-shaking in some bundlers.
++- **`enum` for a set of strings in a codebase that uses unions**, and numeric enums serialised over the wire.
++- **`Function`, `Object`, `{}` as types**, `@ts-ignore` without a reason (use `// @ts-expect-error <why>`, which fails once the error is gone), and `// eslint-disable` for the whole file.
++
++## When not to
++
++- Don't add a validation library to a project that has none just for one boundary. A type guard is enough.
++- `as const`, `as` on DOM lookups (`as HTMLInputElement` after a known selector) and test fixtures (`partial as Invoice` in a unit test) are fine.
++- Don't rewrite existing `enum`s to unions in an unrelated change.
++- Fire-and-forget is legitimate for telemetry and background jobs started at boot. Mark it with `void` and a `.catch`.
++- Scripts and one-off migrations can skip the layering checks. They still await their promises.
++
++## Checks
++
++ESLint flat config with typescript-eslint, via clean-claude's **ratchet** (`format: "eslint-json"`). `recommendedTypeChecked` brings `no-floating-promises`, `no-misused-promises` (async in `forEach`), `no-explicit-any` and the `no-unsafe-*` family.
++
++```js
++// eslint.config.mjs (ESLint 9+/10, flat config only). Merge into the existing config.
++import js from "@eslint/js";
++import { defineConfig } from "eslint/config";
++import tseslint from "typescript-eslint";
++
++// Runtime persistence imports transport must not make. Framework packs add to this one list.
++const TRANSPORT_FORBIDDEN = [
++  "**/repositories/**", "**/*.repository", "**/*.repository.js", "**/*.repository.ts",
++  "**/db", "**/db.js", "**/db.ts", "**/prisma", "**/prisma.js", "**/prisma.ts", "**/lib/prisma*",
++  "@prisma/client", "@prisma/client/*", "**/generated/prisma/**", "pg", "mysql2", "mongoose", "typeorm", "knex",
++];
++
++export default defineConfig(
++  { ignores: ["dist/", "coverage/", "**/generated/"] },
++  {
++    files: ["**/*.{ts,tsx,mts,cts}"],
++    extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
++    languageOptions: { parserOptions: { projectService: true } },
++    rules: {
++      "@typescript-eslint/switch-exhaustiveness-check": "error",
++      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "as", objectLiteralTypeAssertions: "never" }],
++    },
++  },
++  {
++    // Plain JS: no type info, so only non-type-aware rules.
++    files: ["**/*.{js,mjs,cjs,jsx}"],
++    extends: [js.configs.recommended],
++    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },  // or every .jsx file is a parsing error
++    rules: { "no-promise-executor-return": "error" },
++  },
++  {
++    // Layering: transport doesn't touch persistence. Adjust globs to the project's folders.
++    files: ["src/routes/**", "src/controllers/**", "src/**/*.controller.{ts,js}"],
++    rules: {
++      "no-restricted-imports": ["error", { patterns: [{
++        group: TRANSPORT_FORBIDDEN,
++        allowTypeImports: true,
++        message: "Transport calls services; only repositories touch persistence.",
++      }] }],
++    },
++  },
++);
++```
++
++```json
++{ "name": "eslint", "cmd": ["npx", "eslint", "--format", "json", "."], "baseline": ".clean-claude/baselines/eslint.json", "format": "eslint-json" }
++```
++
++```json
++{ "name": "tsc", "cmd": ["npx", "tsc", "--noEmit"] }
++```
++
++- `tsc --noEmit` is **plain**: wire it only if it passes today. Use `["npx", "tsc", "-b"]` for project references, and the project's runner (`pnpm exec`, `yarn`) instead of `npx`.
++- **Plain JS:** the TS object's `files` doesn't match `.js`, and `no-floating-promises`/`no-misused-promises` need type information. The JS object above keeps what works without types (`no-async-promise-executor` from `recommended`, `no-promise-executor-return`) plus the layering rule. To get the promise rules in JS, enable `allowJs` + `checkJs` in tsconfig and add the JS globs to the type-checked object.
++- Import specifiers can end in `.js` (nodenext) or `.ts` (`allowImportingTsExtensions`, Node type stripping) or have none (bundler), so each pattern lists all three.
++- Rule options don't merge across config objects: if two objects match one file, the later `no-restricted-imports` replaces the earlier one. Keep one layering object per directory set and add to `TRANSPORT_FORBIDDEN` rather than adding a second object for the same files.
++- `allowTypeImports` lets a controller import a generated *type*; the runtime client stays out.
++- `**/prisma` also matches a `prisma/` folder: in transport files, any value import from it counts as persistence and fails; type imports pass.
+diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
+new file mode 100644
+index 0000000..9305539
+--- /dev/null
++++ b/.clean-claude/profile.md
+@@ -0,0 +1,61 @@
++# Project profile
++
++Written by `clean-init`, approved by the team. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
++
++## Domains and paths
++
++| Domain | Paths |
++|---|---|
++| `backend-service` | `src/app/**`, `src/prisma/**` |
++
++## Packs
++
++| Pack | Pack `versions` | Project version | Applies to |
++|---|---|---|---|
++| `principles` | n/a | n/a | everywhere |
++| `backend-service` | n/a | n/a | `src/app/**` |
++| `typescript` | `>=5.0 <8` | `5.2.2` | `**/*.ts` |
++| `express` | `>=4.17 <6` | `4.18.x` | `src/app/**/*.ts`, `src/main.ts` |
++| `prisma-4-16` | `>=4.16 <4.17` | `4.16.2` | `src/prisma/**`, `src/app/**/*.service.ts` |
++| `auth` | n/a | n/a | `src/app/routes/auth/**` |
++| `migrations` | n/a | n/a | `src/prisma/migrations/**` |
++
++`prisma-4-16` replaces the plugin `prisma` pack (range `>=6.0 <8`). It is in `.clean-claude/.tmp/pending/packs/` until installed (see the end-of-setup note). Never load the vendored `prisma` pack: it describes Prisma 6/7.
++
++## Layers
++
++| Layer | Path | Holds | May import |
++|---|---|---|---|
++| transport | `src/app/routes/*/*.controller.ts`, `routes.ts` | Express routers, one service call each | services, `auth`, models |
++| service | `src/app/routes/*/*.service.ts` | business rules, Prisma calls | `src/prisma/prisma-client`, mappers, models, utils |
++| mappers / models / utils | `src/app/routes/**/*.{mapper,model,utils}.ts`, `src/app/models/` | DTO shaping, types, helpers | models |
++| data | `src/prisma/` | schema, client, migrations, seed | nothing in `src/app` |
++| tests | `src/tests/` | Jest tests with `prisma-mock.ts` | anything |
++
++## Conventions (project overrides)
++
++- Services call Prisma directly; there is no repository layer (overrides `backend-service`/`prisma-4-16`: "Prisma only inside repositories"). Reason: the codebase consistently skips the layer. Don't add one for a single feature.
++- Files are named `<feature>.<role>.ts` inside a feature folder.
++- Handlers wrap the service call in `try/catch` and call `next(error)` (Express 4 needs it for async errors).
++- Route doc comments (`@auth`, `@route`) stay on every route.
++- `HttpException` (`src/app/models/http-exception.model.ts`) is the error type services throw.
++- Mixed-concern functions guarded by the `auth` area but living in feature files: none beyond the three listed files.
++
++### Debt (new code follows the pack; existing code is baselined)
++
++- Hard-coded `'superSecret'` JWT fallback in `src/app/routes/auth/auth.ts` and `token.utils.ts`. New code reads `JWT_SECRET` and fails when it is missing; `clean-audit` plans the fix.
++
++## Reuse map
++
++| Path | Provides |
++|---|---|
++| `src/app/routes/auth/auth.ts` | `auth.required`, `auth.optional` middleware |
++| `src/app/routes/auth/token.utils.ts` | `generateToken(id)` |
++| `src/app/models/http-exception.model.ts` | `HttpException` |
++| `src/prisma/prisma-client.ts` | shared `PrismaClient` |
++| `src/tests/prisma-mock.ts` | mocked Prisma client for tests |
++| `src/app/routes/*/*.mapper.ts`, `profile/profile.utils.ts` | response mapping helpers |
++
++## Research notes
++
++- `prisma-4-16` (`>=4.16 <4.17`): https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-5, https://www.prisma.io/docs/orm/prisma-client/queries/transactions, https://www.prisma.io/docs/guides/upgrade-prisma-orm
+diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
+new file mode 100644
+index 0000000..41cae64
+--- /dev/null
++++ b/.clean-claude/safeguards.json
+@@ -0,0 +1,18 @@
++{
++  "areas": [
++    {
++      "id": "auth",
++      "paths": [
++        "src/app/routes/auth/auth.ts",
++        "src/app/routes/auth/token.utils.ts",
++        "src/app/routes/auth/auth.service.ts"
++      ],
++      "brief": ".clean-claude/packs/auth.md"
++    },
++    {
++      "id": "migrations",
++      "paths": ["src/prisma/migrations/**", "src/prisma/schema.prisma"],
++      "brief": ".clean-claude/packs/migrations.md"
++    }
++  ]
++}
+diff --git a/.eslintrc.json b/.eslintrc.json
+index 04e28f7..62a7d44 100644
+--- a/.eslintrc.json
++++ b/.eslintrc.json
+@@ -8,6 +8,22 @@
+       "extends": ["plugin:@nx/typescript"],
+       "rules": {}
+     },
++    {
++      "files": ["src/app/routes/**/*.controller.ts"],
++      "rules": {
++        "no-restricted-imports": [
++          "error",
++          {
++            "patterns": [
++              {
++                "group": ["@prisma/client", "**/prisma/prisma-client", "**/prisma-client"],
++                "message": "Controllers call services; only services touch Prisma."
++              }
++            ]
++          }
++        ]
++      }
++    },
+     {
+       "files": ["*.js", "*.jsx"],
+       "extends": ["plugin:@nx/javascript"],
+diff --git a/.gitignore b/.gitignore
+index dd0dbd6..4d5895a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -40,3 +40,5 @@ testem.log
+ Thumbs.db
+ 
+ .nx/cache
++.clean-claude/.state/
++.clean-claude/.tmp/
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000..6dbc828
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,47 @@
++<!-- clean-claude:start -->
++## clean-claude
++
++This section is managed by clean-claude. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
++
++### Before coding
++
++- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
++- Read `.clean-claude/profile.md`: layers, conventions, reuse map, and the packs to load for the paths you touch.
++- The project's conventions beat pack defaults.
++
++### Layers
++
++- `src/app/routes/*/*.controller.ts`: transport only. Parse input, call one service, `next(error)` on failure. No Prisma, no business rules.
++- `src/app/routes/*/*.service.ts`: business rules and Prisma calls (no repository layer, by convention). Throw `HttpException`.
++- `*.mapper.ts`, `*.model.ts`, `*.utils.ts`, `src/app/models/`: DTO shaping, types and helpers. Any layer may import them.
++- `src/prisma/`: schema, client, migrations, seed. Imports nothing from `src/app`.
++
++### Reuse first
++
++- Before adding a function, class, model, schema or module, search for an existing one by name, by concept, and in the profile's reuse map.
++- State the result in one line: `Reusing <symbol> (<path>)` or `No existing <thing>; adding <symbol> in <path> because <reason>`.
++- Don't add an abstraction the change doesn't need. Comments explain why, never what.
++
++### Top idioms
++
++- Prisma is `src/prisma/prisma-client.ts`: one client, never `new PrismaClient()` elsewhere. It is Prisma 4.16: use `prisma-4-16`, not the Prisma 6/7 idioms.
++- Multi-step writes use `prisma.$transaction(async (tx) => ...)`; missing rows use `findUniqueOrThrow`, not `rejectOnNotFound`.
++- Auth uses `auth.required` / `auth.optional` from `routes/auth/auth.ts`. Read `JWT_SECRET` from the environment with no default.
++- Handlers are `async` with `try/catch` and `next(error)`. Keep the `@route` / `@auth` doc comments.
++- Narrow with types; no new `any` or `as` casts (existing ones are baselined).
++
++### Sensitive areas
++
++- `auth`: `src/app/routes/auth/auth.ts`, `token.utils.ts`, `auth.service.ts`
++- `migrations`: `src/prisma/migrations/**`, `src/prisma/schema.prisma`
++
++Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
++
++### Checks
++
++Run before saying a change is done, and fix what fails:
++
++```
++node .clean-claude/bin/cli.mjs run-checks
++```
++<!-- clean-claude:end -->
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..43c994c
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1 @@
++@AGENTS.md
+diff --git a/GEMINI.md b/GEMINI.md
+new file mode 100644
+index 0000000..43c994c
+--- /dev/null
++++ b/GEMINI.md
+@@ -0,0 +1 @@
++@AGENTS.md
+-- 
+2.56.1
+
