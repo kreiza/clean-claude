@@ -48,6 +48,7 @@ If a clean-claude hook denies an edit, don't retry and don't look for another wa
 - Use the idioms from the loaded packs. Apply their `When not to` and `Relax` sections. Don't add interfaces, factories, base classes, wrappers or layers the change doesn't need.
 - Comments explain *why*: constraints, trade-offs, non-obvious decisions. Never restate what the code does. No section-banner or changelog comments.
 - Keep the change to what the task needs.
+- **Don't reformat code you aren't changing.** Run the project's formatter only on lines or files you changed, and only if the project runs it (pre-commit, CI, a `format` script). If it would rewrite untouched lines, revert those hunks before you finish: unrelated churn hides the real change in review.
 - **Existing debt isn't a pattern to follow.** If the file you're editing already breaks the profile (queries in a route, a baselined lint violation, an import-linter exception), your new code still follows the profile: put the new query in the data layer even when its neighbours sit in the route. A recorded exception or baseline covers the old code only. If your change removes the last violation an exception covers, remove the exception too.
 
 ## 5. Verify
