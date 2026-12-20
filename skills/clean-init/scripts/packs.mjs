@@ -63,7 +63,11 @@ function validUpstream(u) {
   return m[1] !== "maven" || /^[^:]+:[^:]+$/.test(m[2]);
 }
 
-export function validatePacks(packs) {
+const DAY = 86_400_000;
+
+export function validatePacks(packs, { now = new Date() } = {}) {
+  // one day of slack so a pack checked "today" east of UTC is not flagged
+  const latestChecked = new Date(now.getTime() + DAY).toISOString().slice(0, 10);
   const errors = [];
   const ids = new Set(packs.map((p) => p.id));
   const seen = new Set();
@@ -94,11 +98,15 @@ export function validatePacks(packs) {
       else if (!validUpstream(p.upstream)) err(`upstream "${p.upstream}" must be one of ${UPSTREAM_SCHEMES.map((s) => `${s}:`).join(", ")} followed by a name (maven:<group>:<artifact>)`);
       if (!p.checked) err("missing checked");
       else if (!isIsoDate(p.checked)) err(`checked "${p.checked}" must be a real date YYYY-MM-DD`);
+      else if (p.checked > latestChecked) err(`checked "${p.checked}" is in the future`);
       if (p.kind === "framework" && p.extends.length === 0) err("framework pack needs non-empty extends");
+    } else {
+      for (const key of ["upstream", "checked", "versions"]) if (p[key] !== undefined) err(`${key} is only allowed on technology packs`);
     }
     if (p.applies !== undefined) {
       if (p.layer !== "technology" && p.layer !== "domain") err("applies is only allowed on technology and domain packs (areas use ## Sensitive paths)");
       else if (!Array.isArray(p.applies) || p.applies.length === 0) err("applies must be a non-empty inline list of globs");
+      else if (!p.applies.every((g) => typeof g === "string" && g.trim() !== "")) err("applies items must be non-empty strings");
     }
     for (const x of p.extends) if (!ids.has(x)) err(`extends unknown pack "${x}"`);
     const headings = new Set([...p.body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]));

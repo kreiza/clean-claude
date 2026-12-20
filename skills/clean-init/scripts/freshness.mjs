@@ -163,3 +163,23 @@ export async function runFreshness({ packsDir, maxAgeDays = 180, json = false, f
   const report = json ? JSON.stringify({ maxAgeDays, packs: results }, null, 2) : results.map(line).join("\n");
   return { code, report };
 }
+
+// Registry data goes into a public issue: keep version strings to version characters and errors to one plain line.
+const cleanVersion = (v) => String(v ?? "").replace(/[^0-9A-Za-z.+-]/g, "");
+const cleanError = (e) => String(e ?? "").replace(/\s+/g, " ").replace(/[^\w .:/()"',=+-]/g, "").slice(0, 200).trim();
+
+/** Markdown body of the weekly pack-freshness issue, from runFreshness's --json output. */
+export function renderIssue({ packs, maxAgeDays }) {
+  const out = ["Packs that need a refresh (from the weekly `npm run check-freshness`).", ""];
+  const section = (title, items, fmt) => {
+    if (!items.length) return;
+    out.push(title, "");
+    for (const p of items) out.push(fmt(p));
+    out.push("");
+  };
+  section("## OUTDATED: latest stable release is outside `versions`", packs.filter((p) => p.covered === false), (p) => `- \`${p.id}\` (${p.upstream}): latest ${cleanVersion(p.latest)}, range \`${p.range}\``);
+  section(`## STALE: \`checked\` is older than ${maxAgeDays} days`, packs.filter((p) => p.stale), (p) => `- \`${p.id}\`: checked ${p.checked} (${p.ageDays} days ago)`);
+  section("## ERROR: registry lookup failed", packs.filter((p) => p.error), (p) => `- \`${p.id}\` (${p.upstream ?? "-"}): ${cleanError(p.error)}`);
+  out.push('To refresh a pack: re-verify it against the upstream docs, update its content and `versions`, and bump `checked`. See README, "Keeping packs current".');
+  return out.join("\n") + "\n";
+}

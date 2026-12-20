@@ -106,7 +106,7 @@ Technology packs, with the versions each covers:
 | `java` | >=17 |
 | `kotlin` | >=2.0 <3 |
 | `rust` | >=1.85 |
-| `csharp` | >=8 <12 |
+| `csharp` | .NET >=8 <12 |
 | `fastapi` | >=0.100 <1.0 |
 | `django` | >=5.2 <7 |
 | `flask` | >=3.0 <4 |
@@ -134,7 +134,7 @@ Every technology pack records `upstream` (the registry or endoflife.date entry t
 - `STALE`: `checked` is older than 180 days (`--max-age <days>` to change).
 - `ERROR`: the registry lookup failed.
 
-A weekly GitHub Action (`.github/workflows/pack-freshness.yml`) runs the same check and keeps one open issue labelled `pack-freshness` listing the OUTDATED and STALE packs. Registry errors fail the run without opening an issue.
+A weekly GitHub Action (`.github/workflows/pack-freshness.yml`) runs the same check and keeps one open issue labelled `pack-freshness` listing the OUTDATED and STALE packs, plus any packs whose registry lookup failed (ERROR) in the same run. When lookups fail but nothing is OUTDATED or STALE, or the check crashes, the run fails without opening an issue.
 
 To refresh a pack:
 

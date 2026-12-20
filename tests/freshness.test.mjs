@@ -9,6 +9,7 @@ import {
   latestVersion,
   checkFreshness,
   runFreshness,
+  renderIssue,
 } from "../skills/clean-init/scripts/freshness.mjs";
 
 // Stub fetch: maps URL -> JSON body (object) or text body (string). Unknown URLs get 404.
@@ -236,4 +237,38 @@ test("runFreshness --json emits parseable results with status", async () => {
 test("runFreshness on a missing directory returns 2", async () => {
   const r = await runFreshness({ packsDir: join(dir, "nope"), fetchImpl: stubFetch({}), now: NOW });
   assert.equal(r.code, 2);
+});
+
+// ---- final review fixes (F1, F2, F9) ----
+test("F1/F9: renderIssue lists OUTDATED, STALE and ERROR packs and sanitizes latest", () => {
+  const packs = [
+    { id: "react", upstream: "npm:react", range: "19.x", latest: "20.0.0+`<img src=x>`", covered: false, stale: false, error: null },
+    { id: "vue", upstream: "npm:vue", range: "3.x", latest: "3.5.0", covered: true, stale: true, checked: "2026-01-01", ageDays: 353, error: null },
+    { id: "go-http", upstream: "go:github.com/go-chi/chi/v5", range: "5.x", latest: null, covered: null, stale: false, error: "https://proxy.golang.org/x: HTTP 503\n`@everyone`" },
+    { id: "ok", upstream: "npm:ok", range: "1.x", latest: "1.0.0", covered: true, stale: false, error: null },
+  ];
+  const body = renderIssue({ packs, maxAgeDays: 180 });
+  assert.match(body, /## OUTDATED[\s\S]*`react` \(npm:react\): latest 20\.0\.0\+imgsrcx, range `19\.x`/);
+  assert.match(body, /## STALE[\s\S]*`vue`: checked 2026-01-01 \(353 days ago\)/);
+  assert.match(body, /## ERROR: registry lookup failed[\s\S]*`go-http` \(go:github\.com\/go-chi\/chi\/v5\): /);
+  assert.doesNotMatch(body, /<img|`@everyone`|\n`@/);
+  assert.doesNotMatch(body, /`ok`/);
+  assert.equal(body.split("\n").filter((l) => l.startsWith("- `go-http`")).length, 1, "error stays on one line");
+});
+
+test("F2: freshness CLI crash exits 2, not 1", async () => {
+  const { main } = await import("../skills/clean-init/scripts/cli.mjs");
+  const d = mkdtempSync(join(tmpdir(), "fresh-crash-"));
+  const file = join(d, "not-a-dir");
+  writeFileSync(file, "x");
+  const errors = [];
+  const orig = console.error;
+  console.error = (m) => errors.push(String(m));
+  try {
+    assert.equal(await main(["freshness", file]), 2);
+  } finally {
+    console.error = orig;
+    rmSync(d, { recursive: true });
+  }
+  assert.match(errors.join("\n"), /freshness: /);
 });

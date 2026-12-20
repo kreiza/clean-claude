@@ -72,9 +72,15 @@ export const commands = {
       console.error("usage: freshness <packsDir> [--max-age <days>] [--json]");
       return 2;
     }
-    const { code, report } = await runFreshness({ packsDir: resolve(dir), maxAgeDays: Number(maxAge), json: args.includes("--json") });
-    console.log(report);
-    return code;
+    try {
+      const { code, report } = await runFreshness({ packsDir: resolve(dir), maxAgeDays: Number(maxAge), json: args.includes("--json") });
+      console.log(report);
+      return code;
+    } catch (e) {
+      // an uncaught throw would exit 1, which the workflow reads as "packs flagged"
+      console.error(`freshness: ${e.message}`);
+      return 2;
+    }
   },
   detect(args) {
     const root = resolve(flag(args, "--root") ?? ".");

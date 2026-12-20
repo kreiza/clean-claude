@@ -132,3 +132,28 @@ test("technology packs need upstream, a real checked date and a parseable versio
   assert.equal(mk("", "area", "## Review brief\nx\n## Sensitive paths\nx\n"), "");
   assert.equal(mk("", "universal", "## Principles\nx\n## When not to\nx\n"), "");
 });
+
+// ---- final review fixes (F5) ----
+test("F5: applies items must be non-empty strings", () => {
+  const base = { id: "a-x", path: "a-x.md", layer: "technology", kind: "language", versions: "1.x", upstream: "pypi:x", checked: "2026-12-01", summary: "s", extends: [], detect: {}, body: TECH, lines: 10 };
+  for (const applies of [[""], ["  "], [3], ["**/*.py", ""]]) {
+    assert.match(validatePacks([{ ...base, applies }]).join("\n"), /applies items must be non-empty strings/, JSON.stringify(applies));
+  }
+  assert.deepEqual(validatePacks([{ ...base, applies: ["**/*.py"] }]), []);
+});
+
+test("F5: upstream/checked/versions are only for technology packs", () => {
+  const domain = { id: "d-x", path: "d-x.md", layer: "domain", summary: "s", extends: [], detect: {}, body: "## Priorities\nx\n## Relax\nx\n## LLM anti-patterns\nx\n", lines: 10 };
+  assert.deepEqual(validatePacks([domain]), []);
+  for (const key of ["upstream", "checked", "versions"]) {
+    assert.match(validatePacks([{ ...domain, [key]: "x" }]).join("\n"), new RegExp(`${key} is only allowed on technology packs`));
+  }
+});
+
+test("F5: checked may not be in the future", () => {
+  const base = { id: "a-x", path: "a-x.md", layer: "technology", kind: "language", versions: "1.x", upstream: "pypi:x", summary: "s", extends: [], detect: {}, body: TECH, lines: 10 };
+  const now = new Date("2026-12-20T12:00:00Z");
+  assert.match(validatePacks([{ ...base, checked: "2027-01-05" }], { now }).join("\n"), /checked "2027-01-05" is in the future/);
+  assert.deepEqual(validatePacks([{ ...base, checked: "2026-12-20" }], { now }), []);
+  assert.deepEqual(validatePacks([{ ...base, checked: "2026-12-21" }], { now }), [], "one day of slack for time zones");
+});
