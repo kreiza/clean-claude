@@ -133,3 +133,14 @@ test("a plain .NET class library applies csharp but not aspnet-core", () => {
   assert.ok(ids.includes("csharp"));
   assert.ok(!ids.includes("aspnet-core"));
 });
+
+test("a Go module requiring chi applies go and go-http", () => {
+  const ids = detectIds({ "go.mod": "module x\n\nrequire github.com/go-chi/chi/v5 v5.2.0\n" });
+  for (const id of ["go", "go-http"]) assert.ok(ids.includes(id), id);
+});
+
+test("a Cargo package applies rust and not go", () => {
+  const ids = detectIds({ "Cargo.toml": '[package]\nname = "x"\n' });
+  assert.ok(ids.includes("rust"));
+  assert.ok(!ids.includes("go"));
+});
