@@ -51,9 +51,11 @@ detect:
 Ruff, via clean-claude's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.clean-claude/baselines/ruff.json` and only new ones fail.
 
 ```toml
-# pyproject.toml. Merge into an existing [tool.ruff.lint] with extend-select. Keep the project's ignores.
+# pyproject.toml, for a project with no ruff config yet. In an existing config keep its selection and
+# extend-select only "B" (bug patterns), plus the framework pack's codes. No SIM/RET/C4: style families
+# the project didn't choose make agents rewrite working code to satisfy the linter.
 [tool.ruff.lint]
-select = ["E", "F", "B", "SIM", "UP", "C4", "RET"]
+select = ["E", "F", "B", "UP"]
 # If the project uses `ruff format` or black, the formatter owns line length:
 ignore = ["E501"]
 ```

@@ -36,7 +36,7 @@ Run, for every file you plan to create or edit:
 node .clean-claude/bin/cli.mjs sensitive <path> [<path> ...]
 ```
 
-It prints `{"<path>": ["<area id>", ...]}`. If any list is non-empty, load `clean-safeguard` **before editing anything**, and finish its review and approval first, unless `node .clean-claude/bin/cli.mjs approve --status` already covers every one of those areas (an unexpired approval listing them).
+It prints `{"<path>": ["<area id>", ...]}`. This output is the only trigger: don't start a safeguard review because a change sounds related to an area (an escalation flow "touches permissions") when no file you edit is in one. If any list is non-empty, load `clean-safeguard` **before editing anything**, and finish its review and approval first, unless `node .clean-claude/bin/cli.mjs approve --status` already covers every one of those areas (an unexpired approval listing them).
 
 If a clean-claude hook denies an edit, don't retry and don't look for another way to write the file. Load `clean-safeguard`.
 

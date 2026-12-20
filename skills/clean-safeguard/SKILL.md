@@ -18,7 +18,7 @@ Sensitive areas (billing, auth, migrations…) get a focused AI review, then hum
   ```
 
   It prints `{"approval": {"plan", "areas", "approvedAt"} | null, "expired": bool}`.
-- The areas to review are the ones the plan touches that aren't in a current, unexpired approval.
+- The areas to review are the ones `sensitive` or a hook denial reports for the files the plan edits, and that aren't in a current, unexpired approval. An area the change only relates to by topic doesn't count. If `sensitive` reports no areas, stop here and continue with `clean-work`.
 - If every area is already covered by a current approval, stop here and continue with `clean-work`. Don't review or approve again.
 
 ## 2. Read each area's brief
