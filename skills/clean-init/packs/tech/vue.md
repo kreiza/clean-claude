@@ -77,7 +77,6 @@ const TRANSPORT_FORBIDDEN = [/* ...the typescript pack's entries, */ "drizzle-or
 {
   // Client UI: no persistence and no server code. Globs disjoint from the transport object's.
   files: ["src/components/**", "src/views/**", "src/pages/**", "src/composables/**", "src/stores/**"],
-  ignores: ["src/**/*.service.{ts,js}"],   // the prisma pack's services object owns these
   rules: {
     "no-restricted-imports": ["error", { patterns: [{
       group: [...TRANSPORT_FORBIDDEN, "**/server/**"],
@@ -90,7 +89,7 @@ const TRANSPORT_FORBIDDEN = [/* ...the typescript pack's entries, */ "drizzle-or
 
 - `flat/recommended` (eslint-plugin-vue 10) brings `no-use-v-if-with-v-for`, `require-v-for-key`, `no-mutating-props` and `no-side-effects-in-computed-properties`. Its formatting rules (`max-attributes-per-line`…) conflict with Prettier, and `eslint-config-prettier/flat` (last in `extends`) turns them off. With ESLint Stylistic, or no formatter, leave it out. `no-setup-props-reactivity-loss` isn't in any preset. It flags `const { x } = props` but not 3.5 `defineProps` destructuring.
 - tsconfig `include` must list `src/**/*.vue` for `projectService` to type-check SFCs.
-- **Disjoint globs:** `ignores` keeps `*.service.ts` files out of this object, so they get only the prisma pack's services rule, whatever the object order.
+- **Service files:** without the prisma pack, `*.service.ts` files under these globs are client code and get this rule. When the prisma pack is loaded, it adds an `ignores` line here so they get only its services rule.
 - **Layering:** a component, store or composable that imports `@/server/…`, a DB client or an ORM fails; `import type` passes.
 - `tsc` can't read `.vue` files, so replace the typescript pack's `tsc` entry with vue-tsc. It is **plain** (wire it only if it passes today):
 

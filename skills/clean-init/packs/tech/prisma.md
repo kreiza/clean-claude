@@ -68,7 +68,7 @@ detect:
 Layering via the typescript pack's ESLint config and its `eslint` entry (ratchet, `eslint-json`); no second checks.json entry. Only repositories and the client module use Prisma at runtime.
 
 - **Transport:** the Prisma patterns are **merged into** the typescript pack's `TRANSPORT_FORBIDDEN` list (`@prisma/client`, `**/generated/prisma/**`, `**/db`, `**/prisma`, `**/lib/prisma*`, each with `.js`/`.ts`), not placed in a separate object: a second object matching route or controller files would replace that object's `no-restricted-imports`. If the client module has another name, add it to that list.
-- **Services:** one more object, scoped to service files. The react and vue client-UI objects and the nextjs transport object carry `ignores: ["src/**/*.service.{ts,js}"]`, so the globs stay disjoint and a service file gets this rule whatever the order:
+- **Services:** one more object, scoped to service files. **Only when this pack is loaded**, also add `ignores: ["src/**/*.service.{ts,js}"]` to the react or vue client-UI object and to the nextjs transport object, if those packs are loaded. The globs then stay disjoint, and a service file gets this rule whatever the order. Without prisma, those objects keep covering service files:
 
 ```js
 {
