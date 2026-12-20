@@ -37,7 +37,9 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
 - Find the layers: `ls` the source tree, then read 2–3 representative files per layer (a router, a service, a repository, a model, a test). Don't read the whole repo.
 - Record what the code **actually** does: layers and their paths, naming, where things live, how DI, sessions, errors and config work.
 - Build the reuse map: shared helpers, base classes, models, schemas, dependencies and error types, as `path → what it provides`. Search for `utils`, `common`, `core`, `deps`, `base`, `errors` and `money`.
-- Note where the project differs from a pack. **The project wins**; the difference becomes a Conventions entry.
+- Note where the project differs from a pack, and sort each difference:
+  - **Convention**: a deliberate choice the pack doesn't warn against, such as naming, folder layout, error shape or the lint tool. **The project wins**; it becomes a Conventions entry.
+  - **Debt**: the code does what a pack's `## LLM anti-patterns` lists or a domain pack says to avoid, such as business logic or queries in route handlers, or transport calling the database in a non-trivial app. Never record debt as a convention by default, even when the whole codebase does it. Propose: new code follows the pack, existing code goes into the baseline, and `clean-audit` plans the clean-up. Offer to keep it as a convention only when the pack's `## When not to` or `## Relax` covers this case (e.g. thin CRUD with no business rules), and quote that line.
 
 ### 3. Propose: one message, then wait
 
@@ -50,6 +52,7 @@ Send a single message with these headings, then stop until the human approves or
    - For each researched draft: a summary, its key rules, and its sources. Name the plugin pack it replaces, if any.
 3. **Layers**: path, what it holds, what it may import.
 4. **Conventions**, marking each place where the project differs from a pack ("project wins over `fastapi`: …").
+   - Then **Debt**, as a separate list: each item with its pack rule, a file or two as evidence, and the question "new code follows the pack (recommended), or keep this as a convention?"
 5. **Reuse map.**
 6. **Sensitive areas**: one per suggested area pack and one per project review doc (step 1.6), with the project's real paths (narrower than the pack's defaults where possible). Ask which to keep.
    - **The project's doc is the primary brief.** When a review doc and an area pack cover the same area (`docs/billing.md` and the `billing` pack), make one area with both briefs, the doc first. Say which pack items the doc contradicts; the doc wins and those items are dropped.

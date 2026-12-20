@@ -5,7 +5,7 @@ kind: library
 versions: ">=13"
 upstream: endoflife:postgresql
 checked: 2026-12-20
-applies: ["**/*.py", "**/*.sql"]
+applies: ["**/*.sql", "**/migrations/**", "**/alembic/**", "**/*.prisma", "**/models.py", "**/models/**", "**/entity/**", "**/entities/**"]
 summary: PostgreSQL schema choices that models get wrong: constraints in the database, money, time and indexes
 detect:
   files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "docker-compose*.yml", "*.sql", "**/package.json"]

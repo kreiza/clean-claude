@@ -88,6 +88,7 @@ detect:
 - **Transport:** any `@Controller`/`@RestController` (so package-by-feature layouts are covered), plus everything in the java pack's transport packages (functional `RouterFunction` handlers, WebFlux handlers).
 - **Persistence:** the java pack's packages, plus `org.springframework.orm`/`r2dbc`, Spring Data repositories, `@Repository` beans, MyBatis `@Mapper` interfaces and `@Entity` types.
 - Spring Data's `Pageable`/`Page` (`org.springframework.data.domain`) stay allowed.
+- **Server-rendered MVC** (Thymeleaf, JSP) where entities are form-backing `@ModelAttribute`s: drop the `@Entity` clause, or the whole app freezes. The rule still blocks repositories in controllers. Keep `@InitBinder` `setAllowedFields(...)` on every form.
 
 ```java
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
