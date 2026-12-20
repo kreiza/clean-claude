@@ -2,7 +2,7 @@
   "checks": [
     {
       "name": "ruff",
-      "cmd": ["uv", "run", "ruff", "check", "--output-format", "concise", "."],
+      "cmd": ["ruff", "check", "--output-format", "concise", "."],
       "baseline": ".clean-claude/baselines/ruff.json"
     },
     {
@@ -13,7 +13,7 @@
     },
     {
       "name": "import-linter",
-      "cmd": ["uv", "run", "lint-imports"]
+      "cmd": ["lint-imports"]
     }
   ]
 }

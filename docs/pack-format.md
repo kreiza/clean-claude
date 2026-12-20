@@ -28,12 +28,12 @@ detect:
 | `layer` | Required. `universal`, `domain`, `technology` or `area`. |
 | `summary` | Required. One line. |
 | `kind` | Technology only, required: `language`, `framework` or `library`. |
-| `versions` | Technology only, required. A range in the grammar below (`3.x`, `>=0.100 <1`). `check-packs` rejects anything else. A project version outside the range sends the agent to `clean-research`. |
-| `upstream` | Technology only, required. Where new releases show up: `npm:<pkg>`, `pypi:<pkg>`, `maven:<group>:<artifact>`, `nuget:<id>`, `go:<module>`, `crates:<crate>`, or `endoflife:<product>` for languages and runtimes (endoflife.date product ids such as `python`, `go`, `rust`, `kotlin`, `dotnet`, `eclipse-temurin`, `postgresql`). See Freshness. |
-| `checked` | Technology only, required. A real calendar date `YYYY-MM-DD`: the day a person or agent last verified the pack against the upstream docs. |
+| `versions` | Technology only (`check-packs` rejects it on other layers), required. A range in the grammar below (`3.x`, `>=0.100 <1`). `check-packs` rejects anything else. A project version outside the range sends the agent to `clean-research`. |
+| `upstream` | Technology only (rejected on other layers), required. Where new releases show up: `npm:<pkg>`, `pypi:<pkg>`, `maven:<group>:<artifact>`, `nuget:<id>`, `go:<module>`, `crates:<crate>`, or `endoflife:<product>` for languages and runtimes (endoflife.date product ids such as `python`, `go`, `rust`, `kotlin`, `dotnet`, `eclipse-temurin`, `postgresql`). See Freshness. |
+| `checked` | Technology only (rejected on other layers), required. A real calendar date `YYYY-MM-DD`, not in the future: the day a person or agent last verified the pack against the upstream docs. |
 | `extends` | List of pack ids. Every id must exist. A `framework` must extend at least one pack. |
 | `replaces` | Optional, kebab-case pack id. Only on a project pack written by `clean-research` for a version outside a plugin pack's `versions`. Its id is `<plugin-id>-<major>-<minor>` of the project version (`fastapi-0-75` with `replaces: fastapi`). `clean-init` doesn't vendor the replaced pack, and the profile's Packs table lists the replacement in its place. Packs for technologies with no plugin pack keep a plain id that must not collide with a plugin pack id. |
-| `applies` | Optional, `technology` and `domain` only (areas use `## Sensitive paths`). Non-empty inline list of globs: the default "Applies to" for the pack in the profile's Packs table, e.g. `["**/*.py"]`. `clean-init` narrows it to where the technology lives in the repo. `detectPacks` returns it. |
+| `applies` | Optional, `technology` and `domain` only (areas use `## Sensitive paths`). Non-empty inline list of non-empty glob strings: the default "Applies to" for the pack in the profile's Packs table, e.g. `["**/*.py"]`. `clean-init` narrows it to where the technology lives in the repo. `detectPacks` returns it. |
 | `detect` | Optional map with `files`, `contains`, `paths` (see Detection). |
 
 ### Frontmatter subset

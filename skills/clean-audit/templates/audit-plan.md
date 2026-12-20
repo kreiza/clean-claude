@@ -66,7 +66,7 @@ Steps are ranked by payoff vs risk, highest payoff for the lowest risk first. Ea
 - **Tests first:** n/a
 
 **Changes:**
-- [ ] For each ratchet check in `.clean-claude/checks.json`, run `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> --update -- <cmd...>`
+- [ ] For each ratchet check in `.clean-claude/checks.json`, run `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] --update -- <cmd...>` with the values from its entry
 - [ ] Delete the native-baseline entries the plan fixed (e.g. import-linter `ignored_imports` lines)
 
 **Verify:**
