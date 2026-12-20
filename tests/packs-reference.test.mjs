@@ -78,3 +78,19 @@ test("a NestJS service applies nestjs and typescript but not express", () => {
   for (const id of ["nestjs", "typescript"]) assert.ok(ids.includes(id), id);
   assert.ok(!ids.includes("express"));
 });
+
+test("a monorepo with an Express api and a Next.js web app applies backend and frontend packs", () => {
+  const ids = detectIds({
+    "api/package.json": '{"dependencies":{"express":"^5.0.0"}}',
+    "api/src/routes/a.ts": "",
+    "web/package.json": '{"dependencies":{"next":"^16.0.0","react":"^19.0.0"}}',
+    "web/app/page.tsx": "",
+  });
+  for (const id of ["express", "react", "nextjs", "backend-service", "frontend-app"]) assert.ok(ids.includes(id), id);
+});
+
+test("a Vue app applies vue and frontend-app but not react", () => {
+  const ids = detectIds({ "package.json": '{"dependencies":{"vue":"^3.5.0"}}', "src/App.vue": "" });
+  for (const id of ["vue", "frontend-app"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("react"));
+});
