@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync, lstatSync } from "node:fs";
 import { dirname, resolve, isAbsolute, sep } from "node:path";
 import { toPosix } from "./glob.mjs";
 
@@ -26,6 +26,33 @@ export function isValidReportPath(report, cwd) {
   if (report.split(/[\\/]/).includes("..")) return false;
   const root = resolve(cwd, TMP_DIR);
   return resolve(cwd, report).startsWith(root + sep);
+}
+
+const isUnder = (child, parent) => child === parent || child.startsWith(parent + sep);
+
+/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .clean-claude/.tmp. */
+function reportConfined(cwd, reportPath) {
+  try {
+    const realCwd = realpathSync(cwd);
+    const claudeDir = resolve(cwd, ".clean-claude");
+    const claudeSt = lstatSync(claudeDir, { throwIfNoEntry: false });
+    if (!claudeSt) return true; // nothing exists yet, so no symlink can redirect the lexically valid path
+    const realClaude = realpathSync(claudeDir);
+    if (!isUnder(realClaude, realCwd)) return false;
+    const tmpDir = resolve(cwd, TMP_DIR);
+    const tmpSt = lstatSync(tmpDir, { throwIfNoEntry: false });
+    if (!tmpSt) return true;
+    if (tmpSt.isSymbolicLink() || !tmpSt.isDirectory()) return false;
+    const realTmp = realpathSync(tmpDir);
+    if (!isUnder(realTmp, realClaude)) return false;
+    let anc = dirname(reportPath);
+    while (!lstatSync(anc, { throwIfNoEntry: false })) anc = dirname(anc);
+    if (!isUnder(realpathSync(anc), realTmp)) return false;
+    const self = lstatSync(reportPath, { throwIfNoEntry: false });
+    return !(self && self.isSymbolicLink());
+  } catch {
+    return false;
+  }
 }
 
 /** URI or path -> posix path, relative to cwd when it lies under it. Percent-decodes only when `decode`. */
@@ -149,10 +176,13 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd = proc
   if (report !== undefined && !isValidReportPath(report, cwd)) {
     return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (relative, no "..")` };
   }
-  if (report !== undefined && resolve(cwd, report) === resolve(baselinePath)) {
+  if (report !== undefined && resolve(cwd, report) === resolve(cwd, baselinePath)) {
     return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ and differ from the baseline` };
   }
   const reportPath = report && format !== "lines" ? resolve(cwd, report) : undefined;
+  if (reportPath && !reportConfined(cwd, reportPath)) {
+    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (symlinks may not leave it)` };
+  }
   if (reportPath) {
     rmSync(reportPath, { force: true });
     mkdirSync(dirname(reportPath), { recursive: true });

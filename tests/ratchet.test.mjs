@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, existsSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, symlinkSync, existsSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseViolations, parseSarif, parseEslintJson, compareCounts, runRatchet } from "../skills/clean-init/scripts/ratchet.mjs";
@@ -243,4 +243,58 @@ test("CLI: ratchet --format eslint-json --update records the format", async () =
   const saved = JSON.parse(readFileSync(baselinePath, "utf8"));
   assert.equal(saved.format, "eslint-json");
   assert.deepEqual(saved.counts, { "a.js|x": 1 });
+});
+
+// ---- fix round 2: symlink confinement ----
+const skipWin = { skip: process.platform === "win32" };
+const refused = async (dir, report) => {
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: one, update: true, cwd: dir, format: "sarif", report });
+  assert.equal(r.code, 2, report);
+  assert.match(r.report, /report must be under \.clean-claude\/\.tmp/);
+};
+
+test("symlinked dir inside .tmp is refused and the victim survives", skipWin, async () => {
+  const dir = tmp();
+  const outside = tmp();
+  writeFileSync(join(outside, "victim"), "keep");
+  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
+  symlinkSync(outside, join(dir, ".clean-claude", ".tmp", "link"));
+  await refused(dir, ".clean-claude/.tmp/link/victim");
+  assert.equal(readFileSync(join(outside, "victim"), "utf8"), "keep");
+});
+
+test(".tmp itself a symlink is refused and the victim survives", skipWin, async () => {
+  const dir = tmp();
+  const outside = tmp();
+  writeFileSync(join(outside, "victim"), "keep");
+  mkdirSync(join(dir, ".clean-claude"));
+  symlinkSync(outside, join(dir, ".clean-claude", ".tmp"));
+  await refused(dir, ".clean-claude/.tmp/victim");
+  assert.equal(readFileSync(join(outside, "victim"), "utf8"), "keep");
+});
+
+test("report that is itself a symlink to an outside file is refused", skipWin, async () => {
+  const dir = tmp();
+  const target = join(tmp(), "target");
+  writeFileSync(target, "keep");
+  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
+  symlinkSync(target, join(dir, ".clean-claude", ".tmp", "x.sarif"));
+  await refused(dir, ".clean-claude/.tmp/x.sarif");
+  assert.equal(readFileSync(target, "utf8"), "keep");
+});
+
+test("normal nested report path still works with real dirs", skipWin, async () => {
+  const dir = tmp();
+  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
+  const doc = sarif([res("G1", "a.go")]);
+  const script = `require("fs").mkdirSync(".clean-claude/.tmp/sub",{recursive:true});require("fs").writeFileSync(".clean-claude/.tmp/sub/x.sarif", ${JSON.stringify(doc)})`;
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node(script), update: true, cwd: dir, format: "sarif", report: ".clean-claude/.tmp/sub/x.sarif" });
+  assert.equal(r.code, 0, r.report);
+});
+
+test("relative baselinePath equal to report is refused", async () => {
+  const dir = tmp();
+  const r = await runRatchet({ baselinePath: ".clean-claude/.tmp/x", cmd: one, update: true, cwd: dir, format: "sarif", report: ".clean-claude/.tmp/x" });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /differ from the baseline/);
 });
