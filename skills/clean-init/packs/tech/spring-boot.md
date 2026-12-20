@@ -79,28 +79,35 @@ detect:
 - A service method that makes one repository call needs no `@Transactional` of its own.
 - If the API already has an error envelope that clients depend on, keep it in the advice instead of switching to `ProblemDetail`.
 - One `@Value` in a single small bean is fine. Move to `@ConfigurationProperties` once settings form a group or are shared.
-- Thin CRUD controllers calling a repository directly (see backend-service "Relax"): record that in the profile and accept those classes in the freeze store, rather than weakening the rule.
+- Thin CRUD controllers that call a repository directly (backend-service "Relax"): record each one in the project profile (`.clean-claude/`). It is frozen only as an existing violation (`refreeze` once, when it is introduced). Don't loosen the rule or exclude packages for it.
 - Boot 3.x projects keep Jackson 2, `@MockBean` (deprecated since 3.4) and the classic starters until they upgrade. Don't mix Boot 4 APIs in.
 
 ## Checks
 
-**ArchUnit, plain `mvn test` / `./gradlew test`, native baseline** (`FreezingArchRule`; store setup as in the java pack). In Spring projects, this rule **replaces** the java pack's `transport_does_not_touch_persistence`. It selects controllers by annotation, so package-by-feature layouts are covered. It adds Spring Data repositories, `@Repository` beans and `@Entity` types to the persistence side. Spring Data's `Pageable`/`Page` (`org.springframework.data.domain`) stay allowed.
+**ArchUnit, plain `mvn test` / `./gradlew test`, native baseline** (`FreezingArchRule`; store setup and the `archunit` checks entry as in the java pack). In Spring projects, this rule **replaces** the java pack's `transport_does_not_touch_persistence`: delete that field. Both of its lists are a strict superset of the java pack's.
+- **Transport:** any `@Controller`/`@RestController` (so package-by-feature layouts are covered), plus everything in the java pack's transport packages (functional `RouterFunction` handlers, WebFlux handlers).
+- **Persistence:** the java pack's packages, plus `org.springframework.orm`/`r2dbc`, Spring Data repositories, `@Repository` beans, MyBatis `@Mapper` interfaces and `@Entity` types.
+- Spring Data's `Pageable`/`Page` (`org.springframework.data.domain`) stay allowed.
 
 ```java
 @AnalyzeClasses(packages = "com.example", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
+  static final String[] TRANSPORT = {"..web..", "..controller..", "..rest.."};
   static final DescribedPredicate<JavaClass> PERSISTENCE =
       resideInAnyPackage("..repository..", "..persistence..", "org.hibernate..", "java.sql..", "javax.sql..",
-              "org.jooq..", "org.springframework.jdbc..", "org.springframework.orm..", "org.springframework.r2dbc..")
+              "org.jooq..", "org.jdbi..", "org.mybatis..", "org.apache.ibatis..", "..mapper..",
+              "org.springframework.jdbc..", "org.springframework.orm..", "org.springframework.r2dbc..")
           .or(assignableTo(org.springframework.data.repository.Repository.class))
           .or(annotatedWith(org.springframework.stereotype.Repository.class))
+          .or(annotatedWith("org.apache.ibatis.annotations.Mapper"))  // by name: no MyBatis compile dependency
           .or(annotatedWith(jakarta.persistence.Entity.class));
 
   @ArchTest
-  static final ArchRule controllers_do_not_touch_persistence = FreezingArchRule.freeze(
+  static final ArchRule transport_does_not_touch_persistence = FreezingArchRule.freeze(
       noClasses().that().areMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
+          .or().resideInAnyPackage(TRANSPORT)
           .should().dependOnClassesThat(PERSISTENCE)
-          .because("controllers call services; only repositories touch persistence"));
+          .because("transport calls services; only repositories touch persistence"));
 }
 ```
 
@@ -111,22 +118,27 @@ Kotlin (`src/test/kotlin`), same rule:
 class ArchitectureTest {
   private val persistence =
     resideInAnyPackage("..repository..", "..persistence..", "org.hibernate..", "java.sql..", "javax.sql..",
-      "org.jooq..", "org.springframework.jdbc..", "org.springframework.orm..", "org.springframework.r2dbc..")
-    .or(assignableTo(org.springframework.data.repository.Repository::class.java))
-    .or(annotatedWith(org.springframework.stereotype.Repository::class.java))
-    .or(annotatedWith(jakarta.persistence.Entity::class.java))
+      "org.jooq..", "org.jdbi..", "org.mybatis..", "org.apache.ibatis..", "..mapper..",
+      "org.springframework.jdbc..", "org.springframework.orm..", "org.springframework.r2dbc..")
+      .or(assignableTo(org.springframework.data.repository.Repository::class.java))
+      .or(annotatedWith(org.springframework.stereotype.Repository::class.java))
+      .or(annotatedWith("org.apache.ibatis.annotations.Mapper"))
+      .or(annotatedWith(jakarta.persistence.Entity::class.java))
 
   @ArchTest
-  val controllersDoNotTouchPersistence = FreezingArchRule.freeze(
+  val transportDoesNotTouchPersistence = FreezingArchRule.freeze(
     noClasses().that().areMetaAnnotatedWith(org.springframework.stereotype.Controller::class.java)
+      .or().resideInAnyPackage("..web..", "..controller..", "..rest..")
       .should().dependOnClassesThat(persistence)
-      .because("controllers call services; only repositories touch persistence"))
+      .because("transport calls services; only repositories touch persistence"))
 }
 ```
 
 ```json
+{ "name": "archunit", "cmd": ["./mvnw", "-q", "test"] }
 { "name": "archunit", "cmd": ["./gradlew", "test"] }
 ```
 
-- `areMetaAnnotatedWith(Controller)` matches `@Controller` and `@RestController`. A controller that injects a repository, calls it or returns an entity fails; one that calls a service and returns a record passes.
-- Imports come from `com.tngtech.archunit.core.domain.JavaClass.Predicates` and `com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates`. Add your store's template packages (e.g. `org.springframework.data.mongodb.core..`) to `PERSISTENCE`.
+- This is the java pack's single `archunit` entry; keep the form that matches the build.
+- Fails: a controller that injects or calls a repository, a MyBatis mapper or `Jdbi`, or returns an entity; a `..web..` router handler that injects a repository. Passes: a controller or handler that calls a service and returns a record.
+- Imports come from `com.tngtech.archunit.core.domain.JavaClass.Predicates` and `com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates`. Add your store's template packages (e.g. `org.springframework.data.mongodb.core..`) to `PERSISTENCE`, and see the java pack's note on `..mapper..` vs MapStruct.

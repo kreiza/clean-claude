@@ -95,9 +95,10 @@ tasks.named<dev.detekt.gradle.Detekt>("detektMain") {
 
 - **Which detekt:**
   - 1.23.8 (plugin `io.gitlab.arturbosch.detekt`) is the last stable release. It is built on Kotlin 2.0.21 and tested up to JDK 21. Its Gradle task crashed on a Temurin 25.0.5.1 JDK (`IllegalArgumentException: 25.0.5.1`).
-  - The 2.0 line (plugin `dev.detekt`, alpha.8 built on Kotlin 2.5.0) works with current toolchains. Pin the exact version.
+  - The 2.0 line (plugin `dev.detekt`, alpha.8 built on Kotlin 2.5.0) works with current toolchains. It is a **prerelease**: rule names, config keys and DSL can change between alphas, so pin the exact version and regenerate the default config (`detektGenerateConfig`) when bumping it.
+  - Spring Boot 4 requires Kotlin ≥ 2.2. That rules out 1.23.8 (built on Kotlin 2.0.21) for Boot 4 projects, so they need the 2.0 line.
   - Pick by detekt's compatibility table. On 1.23 the task class is `io.gitlab.arturbosch.detekt.Detekt`, `basePath = rootDir.absolutePath`, and `NestedScopeFunctions` sits under `complexity` with `threshold`.
 - detekt writes `uri` relative to `basePath` with `uriBaseId: "%SRCROOT%"`. The ratchet ignores `uriBaseId`, so keep `basePath` at the repo root. In multi-module builds, give each module its own report path and checks entry.
 - The task fails the build when it finds issues; the ratchet still reads the report.
 - **Native baseline alternative** (plain check): `./gradlew detektBaselineMain` writes `detekt-baseline-main.xml`, which `detektMain` then applies. Use it instead of the ratchet, not with it: `["./gradlew", "detektMain"]` with no `baseline` key.
-- **Layering:** ArchUnit reads bytecode, so the java pack's test works for Kotlin classes too. Write it in Kotlin as `@ArchTest val rule = FreezingArchRule.freeze(...)` (see the spring-boot pack).
+- **Layering:** ArchUnit reads bytecode, so the java pack's test works for Kotlin classes too. Write it in Kotlin as `@ArchTest val rule = FreezingArchRule.freeze(...)` (see the spring-boot pack). It runs through the java pack's single `archunit` checks entry (`["./gradlew", "test"]` or `["./mvnw", "-q", "test"]`).

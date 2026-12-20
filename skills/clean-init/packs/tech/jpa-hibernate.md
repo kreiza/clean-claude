@@ -35,6 +35,15 @@ detect:
   @Override public int hashCode() { return Invoice.class.hashCode(); }
   ```
 
+  ```kotlin
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is Invoice) return false   // not javaClass: a lazy proxy's javaClass is the proxy subclass
+    return id != null && id == other.id   // other.id calls the (open) getter, so it works on proxies
+  }
+  override fun hashCode() = Invoice::class.hashCode()
+  ```
+
 - **Bidirectional associations have one owner:** the side holding the FK (`@ManyToOne`, or the side without `mappedBy`). Only changes to the owner are written. Keep both sides in sync with methods on the parent:
 
   ```java
@@ -49,6 +58,8 @@ detect:
 - **Kotlin entities:**
   - a regular `class` with `var` properties and `var id: Long? = null`, never a `data class` (its `equals`/`hashCode`/`toString` use every property and touch lazy associations);
   - `kotlin("plugin.jpa")` generates the no-arg constructor. Since Kotlin 2.3.20 it also opens `@Entity`/`@Embeddable`/`@MappedSuperclass` classes. On older Kotlin, add `allOpen { annotation("jakarta.persistence.Entity"); annotation("jakarta.persistence.Embeddable"); annotation("jakarta.persistence.MappedSuperclass") }`, or lazy proxies can't be created.
+  - The `allOpen {}` block comes from `kotlin("plugin.allopen")`; `kotlin("plugin.spring")` also applies it. Non-Spring builds on older Kotlin must apply `plugin.allopen` explicitly.
+  - In Maven, `<plugin>jpa</plugin>` needs the `kotlin-maven-noarg` dependency. Since 2.3.20 that dependency implicitly includes `kotlin-maven-allopen`. Before 2.3.20, add `<plugin>all-open</plugin>`, the `all-open:annotation=jakarta.persistence.Entity` options and the `kotlin-maven-allopen` dependency.
 - **Hibernate 7** (Boot 4) implements Jakarta Persistence 3.2. It removed `Session#save`, `update`, `saveOrUpdate`, `delete` and `load` (use `persist`, `merge`, `remove`, `getReference`), `@Proxy`, and `@Where` (use `@SQLRestriction`). `hibernate-jpamodelgen` is now `hibernate-processor`.
 
 ## LLM anti-patterns
@@ -59,7 +70,7 @@ detect:
   - `FetchType.EAGER` added to "fix" a `LazyInitializationException`, which loads the graph on every query, including ones that don't need it.
 - **Lombok `@Data`/`@EqualsAndHashCode`/`@ToString` or a Kotlin `data class` on entities.** All-fields `equals`/`hashCode` breaks `Set` membership once the id is assigned. `toString` walks lazy associations, causing queries, `LazyInitializationException` or a `StackOverflowError` on bidirectional links.
 - **Setting only the inverse side** (`invoice.getLines().add(line)` without `line.setInvoice(invoice)`): the FK stays null.
-- **Bulk updates that skip the persistence context.** `@Modifying @Query("update Invoice i set i.status = 'VOID' where ...")` runs SQL directly: loaded entities keep stale state, and `@Version`, lifecycle callbacks and cascades are skipped. Use `@Modifying(flushAutomatically = true, clearAutomatically = true)` and don't reuse loaded entities afterwards, or run the bulk operation in its own transaction.
+- **Bulk updates that skip the persistence context.** `@Modifying @Query("update Invoice i set i.status = 'VOID' where ...")` runs SQL directly: loaded entities keep stale state, and `@Version`, lifecycle callbacks and cascades are skipped. Use `@Modifying(flushAutomatically = true, clearAutomatically = true)` and don't reuse loaded entities afterwards, or run the bulk operation in its own transaction. A declared `@Modifying` method gets no transaction from Spring Data, so call it from a `@Transactional` service method (or annotate the repository method); otherwise it fails at runtime (`TransactionRequiredException`, which Spring surfaces as `InvalidDataAccessApiUsageException`).
 - **A derived `deleteByCustomerId` for mass deletes.** It loads every row and deletes them one by one (for `@PreRemove`). Use a `@Modifying @Query("delete ...")` when callbacks aren't needed.
 - **`saveAll` of thousands of rows with `GenerationType.IDENTITY`.** Hibernate disables JDBC insert batching for identity ids. Use `SEQUENCE` (pooled) with `hibernate.jdbc.batch_size`, and flush/clear in chunks.
 - **Derived-query sprawl:** `findByStatusAndCustomerIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc` and its five siblings. Use `@Query`, a `Specification`, or a projection.
@@ -76,7 +87,7 @@ detect:
 
 ## Checks
 
-**ArchUnit: to-one associations are LAZY.** Plain `mvn test` / `./gradlew test`, **native baseline** (`FreezingArchRule`, store as in the java pack). Add it to the same `ArchitectureTest` class. ArchUnit reads annotation defaults, so a bare `@ManyToOne` fails like an explicit `EAGER`; `fetch = LAZY` passes. Kotlin mapping annotations land on fields, so the rule covers Kotlin entities too.
+**ArchUnit: to-one associations are LAZY.** Plain `mvn test` / `./gradlew test`, **native baseline** (`FreezingArchRule`, store as in the java pack). Add it to the same `ArchitectureTest` class. ArchUnit reads annotation defaults, so a bare `@ManyToOne` fails like an explicit `EAGER`; `fetch = LAZY` passes. Kotlin mapping annotations land on fields, so the rule covers Kotlin entities too. In a Kotlin test class, write the predicate as `DescribedPredicate.describe<JavaAnnotation<*>>("…") { a -> … }` with `ManyToOne::class.java`, and the rule as `@ArchTest val toOneAssociationsAreLazy = FreezingArchRule.freeze(...)`.
 
 ```java
 static final DescribedPredicate<JavaAnnotation<?>> EAGER_TO_ONE = DescribedPredicate.describe(
@@ -90,11 +101,7 @@ static final ArchRule to_one_associations_are_lazy = FreezingArchRule.freeze(
         .because("JPA defaults to-one associations to EAGER; fetch per query instead"));
 ```
 
-```json
-{ "name": "archunit", "cmd": ["./mvnw", "-q", "test"] }
-```
-
-This is the same test run as the layering rule: one checks entry, not two.
+It runs through the java pack's single `archunit` checks entry (`["./mvnw", "-q", "test"]` or `["./gradlew", "test"]`, whichever matches the build); don't add a second entry.
 
 **Schema ownership, plain:** a migration tool (Flyway or Liquibase) owns the schema, and Hibernate only validates it. In Boot 4, add `spring-boot-starter-flyway` (or `-liquibase`) plus the database module (`flyway-database-postgresql`, …).
 

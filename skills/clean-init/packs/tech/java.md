@@ -75,7 +75,7 @@ detect:
 
 ## Checks
 
-**ArchUnit layering test, plain** (`mvn test` or `./gradlew test`), **native baseline**: `FreezingArchRule` records existing violations in `archunit_store/` (commit it). Later runs fail only on new ones, and fixed ones drop out of the store automatically. Framework packs (spring-boot) extend these lists; keep one layering rule per test class.
+**ArchUnit layering test, plain** (`mvn test` or `./gradlew test`), **native baseline**: `FreezingArchRule` records existing violations in `archunit_store/` (commit it). Later runs fail only on new ones, and fixed ones drop out of the store automatically. In Spring projects, the spring-boot pack's rule replaces this one: delete this field rather than keeping both. Its lists are a superset of these.
 
 ```java
 // src/test/java/com/example/ArchitectureTest.java (test dep: com.tngtech.archunit:archunit-junit5)
@@ -83,7 +83,8 @@ detect:
 class ArchitectureTest {
   static final String[] TRANSPORT = {"..web..", "..controller..", "..rest.."};
   static final String[] PERSISTENCE = {"..repository..", "..persistence..", "org.hibernate..",
-      "java.sql..", "javax.sql..", "org.jooq..", "org.jdbi..", "org.mybatis..", "org.springframework.jdbc.."};
+      "java.sql..", "javax.sql..", "org.jooq..", "org.jdbi..", "org.mybatis..", "org.apache.ibatis..", "..mapper..",
+      "org.springframework.jdbc.."};
 
   @ArchTest
   static final ArchRule transport_does_not_touch_persistence = FreezingArchRule.freeze(
@@ -95,13 +96,15 @@ class ArchitectureTest {
 
 ```json
 { "name": "archunit", "cmd": ["./mvnw", "-q", "test"] }
+{ "name": "archunit", "cmd": ["./gradlew", "test"] }
 ```
 
-- Use `["./gradlew", "test"]` for Gradle builds. `..persistence..` also matches `jakarta.persistence` and `javax.persistence` (`EntityManager`, `@PersistenceContext`).
+- These are two forms of one entry: keep the one that matches the build. Every JVM pack's ArchUnit rule lives in the same test class and runs through this single `archunit` entry. `..persistence..` also matches `jakarta.persistence` and `javax.persistence` (`EntityManager`, `@PersistenceContext`).
 - Create the store once, then commit it. Set `freeze.store.default.allowStoreCreation=true` in `src/test/resources/archunit.properties`, or pass `-Darchunit.freeze.store.default.allowStoreCreation=true` (Maven passes it through; Gradle's test JVM doesn't). Then remove the setting: without it, a missing store fails the build (`StoreInitializationFailedException`) instead of silently freezing everything.
+- `..mapper..` is for MyBatis mapper interfaces. If that package holds MapStruct DTO mappers, which controllers may use, remove it and rely on `org.apache.ibatis..` (and on `@Mapper` in the spring-boot rule).
 - A brand-new frozen rule records whatever violates it on its first run. Accept current violations deliberately with `-Darchunit.freeze.refreeze=true`.
 
-**PMD 7, ratchet** (`format: "sarif"`, `report` file). The ruleset covers the anti-patterns above:
+**PMD 7, ratchet** (`format: "sarif"`, `report` file). The ruleset covers the exception anti-patterns (swallowed, flattened or raw exceptions, `printStackTrace`) plus a few hygiene rules. `Optional` misuse, records, sealed switches and stream style have no PMD rule here; review covers them.
 
 ```xml
 <!-- config/pmd/ruleset.xml -->
