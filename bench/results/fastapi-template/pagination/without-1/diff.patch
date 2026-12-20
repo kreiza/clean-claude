@@ -1,0 +1,113 @@
+diff --git a/backend/app/api/deps.py b/backend/app/api/deps.py
+index 5f28ec6..7ce052e 100644
+--- a/backend/app/api/deps.py
++++ b/backend/app/api/deps.py
+@@ -2,7 +2,7 @@ from collections.abc import Generator
+ from typing import Annotated
+ 
+ import jwt
+-from fastapi import Depends, HTTPException, status
++from fastapi import Depends, HTTPException, Query, status
+ from fastapi.security import OAuth2PasswordBearer
+ from jwt.exceptions import InvalidTokenError
+ from pydantic import ValidationError
+@@ -25,6 +25,9 @@ def get_db() -> Generator[Session]:
+ 
+ SessionDep = Annotated[Session, Depends(get_db)]
+ TokenDep = Annotated[str, Depends(reusable_oauth2)]
++# The upper bound on skip is the largest OFFSET Postgres accepts (bigint)
++Skip = Annotated[int, Query(ge=0, le=2**63 - 1)]
++Limit = Annotated[int, Query(ge=1, le=100)]
+ 
+ 
+ def get_current_user(session: SessionDep, token: TokenDep) -> User:
+diff --git a/backend/app/api/routes/items.py b/backend/app/api/routes/items.py
+index f0eb30e..c5b2030 100644
+--- a/backend/app/api/routes/items.py
++++ b/backend/app/api/routes/items.py
+@@ -4,7 +4,7 @@ from typing import Any
+ from fastapi import APIRouter, HTTPException
+ from sqlmodel import col, func, select
+ 
+-from app.api.deps import CurrentUser, SessionDep
++from app.api.deps import CurrentUser, Limit, SessionDep, Skip
+ from app.models import Item, ItemCreate, ItemPublic, ItemsPublic, ItemUpdate, Message
+ 
+ router = APIRouter(prefix="/items", tags=["items"])
+@@ -12,7 +12,10 @@ router = APIRouter(prefix="/items", tags=["items"])
+ 
+ @router.get("/", response_model=ItemsPublic)
+ def read_items(
+-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
++    session: SessionDep,
++    current_user: CurrentUser,
++    skip: Skip = 0,
++    limit: Limit = 100,
+ ) -> Any:
+     """
+     Retrieve items.
+diff --git a/backend/app/api/routes/users.py b/backend/app/api/routes/users.py
+index 1748f58..737c99d 100644
+--- a/backend/app/api/routes/users.py
++++ b/backend/app/api/routes/users.py
+@@ -7,7 +7,9 @@ from sqlmodel import col, delete, func, select
+ from app import crud
+ from app.api.deps import (
+     CurrentUser,
++    Limit,
+     SessionDep,
++    Skip,
+     get_current_active_superuser,
+ )
+ from app.core.config import settings
+@@ -34,7 +36,7 @@ router = APIRouter(prefix="/users", tags=["users"])
+     dependencies=[Depends(get_current_active_superuser)],
+     response_model=UsersPublic,
+ )
+-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
++def read_users(session: SessionDep, skip: Skip = 0, limit: Limit = 100) -> Any:
+     """
+     Retrieve users.
+     """
+diff --git a/backend/tests/api/routes/test_pagination.py b/backend/tests/api/routes/test_pagination.py
+new file mode 100644
+index 0000000..a831885
+--- /dev/null
++++ b/backend/tests/api/routes/test_pagination.py
+@@ -0,0 +1,36 @@
++import pytest
++from fastapi.testclient import TestClient
++
++from app.core.config import settings
++
++
++@pytest.mark.parametrize("resource", ["items", "users"])
++@pytest.mark.parametrize(
++    "query", ["skip=-1", f"skip={2**63}", "limit=-1", "limit=0", "limit=101"]
++)
++def test_invalid_pagination(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    resource: str,
++    query: str,
++) -> None:
++    response = client.get(
++        f"{settings.API_V1_STR}/{resource}/?{query}",
++        headers=superuser_token_headers,
++    )
++    assert response.status_code == 422
++
++
++@pytest.mark.parametrize("resource", ["items", "users"])
++@pytest.mark.parametrize("query", ["skip=0", f"skip={2**63 - 1}", "limit=1", "limit=100"])
++def test_pagination_boundaries(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    resource: str,
++    query: str,
++) -> None:
++    response = client.get(
++        f"{settings.API_V1_STR}/{resource}/?{query}",
++        headers=superuser_token_headers,
++    )
++    assert response.status_code == 200

@@ -1,0 +1,405 @@
+diff --git a/fix_defaults_tmp.py b/fix_defaults_tmp.py
+new file mode 100644
+index 000000000..0a6be63bc
+--- /dev/null
++++ b/fix_defaults_tmp.py
+@@ -0,0 +1,7 @@
++from pathlib import Path
++
++file = Path("tests/signal/test_signal_service.py")
++text = file.read_text()
++old = '"Value error, Case priority not found:"'
++assert text.count(old) == 3
++file.write_text(text.replace(old, '"No default case priority defined."'))
+diff --git a/src/dispatch/case/priority/service.py b/src/dispatch/case/priority/service.py
+index 8333009b2..5d9b6c04d 100644
+--- a/src/dispatch/case/priority/service.py
++++ b/src/dispatch/case/priority/service.py
+@@ -84,14 +84,13 @@ def get_by_name_or_raise(
+ def get_by_name_or_default(
+     *, db_session, project_id: int, case_priority_in=CasePriorityRead
+ ) -> CasePriority:
+-    """Returns a case priority based on a name or the default if not specified."""
+-    if case_priority_in:
+-        if case_priority_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                case_priority_in=case_priority_in,
+-            )
++    """Returns the case priority matching the name, or the default if missing or unknown."""
++    if case_priority_in and case_priority_in.name:
++        case_priority = get_by_name(
++            db_session=db_session, project_id=project_id, name=case_priority_in.name
++        )
++        if case_priority:
++            return case_priority
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/case/severity/service.py b/src/dispatch/case/severity/service.py
+index caf932b6b..4ac6df2cd 100644
+--- a/src/dispatch/case/severity/service.py
++++ b/src/dispatch/case/severity/service.py
+@@ -32,13 +32,17 @@ def get_default_or_raise(*, db_session, project_id: int) -> CaseSeverity:
+     case_severity = get_default(db_session=db_session, project_id=project_id)
+ 
+     if not case_severity:
+-        raise ValidationError([
+-            {
+-                "loc": ("case_severity",),
+-                "msg": "No default case severity defined.",
+-                "type": "value_error",
+-            }
+-        ])
++        raise ValidationError.from_exception_data(
++            "CaseSeverity",
++            [
++                {
++                    "type": "value_error",
++                    "loc": ("case_severity",),
++                    "input": None,
++                    "ctx": {"error": ValueError("No default case severity defined.")},
++                }
++            ],
++        )
+     return case_severity
+ 
+ 
+@@ -76,14 +80,13 @@ def get_by_name_or_raise(
+ def get_by_name_or_default(
+     *, db_session, project_id: int, case_severity_in=CaseSeverityRead
+ ) -> CaseSeverity:
+-    """Returns a case severity based on a name or the default if not specified."""
+-    if case_severity_in:
+-        if case_severity_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                case_severity_in=case_severity_in,
+-            )
++    """Returns the case severity matching the name, or the default if missing or unknown."""
++    if case_severity_in and case_severity_in.name:
++        case_severity = get_by_name(
++            db_session=db_session, project_id=project_id, name=case_severity_in.name
++        )
++        if case_severity:
++            return case_severity
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/case/type/service.py b/src/dispatch/case/type/service.py
+index 5f7decedd..8cf123d9e 100644
+--- a/src/dispatch/case/type/service.py
++++ b/src/dispatch/case/type/service.py
+@@ -57,12 +57,13 @@ def get_by_name_or_raise(*, db_session, project_id: int, case_type_in=CaseTypeRe
+ 
+ 
+ def get_by_name_or_default(*, db_session, project_id: int, case_type_in=CaseTypeRead) -> CaseType:
+-    """Returns a case type based on a name or the default if not specified."""
+-    if case_type_in:
+-        if case_type_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session, project_id=project_id, case_type_in=case_type_in
+-            )
++    """Returns the case type matching the name, or the default if missing or unknown."""
++    if case_type_in and case_type_in.name:
++        case_type = get_by_name(
++            db_session=db_session, project_id=project_id, name=case_type_in.name
++        )
++        if case_type:
++            return case_type
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/incident/priority/service.py b/src/dispatch/incident/priority/service.py
+index b012fe582..f3356a938 100644
+--- a/src/dispatch/incident/priority/service.py
++++ b/src/dispatch/incident/priority/service.py
+@@ -36,12 +36,17 @@ def get_default_or_raise(*, db_session, project_id: int) -> IncidentPriority:
+     incident_priority = get_default(db_session=db_session, project_id=project_id)
+ 
+     if not incident_priority:
+-        raise ValidationError([
+-            {
+-                "msg": "No default incident priority defined.",
+-                "loc": "incident_priority",
+-            }
+-        ])
++        raise ValidationError.from_exception_data(
++            "IncidentPriority",
++            [
++                {
++                    "type": "value_error",
++                    "loc": ("incident_priority",),
++                    "input": None,
++                    "ctx": {"error": ValueError("No default incident priority defined.")},
++                }
++            ],
++        )
+     return incident_priority
+ 
+ 
+@@ -78,14 +83,13 @@ def get_by_name_or_raise(
+ def get_by_name_or_default(
+     *, db_session, project_id: int, incident_priority_in=IncidentPriorityRead
+ ) -> IncidentPriority:
+-    """Returns a incident priority based on a name or the default if not specified."""
+-    if incident_priority_in:
+-        if incident_priority_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                incident_priority_in=incident_priority_in,
+-            )
++    """Returns the incident priority matching the name, or the default if missing or unknown."""
++    if incident_priority_in and incident_priority_in.name:
++        incident_priority = get_by_name(
++            db_session=db_session, project_id=project_id, name=incident_priority_in.name
++        )
++        if incident_priority:
++            return incident_priority
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/incident/severity/service.py b/src/dispatch/incident/severity/service.py
+index f8fc37d69..3dd5649fc 100644
+--- a/src/dispatch/incident/severity/service.py
++++ b/src/dispatch/incident/severity/service.py
+@@ -86,15 +86,13 @@ def get_by_name_or_raise(
+ def get_by_name_or_default(
+     *, db_session, project_id: int, incident_severity_in=IncidentSeverityRead
+ ) -> IncidentSeverity:
+-    """Returns an incident severity based on a name or the default if not specified."""
+-    if incident_severity_in:
+-        if incident_severity_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                incident_severity_in=incident_severity_in,
+-            )
+-
++    """Returns the incident severity matching the name, or the default if missing or unknown."""
++    if incident_severity_in and incident_severity_in.name:
++        incident_severity = get_by_name(
++            db_session=db_session, project_id=project_id, name=incident_severity_in.name
++        )
++        if incident_severity:
++            return incident_severity
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/incident/type/service.py b/src/dispatch/incident/type/service.py
+index b27bc46f6..e1d9e3402 100644
+--- a/src/dispatch/incident/type/service.py
++++ b/src/dispatch/incident/type/service.py
+@@ -83,12 +83,13 @@ def get_by_name_or_raise(
+ def get_by_name_or_default(
+     *, db_session, project_id: int, incident_type_in=IncidentTypeRead
+ ) -> IncidentType:
+-    """Returns a incident_type based on a name or the default if not specified."""
+-    if incident_type_in:
+-        if incident_type_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session, project_id=project_id, incident_type_in=incident_type_in
+-            )
++    """Returns the incident type matching the name, or the default if missing or unknown."""
++    if incident_type_in and incident_type_in.name:
++        incident_type = get_by_name(
++            db_session=db_session, project_id=project_id, name=incident_type_in.name
++        )
++        if incident_type:
++            return incident_type
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/organization/service.py b/src/dispatch/organization/service.py
+index ba4b7679b..c9f4f94b6 100644
+--- a/src/dispatch/organization/service.py
++++ b/src/dispatch/organization/service.py
+@@ -25,13 +25,17 @@ def get_default_or_raise(*, db_session) -> Organization:
+     organization = get_default(db_session=db_session)
+ 
+     if not organization:
+-        raise ValidationError([
+-            {
+-                "loc": ("organization",),
+-                "msg": "No default organization defined.",
+-                "type": "value_error",
+-            }
+-        ])
++        raise ValidationError.from_exception_data(
++            "Organization",
++            [
++                {
++                    "type": "value_error",
++                    "loc": ("organization",),
++                    "input": None,
++                    "ctx": {"error": ValueError("No default organization defined.")},
++                }
++            ],
++        )
+     return organization
+ 
+ 
+@@ -84,11 +88,12 @@ def get_by_slug_or_raise(*, db_session, organization_in: OrganizationRead) -> Or
+ 
+ 
+ def get_by_name_or_default(*, db_session, organization_in: OrganizationRead) -> Organization:
+-    """Returns a organization based on a name or the default if not specified."""
+-    if organization_in.name:
+-        return get_by_name_or_raise(db_session=db_session, organization_in=organization_in)
+-    else:
+-        return get_default_or_raise(db_session=db_session)
++    """Returns the organization matching the name, or the default if missing or unknown."""
++    if organization_in and organization_in.name:
++        organization = get_by_name(db_session=db_session, name=organization_in.name)
++        if organization:
++            return organization
++    return get_default_or_raise(db_session=db_session)
+ 
+ 
+ def get_all(*, db_session) -> list[Organization | None]:
+diff --git a/src/dispatch/project/service.py b/src/dispatch/project/service.py
+index d5c505d71..72153594a 100644
+--- a/src/dispatch/project/service.py
++++ b/src/dispatch/project/service.py
+@@ -22,13 +22,17 @@ def get_default_or_raise(*, db_session: Session) -> Project:
+     project = get_default(db_session=db_session)
+ 
+     if not project:
+-        raise ValidationError([
+-            {
+-                "loc": ("project",),
+-                "msg": "No default project defined.",
+-                "type": "value_error",
+-            }
+-        ])
++        raise ValidationError.from_exception_data(
++            "Project",
++            [
++                {
++                    "type": "value_error",
++                    "loc": ("project",),
++                    "input": None,
++                    "ctx": {"error": ValueError("No default project defined.")},
++                }
++            ],
++        )
+     return project
+ 
+ 
+@@ -56,10 +60,11 @@ def get_by_name_or_raise(*, db_session: Session, project_in: ProjectRead) -> Pro
+ 
+ 
+ def get_by_name_or_default(*, db_session, project_in: ProjectRead) -> Project:
+-    """Returns a project based on a name or the default if not specified."""
+-    if project_in:
+-        if project_in.name:
+-            return get_by_name_or_raise(db_session=db_session, project_in=project_in)
++    """Returns the project matching the name, or the default if missing or unknown."""
++    if project_in and project_in.name:
++        project = get_by_name(db_session=db_session, name=project_in.name)
++        if project:
++            return project
+     return get_default_or_raise(db_session=db_session)
+ 
+ 
+diff --git a/tests/signal/test_signal_service.py b/tests/signal/test_signal_service.py
+index f267046c0..c253a7f33 100644
+--- a/tests/signal/test_signal_service.py
++++ b/tests/signal/test_signal_service.py
+@@ -90,7 +90,7 @@ def test_create(session, project, case_priority, case_type, service, tag, entity
+     )
+     with pytest.raises(ValidationError) as exc_info:
+         create(db_session=session, signal_in=signal_in)
+-    assert "Value error, Case priority not found:" in str(exc_info.value)
++    assert "No default case priority defined." in str(exc_info.value)
+ 
+ 
+ def test_update(session, project, signal, case_priority, case_type, service, tag, entity_type):
+@@ -262,7 +262,7 @@ def test_update__add_filter(
+             signal=signal,
+             signal_in=signal_in,
+         )
+-    assert "Value error, Case priority not found:" in str(exc_info.value)
++    assert "No default case priority defined." in str(exc_info.value)
+ 
+ 
+ def test_update__delete_filter(
+@@ -345,7 +345,7 @@ def test_update__delete_filter(
+             signal=signal,
+             signal_in=signal_in,
+         )
+-    assert "Value error, Case priority not found:" in str(exc_info.value)
++    assert "No default case priority defined." in str(exc_info.value)
+ 
+ 
+ def test_delete(session, signal):
+diff --git a/tests/test_get_by_name_or_default.py b/tests/test_get_by_name_or_default.py
+new file mode 100644
+index 000000000..d717c32fc
+--- /dev/null
++++ b/tests/test_get_by_name_or_default.py
+@@ -0,0 +1,61 @@
++from types import SimpleNamespace
++
++import pytest
++from pydantic import ValidationError
++
++from dispatch.case.priority import service as case_priority_service
++from dispatch.case.severity import service as case_severity_service
++from dispatch.case.type import service as case_type_service
++from dispatch.incident.priority import service as incident_priority_service
++from dispatch.incident.severity import service as incident_severity_service
++from dispatch.incident.type import service as incident_type_service
++from dispatch.organization import service as organization_service
++from dispatch.project import service as project_service
++
++SERVICES = [
++    (case_priority_service, "case_priority", True),
++    (case_severity_service, "case_severity", True),
++    (case_type_service, "case_type", True),
++    (incident_priority_service, "incident_priority", True),
++    (incident_severity_service, "incident_severity", True),
++    (incident_type_service, "incident_type", True),
++    (organization_service, "organization", False),
++    (project_service, "project", False),
++]
++
++
++def lookup(service, prefix, scoped, value):
++    kwargs = {f"{prefix}_in": value}
++    if scoped:
++        kwargs["project_id"] = 1
++    return service.get_by_name_or_default(db_session=None, **kwargs)
++
++
++@pytest.mark.parametrize("service,prefix,scoped", SERVICES)
++@pytest.mark.parametrize("value", [None, SimpleNamespace(name=None), SimpleNamespace(name="nope")])
++def test_falls_back_to_default(monkeypatch, service, prefix, scoped, value):
++    default = object()
++    monkeypatch.setattr(service, "get_by_name", lambda **kwargs: None)
++    monkeypatch.setattr(service, "get_default", lambda **kwargs: default)
++
++    assert lookup(service, prefix, scoped, value) is default
++
++
++@pytest.mark.parametrize("service,prefix,scoped", SERVICES)
++def test_prefers_named(monkeypatch, service, prefix, scoped):
++    named = object()
++    monkeypatch.setattr(service, "get_by_name", lambda **kwargs: named)
++    monkeypatch.setattr(service, "get_default", lambda **kwargs: None)
++
++    assert lookup(service, prefix, scoped, SimpleNamespace(name="known")) is named
++
++
++@pytest.mark.parametrize("service,prefix,scoped", SERVICES)
++def test_raises_without_default(monkeypatch, service, prefix, scoped):
++    monkeypatch.setattr(service, "get_by_name", lambda **kwargs: None)
++    monkeypatch.setattr(service, "get_default", lambda **kwargs: None)
++    # case types report a plain ValueError; ValidationError is a subclass of it
++    expected = ValueError if prefix == "case_type" else ValidationError
++
++    with pytest.raises(expected, match="No default"):
++        lookup(service, prefix, scoped, SimpleNamespace(name="nope"))

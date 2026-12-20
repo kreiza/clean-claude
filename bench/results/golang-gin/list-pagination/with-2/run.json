@@ -1,0 +1,473 @@
+{
+  "repo": "golang-gin",
+  "task": "list-pagination",
+  "arm": "with",
+  "rep": "2",
+  "model": "sonnet",
+  "base": "82d5716402d330bf2602f6a7bb06855e04cb5416",
+  "approvals": [],
+  "results": [
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestBenchInvalidPaginationIs422",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestBenchValidPaginationStillWorks",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleModel",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestTagModel",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestCommentModel",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestFindManyArticle",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestGetArticleFeed",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestSetTags",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleRouters",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestCreateArticleRequiredFields",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestCreateCommentRequiredFields",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFeedCount",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestTagsEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleListEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleRetrieveEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleDeleteEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFavoriteEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleCommentsEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFeedEndpoint",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFeedWithFollowing",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleNotFoundErrors",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleListWithFilters",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleValidationErrors",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFeedUnauthorized",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateValidationErrors",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleCreateWithTags",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestCommentDeleteWithValidArticle",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestSetTagsEmpty",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestFavoritesCountWithMultipleUsers",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestBatchGetFavoriteStatusEdgeCases",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestSetTagsRaceCondition",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFeedWithEmptyFollowings",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleDeleteSuccess",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestTagListSuccess",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=1&amp;offset=0",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=100&amp;offset=1000",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=abc",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=1.5",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=0",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=-5",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=101",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=100000",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?offset=-1",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?offset=xyz",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?offset=",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?offset=99999999999999999999",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles?limit=abc&amp;offset=-1",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=1&amp;offset=0",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=100&amp;offset=1000",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=abc",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=1.5",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=0",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=-5",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=101",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=100000",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?offset=-1",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?offset=xyz",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?offset=",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?offset=99999999999999999999",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation//api/articles/feed?limit=abc&amp;offset=-1",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticlePaginationValidation",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleCreateValidation",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateNonExistent",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleDeleteAuthorizationForbidden",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateAuthorizationForbidden",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestCommentDeleteAuthorizationForbidden",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateTagListSemantics",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleCreateDuplicateTitleSlugSuffix",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateDescriptionAndCollidingTitle",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleListFiltersByUserWithoutArticles",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleFeedWithoutAuthenticatedUser",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateWrongTypedStringFields",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleCommentErrorPaths",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestBatchGetFavoriteCountsEmpty",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleCreateSlugRaceRetries",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/articles::TestArticleUpdateSlugRaceRetries",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestNullableUnmarshalJSON",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestNullableValuer",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestNullableBindingTags",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestMarkInvalidFields",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestNewValidatorErrorMessages",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestConnectingDatabase",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestConnectingTestDatabase",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestDBDirCreation",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestDBPathOverride",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestRandString",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestRandInt",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestGenToken",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestGenTokenMultipleUsers",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestHeaderTokenMock",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestExtractTokenFromHeader",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestVerifyTokenClaims",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestNewValidatorError",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestNewError",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestDatabaseDirCreation",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestDBInitDirCreation",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/common::TestDatabaseWithCurrentDirectory",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUserModel",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestWithoutAuth",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestExtractTokenFromQueryParameter",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestAuthMiddlewareInvalidToken",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestAuthMiddlewareNoToken",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUserUpdateNullAndBlankSemantics",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUsersRegistrationDuplicateEmail",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUsersRegistrationWithImage",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUsersRegistrationOverlongPasswordRejected",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUserUpdateWrongTypedIdentityFields",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUserUpdateOverlongPasswordRejected",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestAuthMiddlewareRejectsNonHMACToken",
+      "status": "pass"
+    },
+    {
+      "name": "github.com/gothinkster/golang-gin-realworld-example-app/users::TestUsersRegistrationEmailRaceConflict",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "`GET /api/articles` and `GET /api/articles/feed` now return `422` for invalid `limit` or `offset` values. `go test ./...` passes, and so do the project checks (`go vet` and `gofmt`).\n\n**Rules**\n- `limit` must be an integer from 1 to 100, and defaults to 20.\n- `offset` must be an integer of 0 or more, and defaults to 0.\n\nThe error uses the usual format and lists both parameters if both are wrong:\n\n```json\n{\"errors\": {\"limit\": [\"must be an integer from 1 to 100\"], \"offset\": [\"must be an integer of 0 or more\"]}}\n```\n\n**Changes**\n- The shared check is `validatePagination` in `articles/validators.go`, called by both handlers. The feed still checks authentication first.\n- I replaced the two tests that expected `200` for invalid values with one table test covering both endpoints.\n\n**Behaviour to know about**\n- A parameter that's present but empty (`?limit=`) now returns `422`. Only leaving it out gives the default.\n- Any client asking for more than 100 articles at once will now get an error rather than a shortened list.\n\nThe model functions still fall back to the defaults when they can't parse a value. That's how they get the defaults when a parameter is left out, and these two endpoints no longer pass them anything invalid.\n\nA clean-claude hook blocked one of my commands because it combined an `rm` of a temp script with a `.clean-claude/` path. I made the edits with the file editing tools instead, and no config was touched."
+}
