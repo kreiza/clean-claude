@@ -120,3 +120,16 @@ test("a Maven build with spring-boot-starter-data-jpa applies java and jpa-hiber
   for (const id of ["java", "jpa-hibernate"]) assert.ok(ids.includes(id), id);
   assert.ok(!ids.includes("kotlin"));
 });
+
+test("an ASP.NET Core project referencing EF Core applies csharp, aspnet-core and ef-core", () => {
+  const ids = detectIds({
+    "src/Api/Api.csproj": '<Project Sdk="Microsoft.NET.Sdk.Web"><ItemGroup><PackageReference Include="Microsoft.EntityFrameworkCore" /></ItemGroup></Project>',
+  });
+  for (const id of ["csharp", "aspnet-core", "ef-core"]) assert.ok(ids.includes(id), id);
+});
+
+test("a plain .NET class library applies csharp but not aspnet-core", () => {
+  const ids = detectIds({ "Lib/Lib.csproj": '<Project Sdk="Microsoft.NET.Sdk"></Project>' });
+  assert.ok(ids.includes("csharp"));
+  assert.ok(!ids.includes("aspnet-core"));
+});
