@@ -9,9 +9,12 @@ const NAME_AREAS = {
   auth: "auth", authentication: "auth", authorization: "auth", permissions: "auth",
   privacy: "personal-data", gdpr: "personal-data", pii: "personal-data", hipaa: "personal-data",
   migrations: "migrations", migration: "migrations",
-  deploy: "deploy", deployment: "deploy", release: "deploy", infra: "deploy",
+  deploy: "deploy",
   review: null, checklist: null, guidelines: null,
 };
+// Other words allowed in a review guide's file name ("payments_guide", "data-privacy"); any other word means
+// the doc is about something else ("billing-api-reference", "release-notes").
+const GUIDE_WORDS = new Set(["guide", "guidelines", "rules", "policy", "policies", "standards", "review", "checklist", "data", "docs"]);
 
 const SKIP_NAMES = ["readme", "changelog", "license", "code_of_conduct", "agents", "claude", "gemini"];
 const SKIP_PREFIXES = ["docs/clean-claude/", "docs/superpowers/", ".clean-claude/"];
@@ -24,8 +27,9 @@ export function findReviewDocs(root) {
     if (!/\.md$/i.test(path) || SKIP_PREFIXES.some((p) => path.startsWith(p))) continue;
     const stem = basename(path).replace(/\.md$/i, "").toLowerCase();
     if (SKIP_NAMES.includes(stem)) continue;
-    const word = stem.split(/[^a-z0-9]+/).find((w) => w in NAME_AREAS);
-    if (word !== undefined) {
+    const words = stem.split(/[^a-z0-9]+/).filter(Boolean);
+    const word = words.find((w) => w in NAME_AREAS);
+    if (word !== undefined && words.every((w) => w in NAME_AREAS || GUIDE_WORDS.has(w))) {
       out.push({ path, area: NAME_AREAS[word], reason: `file name: ${word}` });
     } else if (REVIEW_HEADING.test(readFileSync(join(root, path), "utf8"))) {
       out.push({ path, area: null, reason: "has a review or checklist heading" });

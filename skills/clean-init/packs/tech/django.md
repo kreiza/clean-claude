@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py", "**/templates/**/*.html"]
 summary: Managers as the query layer, explicit transactions and N+1-free views for Django and the Django ORM (plus DRF if used)
 detect:
-  files: ["**/pyproject.toml", "**/requirements*.txt", "**/manage.py"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "**/manage.py"]
   contains: [django]
 ---
 ## Idioms

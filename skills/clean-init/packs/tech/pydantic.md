@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: Pydantic v2 API, separate input and output schemas, and typed settings
 detect:
-  files: ["**/pyproject.toml", "**/requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt"]
   contains: [pydantic]
 ---
 ## Idioms

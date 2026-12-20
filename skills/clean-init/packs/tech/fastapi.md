@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: Thin routers, Depends-based wiring and edge error mapping for FastAPI services
 detect:
-  files: ["**/pyproject.toml", "**/requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt"]
   contains: [fastapi]
 ---
 ## Idioms

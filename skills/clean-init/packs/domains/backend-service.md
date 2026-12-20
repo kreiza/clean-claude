@@ -3,6 +3,8 @@ id: backend-service
 layer: domain
 summary: Layering, dependency injection, transactions and error mapping for HTTP and RPC backend services
 detect:
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt", "**/package.json", "**/go.mod", "**/pom.xml", "**/build.gradle", "**/build.gradle.kts", "**/*.csproj", "**/Cargo.toml", "**/manage.py"]
+  contains: [fastapi, flask, django, '"express"', '"fastify"', '"hono"', '"koa"', "@nestjs/core", "spring-boot-starter-web", "io.ktor", "github.com/gin-gonic/gin", "github.com/go-chi/chi", "github.com/labstack/echo", "Microsoft.NET.Sdk.Web", "axum", "actix-web", "rocket ="]
   paths: ["**/routers/**", "**/routes/**", "**/controllers/**", "**/api/**", "**/controller/**", "**/handlers/**", "**/handler/**", "**/endpoints/**"]
 ---
 ## Priorities

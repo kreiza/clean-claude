@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: SQLAlchemy 2.0 style, session ownership, repositories that don't commit, and N+1 avoidance
 detect:
-  files: ["**/pyproject.toml", "**/requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt"]
   contains: [sqlalchemy]
 ---
 ## Idioms

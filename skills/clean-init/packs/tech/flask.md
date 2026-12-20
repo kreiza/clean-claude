@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: App factory, blueprints, factory-initialised extensions and edge validation for Flask services
 detect:
-  files: ["**/pyproject.toml", "**/requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/requirements/*.txt"]
   contains: [flask]
 ---
 ## Idioms

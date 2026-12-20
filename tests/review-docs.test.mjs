@@ -66,3 +66,15 @@ test("cli review-docs prints the list as JSON", () => {
   assert.equal(r.status, 0, r.stderr);
   assert.ok(JSON.parse(r.stdout).docs.some((d) => d.path === "docs/billing.md"));
 });
+
+test("how-to and release docs are not review guides", () => {
+  const paths = findReviewDocs(
+    repo({
+      "deployment.md": "# Deployment\n\nYou must set DOMAIN.\n",
+      "release-notes.md": "# Release notes\n",
+      "docs/billing-api-reference.md": "# Billing API\n",
+      "docs/auth_guidelines.md": "# Auth\n",
+    }),
+  ).map((d) => d.path);
+  assert.deepEqual(paths, ["docs/auth_guidelines.md"]);
+});
