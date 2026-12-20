@@ -33,7 +33,7 @@ test("fastapi-billing suggests the billing area but not auth", () => {
 
 test("area packs exist for auth, migrations and deploy", () => {
   const ids = loadPacks(packsDir).filter((p) => p.layer === "area").map((p) => p.id).sort();
-  assert.deepEqual(ids, ["auth", "billing", "deploy", "migrations"]);
+  assert.deepEqual(ids, ["auth", "billing", "deploy", "migrations", "personal-data"]);
 });
 
 test("a repo with a Jenkinsfile and production values gets deploy suggested", () => {
@@ -143,4 +143,67 @@ test("a Cargo package applies rust and not go", () => {
   const ids = detectIds({ "Cargo.toml": '[package]\nname = "x"\n' });
   assert.ok(ids.includes("rust"));
   assert.ok(!ids.includes("go"));
+});
+
+const suggestedOf = (found, layer) => found.filter((d) => d.layer === layer && d.suggested).map((d) => d.id);
+
+test("fastapi-billing suggests exactly backend-service and billing, with no false positives from the newer domain and area packs", () => {
+  assert.deepEqual(suggestedOf(detected(), "domain"), ["backend-service"]);
+  assert.deepEqual(suggestedOf(detected(), "area"), ["billing"]);
+});
+
+const domainFixtures = {
+  game: { "project.godot": "config_version=5\n" },
+  "systems-embedded": { "platformio.ini": "[env:uno]\nplatform = atmelavr\n" },
+  "cli-tool": { "pyproject.toml": '[project]\ndependencies = ["typer"]\n' },
+  "data-pipeline": { "dags/etl.py": "" },
+  "personal-data": { "app/patients/views.py": "" },
+};
+
+for (const [id, files] of Object.entries(domainFixtures)) {
+  test(`a repo with ${Object.keys(files)[0]} gets ${id} suggested`, () => {
+    const found = detect(files).find((d) => d.id === id);
+    assert.equal(found?.suggested, true);
+  });
+}
+
+test("library-sdk loads but is never detected", () => {
+  const sdk = loadPacks(packsDir).find((p) => p.id === "library-sdk");
+  assert.equal(sdk?.layer, "domain");
+  assert.ok(!detected().some((d) => d.id === "library-sdk"));
+  for (const files of Object.values(domainFixtures)) assert.ok(!detectIds(files).includes("library-sdk"));
+});
+
+test("a plain Rust crate gets neither game nor systems-embedded", () => {
+  const ids = detectIds({ "Cargo.toml": '[package]\nname = "x"\n\n[dependencies]\nserde = "1"\ntokio = "1"\n' });
+  for (const id of ["game", "systems-embedded", "cli-tool"]) assert.ok(!ids.includes(id), id);
+});
+
+test("a desktop CMake project gets no systems-embedded", () => {
+  const ids = detectIds({ "CMakeLists.txt": "cmake_minimum_required(VERSION 3.28)\nproject(app CXX)\nconfigure_file(config.h.in config.h)\nadd_executable(app main.cpp)\n" });
+  assert.ok(!ids.includes("systems-embedded"));
+});
+
+test("a Python web app with a scripts folder gets no cli-tool or data-pipeline", () => {
+  const ids = detectIds({
+    "pyproject.toml": '[project]\nname = "web"\ndependencies = ["django>=5.2"]\n',
+    "scripts/seed.py": "",
+    "app/views.py": "",
+  });
+  for (const id of ["cli-tool", "data-pipeline", "game"]) assert.ok(!ids.includes(id), id);
+});
+
+test("a React app gets no game or cli-tool", () => {
+  const ids = detectIds({ "package.json": '{"name":"web","dependencies":{"react":"^19.0.0","vite":"^7.0.0"}}', "src/App.tsx": "" });
+  for (const id of ["game", "cli-tool", "systems-embedded"]) assert.ok(!ids.includes(id), id);
+});
+
+test("Rust crates using bevy, embassy and clap get game, systems-embedded and cli-tool", () => {
+  assert.ok(detectIds({ "Cargo.toml": '[dependencies]\nbevy = "0.17"\n' }).includes("game"));
+  assert.ok(detectIds({ "fw/Cargo.toml": '[dependencies]\nembassy-executor = "0.9"\n' }).includes("systems-embedded"));
+  assert.ok(detectIds({ "Cargo.toml": '[dependencies]\nclap = { version = "4", features = ["derive"] }\n' }).includes("cli-tool"));
+});
+
+test("a dbt project gets data-pipeline", () => {
+  assert.ok(detectIds({ "analytics/dbt_project.yml": "name: analytics\nprofile: warehouse\n" }).includes("data-pipeline"));
 });

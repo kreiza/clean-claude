@@ -43,6 +43,7 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
 Send a single message with these headings, then stop until the human approves or edits:
 
 1. **Domains**, each with its paths.
+   - After the detected domains, list the domain packs `detect` never suggests (`library-sdk`, which has no automatic detection) and any others the code reading makes plausible but `detect` missed (e.g. `cli-tool` for a package with a console entry point but no CLI framework). Ask the human to confirm or add them. List the domain pack ids with `ls <skill>/packs/domains/`.
 2. **Packs**: id, pack `versions`, project version, and any research done.
    - For each researched draft: a summary, its key rules, and its sources. Name the plugin pack it replaces, if any.
 3. **Layers**: path, what it holds, what it may import.
