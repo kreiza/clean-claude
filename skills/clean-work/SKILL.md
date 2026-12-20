@@ -53,7 +53,7 @@ If a clean-claude hook denies an edit, don't retry and don't look for another wa
    - Exit 0 means every check passed.
    - Exit 1 means a `FAIL`. Fix the code. Never edit a baseline, `checks.json` or a tool config to make it pass.
    - Exit 2 means an `ERROR` (a tool missing, no baseline, bad config). Report it to the human; don't work around it.
-   - Never add suppression comments (`# noqa`, `# type: ignore`, `eslint-disable`, `//nolint`) or ignore entries (e.g. import-linter `ignore_imports`) to get a check passing. If a rule is wrong for this code, ask the human.
+   - Never add suppression comments (`# noqa`, `# type: ignore`, `eslint-disable`, `//nolint`) or ignore entries, such as import-linter `ignored_imports` (`ignore_imports` before import-linter 2.18), to get a check passing. If a rule is wrong for this code, ask the human.
    - `run-checks` prints a check's details only when it fails. To see whether you removed baseline violations, run that check's ratchet directly: `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> -- <that check's cmd>`. If it says `improved`, you may lock that in by re-running it with `--update` before `--`. That command asks the human (a permission prompt on Claude Code; elsewhere, ask in chat first).
 2. Self-review your diff (`git diff`) against the profile:
    - **Layer placement**: no queries or business rules in the transport layer, no HTTP types below it.

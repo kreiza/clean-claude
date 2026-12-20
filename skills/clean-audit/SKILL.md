@@ -15,7 +15,7 @@ If `.clean-claude/` doesn't exist, tell the human the audit needs it, and offer 
 
 1. Run `node .clean-claude/bin/cli.mjs run-checks` and keep the output. A `FAIL` or `ERROR` line is a finding.
 2. Read each baseline in `.clean-claude/baselines/*.json`. Its `counts` map has keys `<path>|<CODE>` and values (the number of existing violations). These are known findings: group them by path and code, and don't re-report them one by one.
-3. Read the native baselines in the config of the tools in `.clean-claude/checks.json`, such as import-linter `ignore_imports` lines in `pyproject.toml`. Each line is a known layering finding.
+3. Read the native baselines in the config of the tools in `.clean-claude/checks.json`, such as import-linter `ignored_imports` lines (`ignore_imports` before import-linter 2.18) in `pyproject.toml`. Each line is a known layering finding.
 4. Don't run `ratchet --update` and don't change any check config.
 
 ## 3. Review area by area
@@ -56,7 +56,7 @@ Write `docs/clean-claude/audits/YYYY-MM-DD-audit.md` (today's date) from [templa
 - **Each step is behaviour-preserving** and small enough to review in one sitting. Split anything bigger.
 - **Tests first.** For a step that touches code without tests, add a characterisation-test step just before it that pins current behaviour. Set `Tests first:` to that step.
 - **Sensitive steps.** Run `node .clean-claude/bin/cli.mjs sensitive <path> ...` on each step's files. Set `Sensitive: <area ids>` and note that the step goes through `clean-safeguard`. Otherwise use `Sensitive: none`.
-- **Baselines.** Each step lists the baseline entries it removes (`<path>|<CODE>`, or the `ignore_imports` lines). The final step re-runs `ratchet --update` for each ratchet check and deletes the fixed native-baseline lines, so the baselines shrink.
+- **Baselines.** Each step lists the baseline entries it removes (`<path>|<CODE>`, or the `ignored_imports` lines). The final step re-runs `ratchet --update` for each ratchet check and deletes the fixed native-baseline lines, so the baselines shrink.
 - Every finding is addressed by a step or listed under `Deferred` in the Summary, with the reason.
 - Keep the step syntax as in the template: `### Step N: <title>`, the fields, and `- [ ]` items, so superpowers' executing skills and `clean-work` can carry it out.
 
