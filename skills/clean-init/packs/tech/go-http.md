@@ -29,7 +29,7 @@ detect:
 - **Handlers are methods on a struct holding their dependencies** (`type InvoiceHandler struct{ billing *billing.Service }`), wired in `main` or a `routes.go`. No package-level `var db *sql.DB`.
 - **Middleware for cross-cutting concerns:** request IDs, logging, auth, panic recovery, timeouts, CORS and CSRF (`http.CrossOriginProtection`, 1.25). Use the `func(http.Handler) http.Handler` shape, which works with `ServeMux` and chi. Order matters: recovery and request ID outermost, auth before the routes that need it.
 - **Request-scoped values via context, sparingly:** the authenticated principal, the request ID, a trace span. Use an unexported key type with typed accessors (`auth.UserFrom(ctx)`). Dependencies (DB, logger, config) are struct fields, never context values.
-- **Give the `http.Server` explicit timeouts.** `ReadHeaderTimeout` at least, plus `ReadTimeout`/`WriteTimeout`/`IdleTimeout` sized to the API. `http.ListenAndServe(addr, mux)` has none, and slow clients hold connections open. Cap bodies with `http.MaxBytesReader`.
+- **`http.ListenAndServe(addr, mux)` has no timeouts.** Build an `http.Server` with at least `ReadHeaderTimeout`.
 - **Graceful shutdown:** `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)`, run `srv.ListenAndServe()` in a goroutine, and after `<-ctx.Done()` call `srv.Shutdown` with its own timeout context. `ListenAndServe` returns `http.ErrServerClosed` on shutdown, which is not a failure. Close the DB pool after `Shutdown` returns.
 
 ## LLM anti-patterns
@@ -65,13 +65,18 @@ detect:
           list-mode: lax
           files: ["**/internal/service/**", "**/internal/store/**", "!$test"]
           deny:
-            - { pkg: "github.com/go-chi/chi", desc: "services and stores take plain arguments, not routers" }
-            - { pkg: "github.com/gin-gonic/gin", desc: "services and stores take plain arguments, not routers" }
-            - { pkg: "github.com/labstack/echo", desc: "services and stores take plain arguments, not routers" }
-            - { pkg: "example.com/app/internal/handler", desc: "dependencies point inward: handlers import services, never back" }
+            - { pkg: "github.com/go-chi/chi", desc: &r "services and stores take plain arguments, not routers" }
+            - { pkg: "github.com/gin-gonic/gin", desc: *r }
+            - { pkg: "github.com/labstack/echo", desc: *r }
+            - { pkg: "example.com/app/internal/handler$", desc: &i "dependencies point inward: handlers import services, never back" }
+            - { pkg: "example.com/app/internal/handler/", desc: *i }
+            - { pkg: "example.com/app/internal/handlers$", desc: *i }
+            - { pkg: "example.com/app/internal/handlers/", desc: *i }
+            - { pkg: "example.com/app/internal/grpc$", desc: *i }
+            - { pkg: "example.com/app/internal/grpc/", desc: *i }
 ```
 
-- `transport` lists handler directories, and `core` lists service and store directories. Keep them disjoint: depguard checks a file against every rule whose globs match it, so a file in both would also be held to the other layer's deny list. Use directory globs only; a suffix glob such as `**/*_handler.go` would also match files inside `internal/service/`.
+- `transport` lists handler directories (`handler`, `handlers`, `grpc`), and `core` lists service and store directories. Keep them disjoint: depguard checks a file against every rule whose globs match it, so a file in both would also be held to the other layer's deny list. Use directory globs only; a suffix glob such as `**/*_handler.go` would also match files inside `internal/service/`.
 - Rename the directories and `example.com/app` to the project's. A project that groups by feature (`internal/invoice/handler.go`, `internal/invoice/store.go`) can't separate layers by directory. Split each feature into `handler`/`store` subpackages first, or skip the rule and rely on review.
 
 No extra checks.json entry: this rule runs in the go pack's `golangci-lint` ratchet.

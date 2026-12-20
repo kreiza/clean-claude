@@ -16,8 +16,9 @@ detect:
 
   | Since | Worth using |
   |---|---|
+  | 1.70 | `std::sync::OnceLock` instead of `once_cell::sync::OnceCell` |
   | 1.75 | `async fn` in traits (no `async-trait` crate unless you need `dyn Trait`) |
-  | 1.80 | `std::sync::LazyLock` / `OnceLock` instead of `lazy_static!` and `once_cell` |
+  | 1.80 | `std::sync::LazyLock` instead of `lazy_static!` and `once_cell::sync::Lazy` |
   | 1.81 | `#[expect(lint, reason = "...")]`, which warns once the lint no longer fires |
   | 1.85 | edition 2024, async closures (`async \|x\| ...`) |
   | 1.88 | `if let Some(x) = a && x > 0 && let Ok(y) = b` (let chains, edition 2024 only) |
@@ -97,5 +98,7 @@ allow-unwrap-in-tests = true
 - **A crate with existing violations** can't keep `workspace = true` and override one lint: Cargo rejects the manifest with "cannot override `workspace.lints` in `lints`". Give that crate its own `[lints.clippy]` table, a copy of the workspace one with the backlog lints at `"allow"` and a comment with the count. Go back to `workspace = true` when the backlog is fixed. Other crates keep failing on new violations.
 - **For a backlog in a few modules**, put `#![expect(clippy::unwrap_used, reason = "backlog")]` at the top of each module instead. Once its last violation is fixed, `unfulfilled_lint_expectations` fails the build, so the expectation can't outlive the backlog.
 - When adding a group, give it a lower priority (`pedantic = { level = "warn", priority = -1 }`). Otherwise clippy's deny-by-default `lint_groups_priority` fails the build as soon as one lint in the table overrides the group.
+
+**Layering:** clippy has no layering lint. Enforce it with workspace crates: the domain or service crate doesn't list `axum`, `actix-web` or `sqlx` in its `[dependencies]`, so Cargo's dependency graph is the check and a stray `use axum::...` fails to compile (E0433). In a single crate, layering is review only.
 
 **rustfmt, plain:** `{ "name": "rustfmt", "cmd": ["cargo", "fmt", "--check"] }`. At a virtual workspace root it checks every member, and it reads `rustfmt.toml` if the project has one.

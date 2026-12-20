@@ -36,7 +36,7 @@ detect:
 
   `*store.Invoices` satisfies it implicitly; the store package never imports or names it. Tests pass a fake struct, not a generated mock of a 12-method interface.
 - **Errors are values; add context once per layer.** `return fmt.Errorf("load invoice %s: %w", id, err)`: lowercase, no "failed to", no trailing punctuation. Check with `errors.Is(err, ErrNotFound)` and `errors.AsType[*ValidationError](err)` (1.26; `errors.As` before). Declare sentinels as `var ErrNotFound = errors.New("invoice not found")` and error types for errors that carry data. Handle an error once: log it *or* return it.
-- **`%w` makes the wrapped error part of your API.** Callers may now `errors.Is` against it. Use `%v` deliberately when the cause is an implementation detail (a driver error behind a store). Wrap the error value whose type implements `error`: with `go 1.27`, vet flags `%w` of `&e` when `E` itself implements `error`, because `errors.As` for `E` then fails.
+- **`%w` makes the wrapped error part of your API.** Callers may now `errors.Is` against it. Use `%v` deliberately when the cause is an implementation detail (a driver error behind a store). errorlint flags every `%v` of an error, so mark the deliberate ones: `//nolint:errorlint // driver errors are not part of the store's API`. The reason is required, and `nolintlint` rejects the comment without it. Wrap the error value whose type implements `error`, not a pointer to it: with `go 1.27`, vet flags `%w` of `&e` when `E` implements `error` ("defeats errors.Is"), since type assertions and `errors.Is` checks for `E` then fail.
 - **`panic` is for programmer errors**: impossible states and `Must*` helpers called at init (`regexp.MustCompile` at package level). Everything a caller or user can cause returns an `error`.
 - **`ctx context.Context` is the first parameter** of every function that does I/O, blocks or calls something that does. Pass it down and don't store it in a struct. Use `context.TODO()` where a caller doesn't have one yet, never `nil`. `defer cancel()` right after `WithTimeout`/`WithCancel`. Work that must outlive the request gets `context.WithoutCancel(ctx)` (1.21), not `context.Background()`, so it keeps the request's values.
 - **Every goroutine has an owner and an exit.** Whoever starts it waits for it: `errgroup.WithContext` (with `g.SetLimit(n)` for bounded fan-out), `wg.Go` (1.25) or `wg.Add` before the `go` statement. A goroutine blocked on a send nobody will receive leaks forever. Give the channel a buffer for every sender, or `select` on `ctx.Done()` next to the send.
@@ -78,31 +78,47 @@ detect:
 
 ## Checks
 
-**golangci-lint v2, ratchet** (`format: "sarif"`, on stdout). The `standard` linters plus `errorlint` (`==` on errors, non-wrapping verbs), `containedctx` (context in a struct) and `depguard` (layering). This is the only depguard config: the go-http pack adds its rule to the same `rules` map.
+**golangci-lint v2, ratchet** (`format: "sarif"`, on stdout). The `standard` linters plus `errorlint` (`==` on errors, non-wrapping verbs), `containedctx` (context in a struct), `nolintlint` (every `//nolint` names its linter and gives a reason) and `depguard` (layering). This is the only depguard config: the go-http pack adds its rule to the same `rules` map.
 
 ```yaml
 # .golangci.yml, next to go.mod
 version: "2"
 linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
-  enable: [depguard, errorlint, containedctx]
+  enable: [depguard, errorlint, containedctx, nolintlint]
   settings:
+    nolintlint: { require-explanation: true, require-specific: true }
     depguard:
       rules:
         transport: # the only rule whose files cover handler packages
           list-mode: lax
-          files: ["**/internal/handler/**", "**/internal/grpc/**", "!$test"]
+          files: ["**/internal/handler/**", "**/internal/handlers/**", "**/internal/grpc/**", "!$test"]
           deny:
-            - { pkg: "database/sql", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "github.com/jackc/pgx", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "github.com/lib/pq", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "github.com/jmoiron/sqlx", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "gorm.io/", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "entgo.io/", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "go.mongodb.org/mongo-driver", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "github.com/redis/go-redis", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "example.com/app/internal/store", desc: "transport calls services; only stores reach persistence" }
-            - { pkg: "example.com/app/internal/ent", desc: "transport calls services; only stores reach persistence" }
+            - { pkg: "database/sql", desc: &p "transport calls services; only stores reach persistence" }
+            - { pkg: "github.com/jackc/pgx", desc: *p }
+            - { pkg: "github.com/jackc/pgconn", desc: *p }
+            - { pkg: "github.com/jackc/pgerrcode", desc: *p }
+            - { pkg: "github.com/lib/pq", desc: *p }
+            - { pkg: "github.com/go-sql-driver/mysql", desc: *p }
+            - { pkg: "github.com/mattn/go-sqlite3", desc: *p }
+            - { pkg: "modernc.org/sqlite", desc: *p }
+            - { pkg: "github.com/jmoiron/sqlx", desc: *p }
+            - { pkg: "github.com/uptrace/bun", desc: *p }
+            - { pkg: "gorm.io/", desc: *p }
+            - { pkg: "entgo.io/", desc: *p }
+            - { pkg: "go.mongodb.org/mongo-driver", desc: *p }
+            - { pkg: "github.com/redis/go-redis", desc: *p }
+            # the project's persistence packages; its generated query package (sqlc, ent) goes here too
+            - { pkg: "example.com/app/internal/store$", desc: *p }
+            - { pkg: "example.com/app/internal/store/", desc: *p }
+            - { pkg: "example.com/app/internal/repository$", desc: *p }
+            - { pkg: "example.com/app/internal/repository/", desc: *p }
+            - { pkg: "example.com/app/internal/db$", desc: *p }
+            - { pkg: "example.com/app/internal/db/", desc: *p }
+            - { pkg: "example.com/app/internal/database$", desc: *p }
+            - { pkg: "example.com/app/internal/database/", desc: *p }
+            - { pkg: "example.com/app/ent$", desc: *p }
+            - { pkg: "example.com/app/ent/", desc: *p }
 ```
 
 ```json
@@ -112,7 +128,8 @@ linters:
 - v2 flags: `--output.sarif.path=stdout` (v1's `--out-format` is gone). `--show-stats=false` is required: by default the `N issues:` summary follows the SARIF on stdout, and the ratchet can't parse it.
 - URIs are relative to the config file's directory (`run.relative-path-mode: cfg`, the default), with no `uriBaseId`. For a module below the repo root, add `--path-mode=abs`; the ratchet turns absolute paths into repo-relative keys.
 - Replace `example.com/app` with the module path, and the directories with the project's handler and store packages. `cmd/` (the composition root that opens the DB) is in no rule.
-- depguard entries are string prefixes: `github.com/jackc/pgx` also covers `pgx/v5` and `pgxpool`, and `database/sql` covers `database/sql/driver`. Globs are matched against absolute paths, so start each with `**/`.
+- depguard entries are plain string prefixes, not path segments: `github.com/jackc/pgx` also covers `pgx/v5` and `pgxpool`, and `database/sql` covers `database/sql/driver`. A bare `example.com/app/internal/store` would also deny `internal/storefront`. For the project's own packages, use the pair `pkg$` (the package itself) and `pkg/` (its subpackages). Globs are matched against absolute paths, so start each with `**/`.
+- depguard checks direct imports only. A handler that reaches sqlc's `internal/db` through a helper package passes, so list every package that holds queries.
 - A file matched by several rules must pass all of them. Keep each directory in exactly one rule, and add a new handler directory to `transport`'s `files` instead of writing a second rule for it. `!$test` lets handler integration tests open a real database.
 
 **`go vet`, plain:** `{ "name": "go-vet", "cmd": ["go", "vet", "./..."] }`. It runs the full vet suite (`printf`, `copylocks`, `lostcancel`, `waitgroup`, `hostport`), and some checks follow the `go` line. Add it once vet is clean; until then the `govet` linter in the ratchet covers the same analyzers with a baseline.
