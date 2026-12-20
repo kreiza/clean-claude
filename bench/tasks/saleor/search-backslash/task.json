@@ -1,0 +1,6 @@
+{
+ "commit": "7c0cb0c21e21a6e03eba8204ed1cbce126093a47",
+ "setup_patch": "setups/saleor-search.patch",
+ "test": ".venv/bin/pytest -q -p no:cacheprovider -n 4 --junitxml={junit} saleor/core/tests saleor/graphql/product/tests/queries/test_products_query.py",
+ "hidden_tests": "backslash"
+}

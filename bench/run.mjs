@@ -43,7 +43,15 @@ const db = `bench_${id}`.replace(/[^a-z0-9_]/gi, "_").toLowerCase();
 const dbKind = repo.db === null ? "none" : repo.db?.kind ?? "database";
 const container = `cc-bench-${db}`.replace(/_/g, "-");
 const port = dbKind === "container" ? String(56000 + (parseInt(execSync(`printf %s "${db}" | cksum`).toString().split(" ")[0]) % 3000)) : null;
-const env = { ...process.env, ...Object.fromEntries(Object.entries(repo.env ?? {}).map(([k, v]) => [k, v.replace("{db}", db)])),
+// repos that need an older Node get it first on PATH (fetched once with npx, copied out of npx's cache)
+const nodeBin = repo.node ? join(SCRATCH, `node${repo.node}`, "bin") : null;
+if (nodeBin && !existsSync(join(nodeBin, "node"))) {
+  const exe = execSync(`npx -y node@${repo.node} -p process.execPath`, { encoding: "utf8" }).trim().split("\n").pop();
+  mkdirSync(nodeBin, { recursive: true });
+  cpSync(exe, join(nodeBin, "node"));
+}
+const env = { ...process.env, ...(nodeBin ? { PATH: `${nodeBin}:${process.env.PATH}` } : {}),
+  ...Object.fromEntries(Object.entries(repo.env ?? {}).map(([k, v]) => [k, v.replace("{db}", db)])),
   ...(port ? { [repo.db.portEnv]: port } : {}) };
 
 const sh = (cmd, opts = {}) => execSync(cmd, { cwd: work, env, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", maxBuffer: 1 << 28, ...opts });
@@ -68,6 +76,7 @@ function startContainer() {
 // ---- language: Python unless the repo says otherwise
 const LANG = {
   python: { comment: /^\s*#/, testFn: /^\s*(async\s+)?def test_/, testFile: /(^|\/)tests?\//, lintFormat: "ruff" },
+  typescript: { comment: /^\s*(\/\/|\/\*|\*)/, testFn: /^\s*(test|it)(\.each\([^)]*\))?\(/, testFile: /\.(test|spec)\.[jt]sx?$/, lintFormat: "eslint" },
   go: { comment: /^\s*\/\//, testFn: /^\s*func Test\w*\(t \*testing\.T\)/, testFile: /_test\.go$/, lintFormat: "jsonl" },
 }[repo.lang ?? "python"];
 
@@ -153,14 +162,15 @@ const migrate = repo.migrate ? trySh(repo.migrate, { env: evalEnv }) : { code: 0
 const hidden = readdirSync(join(taskDir, "hidden"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath ?? e.path, e.name).slice(join(taskDir, "hidden").length + 1));
 for (const f of hidden) cpSync(join(taskDir, "hidden", f), join(work, f));
 const junit = join(work, ".bench-junit.xml");
-const tests = trySh(repo.test.replace("{junit}", junit), { env: evalEnv, timeout: 20 * 60 * 1000 });
+const tests = trySh((task.test ?? repo.test).replace("{junit}", junit), { env: evalEnv, timeout: 20 * 60 * 1000 });
 const results = parseJunit(existsSync(junit) ? readFileSync(junit, "utf8") : "", hidden, task.hidden_tests);
 trySh(`git checkout -q -- . && git clean -fdq -- ${hidden.map((f) => JSON.stringify(f)).join(" ")}`);
 
 // ---- after-metrics
 const ruffAfter = lintCounts();
 const dupAfter = duplication();
-const isSrc = (f) => f.startsWith(repo.src) && !repo.exclude.some((e) => f.startsWith(e)) && !LANG.testFile.test(f) && !f.endsWith(".md");
+const excludeRe = repo.exclude_match ? new RegExp(repo.exclude_match) : null;
+const isSrc = (f) => f.startsWith(repo.src) && !repo.exclude.some((e) => f.startsWith(e)) && !excludeRe?.test(f) && !LANG.testFile.test(f) && !f.endsWith(".md") && !f.endsWith(".graphql");
 const src = numstat.filter((n) => isSrc(n.file));
 const addedSrc = addedLines(diff, isSrc);
 const isTransport = repo.transport.match ? (f) => new RegExp(repo.transport.match).test(f) : (f) => f.startsWith(repo.transport.files);
@@ -202,8 +212,8 @@ function lintCounts() {
   const r = trySh(repo.lint ?? repo.ruff);
   const counts = {};
   try {
-    const items = LANG.lintFormat === "ruff"
-      ? JSON.parse(r.out.slice(r.out.indexOf("[")))
+    const items = LANG.lintFormat === "ruff" ? JSON.parse(r.out.slice(r.out.indexOf("[")))
+      : LANG.lintFormat === "eslint" ? JSON.parse(r.out.slice(r.out.indexOf("["))).flatMap((f) => f.messages.map((m) => ({ code: m.ruleId ?? "parse" })))
       : r.out.split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
     for (const d of items) counts[d.code] = (counts[d.code] ?? 0) + 1;
   } catch {}

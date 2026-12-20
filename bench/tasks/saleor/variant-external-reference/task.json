@@ -1,0 +1,5 @@
+{
+ "commit": "db4d503fa2d4cb23486dba4e04bc60a616e706f5",
+ "test": ".venv/bin/pytest -q -p no:cacheprovider -n 4 --junitxml={junit} saleor/graphql/product/tests/queries/test_product_query.py saleor/graphql/product/tests/queries/test_product_variants_query_with_where.py saleor/graphql/product/tests/queries/test_product_variants_query.py",
+ "hidden_tests": "external_reference"
+}
