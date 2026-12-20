@@ -124,6 +124,15 @@ const TOKEN_START = "(^|[\\s=<>|;&(])";
 // `<seg>/` at the start of a token, or `/<seg>/` anywhere.
 const segmentInCommand = (norm, seg) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(seg.toLowerCase())}/`).test(norm);
 
+// An exact-file area entry: the full path, or its last two segments after a `cd` (e.g. "api/deps.py").
+function fileInCommand(norm, file) {
+  const segs = toPosix(file).toLowerCase().split("/").filter(Boolean);
+  const tail = segs.slice(-2).join("/");
+  const full = segs.join("/");
+  const re = (v) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(v)}(?=$|[\\s;&|<>)])`);
+  return re(full).test(norm) || (segs.length > 2 && re(tail).test(norm)) ? file : null;
+}
+
 // Drops tokens that are paths under the exempt doc dirs, so they never match an area.
 function stripExemptDocs(norm, root) {
   const rootRe = escapeRe(toPosix(root).toLowerCase());
@@ -150,11 +159,14 @@ function skipsHooks(lower) {
   return segments(flags).some((seg) => GIT_COMMIT_RE.test(seg) && SHORT_N_RE.test(seg));
 }
 
+// Redirects that write nothing: `2>&1`, `>/dev/null`, `2>>/dev/null`.
+const HARMLESS_REDIRECT_RE = /\d*>&\d+|&?\d*>{1,2}\s*\/dev\/null\b/g;
+
 function bashDecision(root, input, now) {
   const cmd = input.tool_input?.command;
   if (typeof cmd !== "string") return null;
   const trimmed = cmd.trim();
-  const norm = cmd.toLowerCase().replace(/['"\\]/g, "");
+  const norm = cmd.toLowerCase().replace(/['"\\]/g, "").replace(HARMLESS_REDIRECT_RE, " ");
   // Collect every ask, run every deny check, then decide: any deny beats any ask.
   const asks = [];
   if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
@@ -195,9 +207,12 @@ function bashDenyReason(root, norm, now) {
   const target = stripExemptDocs(norm, root);
   for (const area of safeguards.areas) {
     if (isCovered(approval, [area.id], now)) continue;
+    const globs = area.paths.filter((g) => /[*?]/.test(g));
+    const files = area.paths.filter((g) => !/[*?]/.test(g));
     const hit =
-      area.paths.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
-      area.paths.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
+      files.map((f) => fileInCommand(target, f)).find(Boolean) ??
+      globs.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
+      globs.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
     if (hit) return areaReason(hit, [area.id]);
   }
   return null;
