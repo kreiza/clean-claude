@@ -20,10 +20,14 @@ export function withRepo(files, fn) {
   }
 }
 
-export function detectIds(files) {
-  let ids;
+export function detect(files) {
+  let result;
   withRepo(files, (root) => {
-    ids = detectPacks(root, loadPacks(packsDir)).map((d) => d.id);
+    result = detectPacks(root, loadPacks(packsDir));
   });
-  return ids;
+  return result;
+}
+
+export function detectIds(files) {
+  return detect(files).map((d) => d.id);
 }

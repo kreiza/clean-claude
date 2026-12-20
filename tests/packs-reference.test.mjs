@@ -1,11 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPacks, detectPacks } from "../skills/clean-init/scripts/packs.mjs";
-import { detectIds } from "./helpers/temp-repo.mjs";
+import { detect, detectIds } from "./helpers/temp-repo.mjs";
 
 const packsDir = fileURLToPath(new URL("../skills/clean-init/packs/", import.meta.url));
 const fixture = fileURLToPath(new URL("./fixtures/fastapi-billing/", import.meta.url));
@@ -40,16 +37,11 @@ test("area packs exist for auth, migrations and deploy", () => {
 });
 
 test("a repo with a Jenkinsfile and production values gets deploy suggested", () => {
-  const root = mkdtempSync(join(tmpdir(), "cc-deploy-"));
-  try {
-    writeFileSync(join(root, "Jenkinsfile"), "pipeline {}\n");
-    mkdirSync(join(root, "deploy/kubernetes/values/production"), { recursive: true });
-    writeFileSync(join(root, "deploy/kubernetes/values/production/x.yaml"), "replicas: 2\n");
-    const deploy = detectPacks(root, loadPacks(packsDir)).find((d) => d.id === "deploy");
-    assert.deepEqual(deploy, { id: "deploy", layer: "area", path: "areas/deploy.md", suggested: true });
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  const deploy = detect({
+    Jenkinsfile: "pipeline {}\n",
+    "deploy/kubernetes/values/production/x.yaml": "replicas: 2\n",
+  }).find((d) => d.id === "deploy");
+  assert.deepEqual(deploy, { id: "deploy", layer: "area", path: "areas/deploy.md", suggested: true });
 });
 
 test("fastapi-billing does not get deploy", () => {
@@ -66,4 +58,23 @@ test("a Java Spring layout with a controller package gets backend-service", () =
 
 test("a Go layout with internal/handlers gets backend-service", () => {
   assert.ok(detectIds({ "internal/handlers/h.go": "", "go.mod": "module x" }).includes("backend-service"));
+});
+
+test("a frontend-only package does not get backend-service", () => {
+  assert.ok(!detectIds({ "package.json": "{}", "src/App.tsx": "" }).includes("backend-service"));
+});
+
+test("an Express + Prisma service applies typescript, express and prisma but not nestjs", () => {
+  const ids = detectIds({
+    "package.json": '{"dependencies":{"express":"^5.0.0","@prisma/client":"^6.0.0"}}',
+    "src/routes/a.ts": "",
+  });
+  for (const id of ["typescript", "express", "prisma", "backend-service"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("nestjs"));
+});
+
+test("a NestJS service applies nestjs and typescript but not express", () => {
+  const ids = detectIds({ "package.json": '{"dependencies":{"@nestjs/core":"^11.0.0"}}' });
+  for (const id of ["nestjs", "typescript"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("express"));
 });
