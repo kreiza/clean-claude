@@ -125,5 +125,94 @@
       "Bash(gofmt:*)"
     ],
     "agent_note": "Environment: Go is installed; run tests with `go test ./...` (they use a throwaway SQLite file). Don't start, stop or inspect Docker containers."
+  },
+  "express-realworld": {
+    "source": "https://github.com/gothinkster/node-express-realworld-example-app.git",
+    "commit": "30b68e1e881462b2f4164ea09ab4c4f5699c7b0b",
+    "size": "small",
+    "lang": "typescript",
+    "node": "22",
+    "setup_patch": "setups/express-realworld.patch",
+    "env": {
+      "DATABASE_URL": "postgresql://postgres:changethis@localhost:55432/{db}",
+      "JEST_JUNIT_CLASSNAME": "{filepath}",
+      "JEST_JUNIT_TITLE": "{title}"
+    },
+    "prep": [
+      "npm ci --silent --no-audit --no-fund",
+      "npm i --no-save --silent --no-audit --no-fund jest-junit@16",
+      "npx prisma generate >/dev/null"
+    ],
+    "migrate": "npx prisma migrate deploy >/dev/null",
+    "test": "JEST_JUNIT_OUTPUT_FILE={junit} npx jest --ci --reporters=default --reporters=jest-junit",
+    "src": "src/",
+    "exclude": [
+      "src/prisma/migrations/",
+      "src/tests/",
+      ".clean-claude/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md"
+    ],
+    "lint": "npx eslint --format json src/app",
+    "transport": {
+      "match": "\\.controller\\.ts$",
+      "patterns": [
+        "prisma.",
+        "findUnique(",
+        "findFirst(",
+        "findMany(",
+        ".create(",
+        ".update(",
+        ".delete("
+      ]
+    },
+    "tools": [
+      "Bash(npx:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)"
+    ],
+    "agent_note": "Environment: Node 22 is on PATH. A throwaway Postgres for the tests is in DATABASE_URL, already migrated; run tests with `npx jest <path>`. Don't start, stop or inspect Docker containers."
+  },
+  "saleor": {
+    "source": "https://github.com/saleor/saleor.git",
+    "size": "large",
+    "commit": "db4d503fa2d4cb23486dba4e04bc60a616e706f5",
+    "setup_patch": "setups/saleor.patch",
+    "env": {
+      "UV_PYTHON_PREFERENCE": "only-managed",
+      "DATABASE_URL": "postgresql://postgres:changethis@localhost:55432/{db}"
+    },
+    "prep": [
+      "uv sync -q --python 3.12"
+    ],
+    "test": ".venv/bin/pytest -q -p no:cacheprovider -n 4 --junitxml={junit} saleor/graphql/product/tests/queries",
+    "src": "saleor/",
+    "exclude": [
+      ".clean-claude/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "saleor/static/"
+    ],
+    "exclude_match": "/migrations/",
+    "ruff": ".venv/bin/ruff check --isolated --select E,F,B,SIM,RET,UP,C90,PLR --ignore E501 --exclude '**/migrations/**' --exclude '**/tests/**' --output-format json saleor",
+    "transport": {
+      "match": "^saleor/graphql/",
+      "patterns": [
+        ".objects.",
+        ".filter(",
+        ".exclude(",
+        ".annotate(",
+        "select_for_update("
+      ]
+    },
+    "tools": [
+      "Bash(.venv/bin/pytest:*)",
+      "Bash(.venv/bin/python:*)",
+      "Bash(.venv/bin/ruff:*)",
+      "Bash(uv run:*)"
+    ],
+    "agent_note": "Environment: the virtualenv is `.venv`; run tests with `.venv/bin/pytest -n 4 <paths>` (the full suite takes hours, so run only the tests near your change). A throwaway Postgres is in DATABASE_URL. Don't start, stop or inspect Docker containers."
   }
 }
