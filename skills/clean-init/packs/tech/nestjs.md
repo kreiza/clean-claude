@@ -65,23 +65,17 @@ detect:
 
 ## Checks
 
-checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Nest; add no second entry for it. Point the typescript pack's layering object at controllers and other transports, adding the Nest ORM integrations to its `TRANSPORT_FORBIDDEN` list:
+checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Nest; add no second entry for it. Extend the typescript pack's config in place, with **no second layering object**: one matching the same controller files would replace (or be replaced by) the transport object's `no-restricted-imports`, depending on order.
 
 ```js
-{
-  files: ["src/**/*.controller.{ts,js}", "src/**/*.resolver.{ts,js}", "src/**/*.gateway.{ts,js}"],
-  rules: {
-    "no-restricted-imports": ["error", { patterns: [{
-      group: [
-        ...TRANSPORT_FORBIDDEN,
-        "**/prisma.service", "**/prisma.service.js", "**/prisma.service.ts",
-        "@nestjs/typeorm", "@nestjs/mongoose", "@nestjs/sequelize", "@mikro-orm/nestjs", "@mikro-orm/*",
-      ],
-      allowTypeImports: true,
-      message: "Controllers call services; only repositories touch persistence.",
-    }] }],
-  },
-},
+const TRANSPORT_FORBIDDEN = [
+  // ...the typescript pack's entries, then the Nest ORM integrations and the Prisma provider:
+  "**/prisma.service", "**/prisma.service.js", "**/prisma.service.ts",
+  "@nestjs/typeorm", "@nestjs/mongoose", "@nestjs/sequelize", "@mikro-orm/nestjs", "@mikro-orm/*",
+];
+
+// The typescript pack's transport object, with its `files` extended to Nest's transports:
+files: ["src/**/*.controller.{ts,js}", "src/**/*.resolver.{ts,js}", "src/**/*.gateway.{ts,js}"],
 ```
 
 - **What it catches:** injecting a *class* token (`constructor(private readonly invoices: InvoicesRepository)`, `PrismaService`) needs a value import, because `import type` erases the class Nest reads from decorator metadata. Token injection (`@InjectRepository(Invoice) repo: Repository<Invoice>`, `@InjectModel(...)`) can take its types via `import type`, so the rule catches it through the value import of the decorator from `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize` or `@mikro-orm/nestjs`. Custom string or symbol tokens declared in the project are not caught.

@@ -89,7 +89,7 @@ export default defineConfig(
     // Plain JS: no type info, so only non-type-aware rules.
     files: ["**/*.{js,mjs,cjs,jsx}"],
     extends: [js.configs.recommended],
-    rules: { "no-promise-executor-return": "error", "no-await-in-loop": "warn", "require-atomic-updates": "error" },
+    rules: { "no-promise-executor-return": "error" },
   },
   {
     // Layering: transport doesn't touch persistence. Adjust globs to the project's folders.
@@ -114,7 +114,8 @@ export default defineConfig(
 ```
 
 - `tsc --noEmit` is **plain**: wire it only if it passes today. Use `["npx", "tsc", "-b"]` for project references, and the project's runner (`pnpm exec`, `yarn`) instead of `npx`.
-- **Plain JS:** the TS object's `files` doesn't match `.js`, and `no-floating-promises`/`no-misused-promises` need type information. The JS object above keeps what works without types (`no-async-promise-executor` from `recommended`, `no-promise-executor-return`, `no-await-in-loop`, `require-atomic-updates`) plus the layering rule. To get the promise rules in JS, enable `allowJs` + `checkJs` in tsconfig and add the JS globs to the type-checked object.
+- **Plain JS:** the TS object's `files` doesn't match `.js`, and `no-floating-promises`/`no-misused-promises` need type information. The JS object above keeps what works without types (`no-async-promise-executor` from `recommended`, `no-promise-executor-return`) plus the layering rule. To get the promise rules in JS, enable `allowJs` + `checkJs` in tsconfig and add the JS globs to the type-checked object.
 - Import specifiers can end in `.js` (nodenext) or `.ts` (`allowImportingTsExtensions`, Node type stripping) or have none (bundler), so each pattern lists all three.
 - Rule options don't merge across config objects: if two objects match one file, the later `no-restricted-imports` replaces the earlier one. Keep one layering object per directory set and add to `TRANSPORT_FORBIDDEN` rather than adding a second object for the same files.
 - `allowTypeImports` lets a controller import a generated *type*; the runtime client stays out.
+- `**/prisma` also matches a `prisma/` folder: in transport files, any value import from it counts as persistence and fails; type imports pass.

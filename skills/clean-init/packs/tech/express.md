@@ -75,19 +75,11 @@ detect:
 
 ## Checks
 
-checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Express; add no second entry. Point the typescript pack's layering object at the router folders and reuse its `TRANSPORT_FORBIDDEN` list, which already forbids the client module (`**/db`, `**/prisma`, `**/lib/prisma*`, each with `.js`/`.ts`), repositories and drivers:
+checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Express; add no second entry. Extend the typescript pack's transport object `files` to the router folders, with **no second layering object** (it would override or be overridden by the first, depending on order). Its `TRANSPORT_FORBIDDEN` list already forbids the client module (`**/db`, `**/prisma`, `**/lib/prisma*`, each with `.js`/`.ts`), repositories and drivers; add the project's own client module path if it is named differently:
 
 ```js
-{
-  files: ["src/routes/**", "src/routers/**", "src/middleware/**"],
-  rules: {
-    "no-restricted-imports": ["error", { patterns: [{
-      group: TRANSPORT_FORBIDDEN,   // add the project's own client module path if it is named differently
-      allowTypeImports: true,
-      message: "Routes call services; only repositories touch persistence.",
-    }] }],
-  },
-},
+// The typescript pack's transport object:
+files: ["src/routes/**", "src/routers/**", "src/middleware/**"],
 ```
 
 - `import { prisma } from "../db.js"` in a route is the most common Express layering leak, because the app factory makes the client easy to reach. It fails this rule.
