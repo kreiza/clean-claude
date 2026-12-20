@@ -15,6 +15,7 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
 - Run every command from the repository root.
 
 **Permission prompts are expected.** On Claude Code the hook asks the human before file-tool edits and shell writes (`cp`, `mv`, `>`, `tee`, …) to `.clean-claude/safeguards.json`, `checks.json`, `bin/**`, `packs/**` or `baselines/**`. `ratchet --update` also asks the human; `vendor` doesn't. Let each prompt happen. Never route around it (another tool, a script, a temp file plus rename). If the human declines, stop and ask what to change.
+- **If a protected write is refused without a human decision** (a headless or non-interactive session can't answer prompts), don't stop the setup. Write that file's intended content to `.clean-claude/.tmp/pending/<same relative path>` (git-ignored), treat it as in place for the remaining steps (the profile, AGENTS.md, check runs that don't need it), and carry on. At the end, list every pending file with the one command that installs them all, e.g. `cp -R .clean-claude/.tmp/pending/. .clean-claude/`, followed by the baseline and `run-checks` commands still to run.
 
 ## Steps
 
