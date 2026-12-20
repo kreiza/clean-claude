@@ -3,6 +3,7 @@ id: postgresql
 layer: technology
 kind: library
 versions: ">=13"
+applies: ["**/*.py", "**/*.sql"]
 summary: PostgreSQL schema choices that models get wrong: constraints in the database, money, time and indexes
 detect:
   files: [pyproject.toml, "requirements*.txt", "docker-compose*.yml", "*.sql", package.json]

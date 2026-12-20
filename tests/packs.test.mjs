@@ -87,3 +87,20 @@ test("a researched pack that replaces a plugin pack validates", () => {
     rmSync(d, { recursive: true, force: true });
   }
 });
+
+test("applies: inline list validates on technology; non-list or area use fails", () => {
+  const mk = (name, fm, body) => {
+    const d = mkdtempSync(join(tmpdir(), "packs-applies-"));
+    writeFileSync(join(d, `${name}.md`), `---\nid: ${name}\n${fm}\nsummary: s\n---\n${body}`);
+    try {
+      return validatePacks(loadPacks(d)).join("\n");
+    } finally {
+      rmSync(d, { recursive: true, force: true });
+    }
+  };
+  const tech = "layer: technology\nkind: language\nversions: 3.x\n";
+  assert.equal(mk("a-x", `${tech}applies: ["**/*.py"]`, TECH), "");
+  assert.match(mk("b-x", `${tech}applies: "**/*.py"`, TECH), /applies/);
+  assert.match(mk("c-x", `${tech}applies: []`, TECH), /applies/);
+  assert.match(mk("d-x", 'layer: area\napplies: ["**/*.py"]', "## Review brief\nx\n## Sensitive paths\nx\n"), /applies/);
+});

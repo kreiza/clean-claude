@@ -3,7 +3,7 @@ id: backend-service
 layer: domain
 summary: Layering, dependency injection, transactions and error mapping for HTTP and RPC backend services
 detect:
-  paths: ["**/routers/**", "**/routes/**", "**/controllers/**", "**/api/**"]
+  paths: ["**/routers/**", "**/routes/**", "**/controllers/**", "**/api/**", "**/controller/**", "**/handlers/**", "**/handler/**", "**/endpoints/**"]
 ---
 ## Priorities
 

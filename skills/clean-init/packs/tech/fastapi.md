@@ -4,6 +4,7 @@ layer: technology
 kind: framework
 versions: ">=0.100 <1.0"
 extends: [python]
+applies: ["**/*.py"]
 summary: Thin routers, Depends-based wiring and edge error mapping for FastAPI services
 detect:
   files: [pyproject.toml, "requirements*.txt"]

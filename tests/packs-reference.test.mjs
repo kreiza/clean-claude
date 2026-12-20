@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPacks, detectPacks } from "../skills/clean-init/scripts/packs.mjs";
+import { detectIds } from "./helpers/temp-repo.mjs";
 
 const packsDir = fileURLToPath(new URL("../skills/clean-init/packs/", import.meta.url));
 const fixture = fileURLToPath(new URL("./fixtures/fastapi-billing/", import.meta.url));
@@ -53,4 +54,16 @@ test("a repo with a Jenkinsfile and production values gets deploy suggested", ()
 
 test("fastapi-billing does not get deploy", () => {
   assert.equal(byId("deploy"), undefined);
+});
+
+test("detectPacks returns the default applies globs of a technology pack", () => {
+  assert.deepEqual(byId("python")?.applies, ["**/*.py"]);
+});
+
+test("a Java Spring layout with a controller package gets backend-service", () => {
+  assert.ok(detectIds({ "src/main/java/com/x/controller/A.java": "", "pom.xml": "<project/>" }).includes("backend-service"));
+});
+
+test("a Go layout with internal/handlers gets backend-service", () => {
+  assert.ok(detectIds({ "internal/handlers/h.go": "", "go.mod": "module x" }).includes("backend-service"));
 });

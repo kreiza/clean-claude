@@ -3,6 +3,7 @@ id: python
 layer: technology
 kind: language
 versions: ">=3.10"
+applies: ["**/*.py"]
 summary: Python idioms and the LLM habits that make Python code noisy or fragile
 detect:
   files: [pyproject.toml, "requirements*.txt", setup.py]

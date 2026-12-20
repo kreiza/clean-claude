@@ -4,6 +4,7 @@ layer: technology
 kind: library
 versions: ">=2.0 <3.0"
 extends: [python]
+applies: ["**/*.py"]
 summary: Pydantic v2 API, separate input and output schemas, and typed settings
 detect:
   files: [pyproject.toml, "requirements*.txt"]

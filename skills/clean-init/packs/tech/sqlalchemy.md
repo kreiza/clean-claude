@@ -4,6 +4,7 @@ layer: technology
 kind: library
 versions: ">=2.0 <3.0"
 extends: [python]
+applies: ["**/*.py"]
 summary: SQLAlchemy 2.0 style, session ownership, repositories that don't commit, and N+1 avoidance
 detect:
   files: [pyproject.toml, "requirements*.txt"]

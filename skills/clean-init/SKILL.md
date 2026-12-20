@@ -20,7 +20,7 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
 
 ### 1. Detect
 
-1. Run `<cli> detect --root .`. It prints `{"packs": [{id, layer, path, suggested}]}`.
+1. Run `<cli> detect --root .`. It prints `{"packs": [{id, layer, path, suggested, applies?}]}`.
    - `technology` packs apply. `domain` and `area` packs have `suggested: true`: propose them, the human confirms.
    - `universal` packs (`principles`) always apply.
 2. Read the manifests and lockfiles for exact versions: `pyproject.toml`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `package.json` and its lockfile, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle*`, `*.csproj`.
@@ -72,6 +72,7 @@ Apply the human's edits. Re-send only the parts that changed.
 
 - `.clean-claude/profile.md` from [templates/profile.md](templates/profile.md). Fill every section from the approved proposal and delete the `<!-- -->` hints.
   - The Packs table lists a replacement pack (`fastapi-0-75`) in place of the plugin pack it replaces. `clean-work` loads packs from this table, so the original is never loaded.
+  - "Applies to" defaults to the pack's `applies` (from `detect`), narrowed to the paths where that technology lives in this repo. In a monorepo scope it, e.g. the react pack to `web/**/*.tsx`, not every `.tsx`.
   - Add a `## Research notes` line per researched pack: `<id> (<range>): <source links>`.
 - `.clean-claude/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id, `paths` holds root-relative globs, and `brief` is `.clean-claude/packs/<id>.md`. With no areas, write `{"areas": []}`.
 - `.clean-claude/checks.json`, shaped like [templates/checks.json](templates/checks.json). Each check has `name` and `cmd` (an argv array, no shell), plus `baseline` (`.clean-claude/baselines/<name>.json`) for ratchet checks. With no checks, write `{"checks": []}`. `run-checks` exits 2 if the file is missing.

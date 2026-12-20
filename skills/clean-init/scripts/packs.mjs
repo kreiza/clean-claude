@@ -44,6 +44,7 @@ export function loadPacks(dir) {
       kind: data.kind,
       extends: list(data.extends),
       versions: data.versions,
+      applies: data.applies,
       summary: data.summary ?? "",
       detect: { files: list(d.files), contains: list(d.contains), paths: list(d.paths) },
       path,
@@ -74,6 +75,10 @@ export function validatePacks(packs) {
       if (!KINDS.includes(p.kind)) err(`kind must be one of ${KINDS.join(", ")}`);
       if (!p.versions) err("missing versions");
       if (p.kind === "framework" && p.extends.length === 0) err("framework pack needs non-empty extends");
+    }
+    if (p.applies !== undefined) {
+      if (p.layer !== "technology" && p.layer !== "domain") err("applies is only allowed on technology and domain packs (areas use ## Sensitive paths)");
+      else if (!Array.isArray(p.applies) || p.applies.length === 0) err("applies must be a non-empty inline list of globs");
     }
     for (const x of p.extends) if (!ids.has(x)) err(`extends unknown pack "${x}"`);
     const headings = new Set([...p.body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]));
@@ -146,5 +151,11 @@ export function detectPacks(root, packs) {
     if (hit) matched.push({ p, suggested: p.layer === "domain" || p.layer === "area" });
   }
   const flag = new Map(matched.map(({ p, suggested }) => [p.id, suggested]));
-  return sortPacks(matched.map((m) => m.p), packs).map((p) => ({ id: p.id, layer: p.layer, path: p.path, suggested: flag.get(p.id) }));
+  return sortPacks(matched.map((m) => m.p), packs).map((p) => ({
+    id: p.id,
+    layer: p.layer,
+    path: p.path,
+    suggested: flag.get(p.id),
+    ...(p.applies === undefined ? {} : { applies: p.applies }),
+  }));
 }

@@ -29,6 +29,7 @@ detect:
 | `versions` | Technology only, required. A semver-style range string (`3.x`, `>=0.100 <1`). The agent interprets it; no tool parses it. A project version outside the range sends the agent to `clean-research`. |
 | `extends` | List of pack ids. Every id must exist. A `framework` must extend at least one pack. |
 | `replaces` | Optional, kebab-case pack id. Only on a project pack written by `clean-research` for a version outside a plugin pack's `versions`. Its id is `<plugin-id>-<major>-<minor>` of the project version (`fastapi-0-75` with `replaces: fastapi`). `clean-init` doesn't vendor the replaced pack, and the profile's Packs table lists the replacement in its place. Packs for technologies with no plugin pack keep a plain id that must not collide with a plugin pack id. |
+| `applies` | Optional, `technology` and `domain` only (areas use `## Sensitive paths`). Non-empty inline list of globs: the default "Applies to" for the pack in the profile's Packs table, e.g. `["**/*.py"]`. `clean-init` narrows it to where the technology lives in the repo. `detectPacks` returns it. |
 | `detect` | Optional map with `files`, `contains`, `paths` (see Detection). |
 
 ### Frontmatter subset
