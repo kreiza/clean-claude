@@ -73,7 +73,7 @@ detect:
 
 ## Checks
 
-**Layering:** the csharp pack's ArchUnitNET rule already forbids `Microsoft.EntityFrameworkCore`, `*DbContext` types, `*Repository` types and the project's `Data`/`Persistence`/`Repositories` namespaces (entities included) in transport. Don't add a second rule.
+**Layering:** the csharp pack's ArchUnitNET rule already forbids `Microsoft.EntityFrameworkCore`, every `DbContext` subclass (by type, whatever its name), `*Repository` types (generic ones included) and the project's `Data`/`Persistence`/`Repositories` namespaces (entities included) in transport. Don't add a second rule.
 
 **Pending model changes, plain** (EF 8+). Fails when the model has changed but no migration was added. It needs the `dotnet-ef` local tool (`dotnet new tool-manifest && dotnet tool install dotnet-ef`, then commit `dotnet-tools.json`). The startup project needs `Microsoft.EntityFrameworkCore.Design`.
 
@@ -83,6 +83,6 @@ detect:
 
 - Exits 0 with "No changes have been made to the model since the last migration." Otherwise it exits 1 with "Changes have been made to the model since the last migration. Add a new migration."
 - Add `--startup-project src/MyApp.Api` when the `DbContext` lives in another project (`--project src/MyApp.Infrastructure`). CI runs `dotnet tool restore` first.
-- It builds the project and compares the model with the snapshot; it doesn't open a database connection.
+- It builds the project and compares the model with the snapshot; it doesn't open a database connection, unless the provider configuration itself connects (e.g. Pomelo's `ServerVersion.AutoDetect(connectionString)`).
 
 **Raw-SQL injection:** `EF1002` comes with the EF Core package and lands in the csharp pack's Roslyn SARIF ratchet. Fix new hits with `FromSql`/`ExecuteSql`. Suppress one only with a comment naming the trusted fragment.

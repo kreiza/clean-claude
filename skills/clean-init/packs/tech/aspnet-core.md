@@ -81,7 +81,7 @@ detect:
 ## When not to
 
 - Small internal APIs may keep handlers as lambdas in `Program.cs`, as long as each lambda only calls a service.
-- Thin CRUD endpoints that call a repository directly (backend-service "Relax"): record each one in the project profile (`.clean-claude/`). It enters the ArchUnitNET store only as an accepted existing violation. Don't loosen the rule for it.
+- Thin CRUD endpoints that call a repository directly (backend-service "Relax"): record each one in the project profile (`.clean-claude/`). Accept exactly that type by adding its full name to the store's `Violations` in the same PR (see the csharp pack), and review the store diff. Don't loosen the rule for it.
 - If clients already depend on an error envelope, keep it in the exception handler instead of switching to `ProblemDetails`.
 - `IOptions<T>` is fine everywhere when the settings never reload. Reading a single value straight from `IConfiguration` in `Program.cs` during wiring is fine too.
 - Long-lived `HttpClient` with `SocketsHttpHandler { PooledConnectionLifetime = ... }` is the documented alternative to the factory, and the right choice when the app needs cookies.
@@ -106,10 +106,10 @@ public class StartupTests
 ```
 
 ```json
-{ "name": "archunit", "cmd": ["dotnet", "test"] }
+{ "name": "archunit", "cmd": ["dotnet", "test", "--project", "tests/MyApp.ArchTests"] }
 ```
 
-- This is the csharp pack's entry; one `dotnet test` runs both test classes.
+- This is the csharp pack's entry: keep `StartupTests` in the arch-test project so the one `dotnet test --project` run covers both.
 - On .NET 10+ the Web SDK makes the top-level `Program` class public for tests. On .NET 8–9, add `public partial class Program;` at the end of `Program.cs`.
 - Replace infrastructure the host can't reach in tests (database, broker) with `WithWebHostBuilder(b => b.ConfigureServices(...))`. Graph validation still runs.
 - Validation only sees constructor-injected registrations. A factory lambda (`sp => new Cache(sp.GetRequiredService<AppDbContext>())`) hides the dependency from it.
