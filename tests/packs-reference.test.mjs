@@ -94,3 +94,13 @@ test("a Vue app applies vue and frontend-app but not react", () => {
   for (const id of ["vue", "frontend-app"]) assert.ok(ids.includes(id), id);
   assert.ok(!ids.includes("react"));
 });
+
+test("a Django project applies django and python but not flask or fastapi", () => {
+  const ids = detectIds({ "pyproject.toml": '[project]\ndependencies = ["django>=5.2"]\n', "manage.py": "" });
+  for (const id of ["django", "python"]) assert.ok(ids.includes(id), id);
+  for (const id of ["flask", "fastapi"]) assert.ok(!ids.includes(id), id);
+});
+
+test("a Flask project applies flask", () => {
+  assert.ok(detectIds({ "requirements.txt": "flask==3.1\n" }).includes("flask"));
+});
