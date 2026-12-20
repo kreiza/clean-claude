@@ -76,3 +76,13 @@ export function matchSensitive(root, filePath, safeguards) {
     .filter((a) => a.paths.some((g) => rels.some((r) => matchGlob(r, g))))
     .map((a) => a.id);
 }
+
+// Project review docs used as briefs: file-path briefs outside .clean-claude/ (inline briefs contain whitespace).
+export function briefPaths(safeguards) {
+  const all = safeguards.areas.flatMap((a) => (Array.isArray(a.brief) ? a.brief : [a.brief]));
+  const paths = all
+    .filter((b) => b && !/\s/.test(b))
+    .map((b) => toPosix(b).replace(/^\.\//, ""))
+    .filter((b) => !b.toLowerCase().startsWith(".clean-claude/"));
+  return [...new Set(paths)];
+}

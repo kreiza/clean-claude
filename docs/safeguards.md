@@ -24,6 +24,7 @@ If an approved superpowers plan already lists the area and its review, that appr
 These always prompt you, whatever has been approved:
 
 - edits to `.clean-claude/safeguards.json`, `checks.json`, `bin/`, `packs/` and `baselines/`;
+- edits to your project review docs used as briefs (e.g. `docs/billing.md`), so an agent can't weaken the checklist before the review;
 - `ratchet --update`, which changes the recorded baseline;
 - `git commit` or `git push` with `--no-verify` (or `git commit -n`).
 
