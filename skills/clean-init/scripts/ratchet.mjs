@@ -90,6 +90,9 @@ const bump = (counts, key) => {
   counts[key] = (counts[key] ?? 0) + 1;
 };
 
+// SARIF result kinds that are not findings (kind defaults to "fail"); level "none" is not a finding either.
+const NOT_FAILING_KINDS = ["pass", "notApplicable", "informational"];
+
 export function parseSarif(text, cwd) {
   const doc = JSON.parse(text);
   if (!doc || !Array.isArray(doc.runs)) throw new Error('missing "runs" array');
@@ -97,6 +100,7 @@ export function parseSarif(text, cwd) {
   for (const run of doc.runs ?? []) {
     for (const r of run.results ?? []) {
       if (Array.isArray(r.suppressions) && r.suppressions.length) continue;
+      if (NOT_FAILING_KINDS.includes(r.kind) || r.level === "none") continue;
       const rule = r.ruleId ?? r.rule?.id ?? "unknown";
       const uri = r.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
       bump(counts, `${uri === undefined ? "(no file)" : relPath(uri, cwd, true)}|${rule}`);
@@ -173,13 +177,16 @@ const fmt = (list) => list.map((a) => `  ${a.key}: ${a.baseline} -> ${a.current}
 export async function runRatchet({ baselinePath, cmd, update = false, cwd = process.cwd(), format = "lines", report }) {
   if (!Array.isArray(cmd) || cmd.length === 0) return { code: 2, report: "ratchet: empty command" };
   if (!FORMATS.includes(format)) return { code: 2, report: `ratchet: unknown format "${format}" (use ${FORMATS.join(", ")})` };
+  if (report !== undefined && format === "lines") {
+    return { code: 2, report: "ratchet: --report works only with --format sarif or eslint-json (lines reads the tool's output)" };
+  }
   if (report !== undefined && !isValidReportPath(report, cwd)) {
     return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (relative, no "..")` };
   }
   if (report !== undefined && resolve(cwd, report) === resolve(cwd, baselinePath)) {
     return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ and differ from the baseline` };
   }
-  const reportPath = report && format !== "lines" ? resolve(cwd, report) : undefined;
+  const reportPath = report ? resolve(cwd, report) : undefined;
   if (reportPath && !reportConfined(cwd, reportPath)) {
     return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (symlinks may not leave it)` };
   }
@@ -219,13 +226,24 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd = proc
 
   if (update) {
     let warning = "";
+    let old = null;
     if (existsSync(baselinePath)) {
       try {
-        const { added } = compareCounts(readBaselineFile(baselinePath).counts, current);
-        if (added.length) warning = `\nWARNING: baseline increased:\n${fmt(added)}`;
+        old = readBaselineFile(baselinePath);
       } catch {
         // unreadable old baseline is being replaced
       }
+    }
+    if (old) {
+      const recorded = old.format ?? "lines";
+      if (recorded !== format) {
+        return {
+          code: 2,
+          report: `ratchet: baseline ${baselinePath} was recorded with format ${recorded}, not ${format}; pass --format ${recorded} (the checks.json entry's format), or delete the baseline first if the format really changed`,
+        };
+      }
+      const { added } = compareCounts(old.counts, current);
+      if (added.length) warning = `\nWARNING: baseline increased:\n${fmt(added)}`;
     }
     mkdirSync(dirname(baselinePath), { recursive: true });
     writeFileSync(baselinePath, JSON.stringify({ cmd, format, counts: current }, null, 2) + "\n");
@@ -241,7 +259,10 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd = proc
     baseline = data.counts;
     const recorded = data.format ?? "lines";
     if (recorded !== format) {
-      return { code: 2, report: `ratchet: baseline was recorded with format ${recorded}, not ${format}; run with --update to re-record` };
+      return {
+        code: 2,
+        report: `ratchet: baseline was recorded with format ${recorded}, not ${format}; if ${format} is right, delete the baseline and re-record it with --update --format ${format}`,
+      };
     }
   } catch (e) {
     return { code: 2, report: `ratchet: ${e.message}` };

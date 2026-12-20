@@ -120,3 +120,27 @@ test("CLI ratchet: unwritable baseline path exits 2, not an unhandled throw", as
   assert.equal(code, 2);
   rmSync(dir, { recursive: true });
 });
+
+// ---- final review fixes ----
+test("I2: loadChecks rejects duplicate names and duplicate baseline paths", () => {
+  const cases = [
+    [{ name: "eslint", cmd: ["a"] }, { name: "eslint", cmd: ["b"] }],
+    [{ name: "a", cmd: ["a"], baseline: ".clean-claude/baselines/x.json" }, { name: "b", cmd: ["b"], baseline: "./.clean-claude/baselines/x.json" }],
+  ];
+  for (const checks of cases) {
+    const root = project(checks);
+    assert.throws(() => loadChecks(root), /checks\.json: .*duplicate/);
+    rmSync(root, { recursive: true });
+  }
+  const ok = project([{ name: "eslint-web", cmd: ["a"], baseline: ".clean-claude/baselines/eslint-web.json" }, { name: "eslint-admin", cmd: ["b"], baseline: ".clean-claude/baselines/eslint-admin.json" }]);
+  assert.equal(loadChecks(ok).length, 2);
+  rmSync(ok, { recursive: true });
+});
+
+test("F4: loadChecks rejects report when format is lines or missing", () => {
+  for (const format of [undefined, "lines"]) {
+    const root = project([{ name: "a", cmd: ["x"], baseline: "b.json", format, report: ".clean-claude/.tmp/x.txt" }]);
+    assert.throws(() => loadChecks(root), /checks\.json: .*"report" needs "format" sarif or eslint-json/);
+    rmSync(root, { recursive: true });
+  }
+});

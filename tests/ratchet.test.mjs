@@ -298,3 +298,42 @@ test("relative baselinePath equal to report is refused", async () => {
   assert.equal(r.code, 2);
   assert.match(r.report, /differ from the baseline/);
 });
+
+// ---- final review fixes ----
+test("C1: --update refuses to re-record a baseline under another format", async () => {
+  const dir = tmp();
+  const baselinePath = join(dir, "b.json");
+  assert.equal((await runRatchet({ baselinePath, cmd: node('console.log("[]")'), update: true, cwd: dir, format: "eslint-json" })).code, 0);
+  const r = await runRatchet({ baselinePath, cmd: one, update: true, cwd: dir });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /recorded with format eslint-json/);
+  assert.match(r.report, /--format eslint-json/);
+  assert.equal(JSON.parse(readFileSync(baselinePath, "utf8")).format, "eslint-json", "baseline untouched");
+  // same format re-records fine
+  assert.equal((await runRatchet({ baselinePath, cmd: node('console.log("[]")'), update: true, cwd: dir, format: "eslint-json" })).code, 0);
+  rmSync(dir, { recursive: true });
+});
+
+test("F4: report with format lines is refused", async () => {
+  const dir = tmp();
+  for (const format of [undefined, "lines"]) {
+    const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: one, update: true, cwd: dir, format, report: ".clean-claude/.tmp/x.txt" });
+    assert.equal(r.code, 2);
+    assert.match(r.report, /report.*only with --format sarif or eslint-json/);
+  }
+  assert.equal(existsSync(join(dir, "b.json")), false);
+  rmSync(dir, { recursive: true });
+});
+
+test("F3: parseSarif skips non-failing results (kind pass/notApplicable/informational, level none)", () => {
+  const text = sarif([
+    res("A", "a.c"),
+    res("A", "a.c", { kind: "fail" }),
+    res("A", "a.c", { kind: "pass" }),
+    res("A", "a.c", { kind: "notApplicable" }),
+    res("A", "a.c", { kind: "informational" }),
+    res("A", "a.c", { level: "none" }),
+    res("A", "a.c", { level: "note" }),
+  ]);
+  assert.deepEqual(parseSarif(text, "/proj"), { "a.c|A": 3 });
+});

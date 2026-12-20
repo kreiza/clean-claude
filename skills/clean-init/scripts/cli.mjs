@@ -7,7 +7,7 @@ import { validateSkills } from "./skills-check.mjs";
 import { findProjectRoot, loadSafeguards, matchSensitive } from "./safeguards.mjs";
 import { runRatchet } from "./ratchet.mjs";
 import { runFreshness } from "./freshness.mjs";
-import { runChecks } from "./checks.mjs";
+import { runChecks, checkForBaseline } from "./checks.mjs";
 import { vendor } from "./vendor.mjs";
 import { readApproval, writeApproval, clearApproval, isExpired } from "./approval.mjs";
 
@@ -133,15 +133,34 @@ export const commands = {
       return 2;
     }
     try {
-      const { code, report } = await runRatchet({
+      let format = flag(head, "--format");
+      let report = flag(head, "--report");
+      let cwd = process.cwd();
+      // A baseline that belongs to a checks.json entry is recorded exactly as run-checks will compare it:
+      // format, report and cwd come from the entry, and contradicting flags are refused.
+      const root = findProjectRoot(cwd);
+      const entry = root ? checkForBaseline(root, resolve(baselinePath)) : undefined;
+      if (entry) {
+        for (const [name, given, want] of [["--format", format, entry.format ?? "lines"], ["--report", report, entry.report]]) {
+          const same = name === "--report" && given !== undefined && want !== undefined ? resolve(cwd, given) === resolve(root, want) : given === want;
+          if (given !== undefined && !same) {
+            console.error(`ratchet: ${name} ${given} contradicts checks.json entry "${entry.name}" (${name.slice(2)} ${want ?? "none"}); use the entry's values`);
+            return 2;
+          }
+        }
+        format = entry.format;
+        report = entry.report;
+        cwd = root;
+      }
+      const { code, report: out } = await runRatchet({
         baselinePath: resolve(baselinePath),
         cmd,
         update: head.includes("--update"),
-        cwd: process.cwd(),
-        format: flag(head, "--format") ?? undefined,
-        report: flag(head, "--report") ?? undefined,
+        cwd,
+        format: format ?? undefined,
+        report: report ?? undefined,
       });
-      console.log(report);
+      console.log(out);
       return code;
     } catch (e) {
       console.error(`ratchet: ${e.message}`);
