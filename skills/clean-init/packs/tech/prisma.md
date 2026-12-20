@@ -25,7 +25,7 @@ detect:
     ```
 
   - **Prisma 6:** `prisma-client-js` generating into `node_modules`, imported from `@prisma/client`, URL in the `datasource` block.
-- **Repositories own every Prisma call** and translate known errors: `err instanceof Prisma.PrismaClientKnownRequestError` with `P2002` (unique violation) → `DuplicateInvoice`, `P2025` (record not found) → `InvoiceNotFound`. Services see domain errors, never Prisma codes.
+- **Repositories own every Prisma call** where the project has a repository layer (otherwise services do; see `backend-service` Relax), and translate known errors: `err instanceof Prisma.PrismaClientKnownRequestError` with `P2002` (unique violation) → `DuplicateInvoice`, `P2025` (record not found) → `InvoiceNotFound`. Services see domain errors, never Prisma codes.
 - **Pick the transaction form by dependency:**
   - Nested writes (`create` with `items: { create: [...] }`) are already atomic. No transaction needed.
   - **Batch** `prisma.$transaction([a, b])` for independent writes that must succeed together.
@@ -50,7 +50,7 @@ detect:
 - **`findMany()` with no `select`** on wide tables returned straight to clients, and deep `include` chains "to be safe".
 - **`await prisma.x.findUnique` in a loop** over ids, or `create` in a loop where `createMany` fits.
 - **Reading a balance, adding in JS and writing it back.** Lost updates under concurrency.
-- **Prisma calls in route handlers, controllers or services.** Keep them in repositories.
+- **Prisma calls in route handlers or controllers.** Keep them in services, or in repositories where the project has them. Services that call Prisma directly are fine in a project without a repository layer; don't introduce one for a single feature.
 - **Mixing generations:** importing `@prisma/client` in a project generating `prisma-client` into `src/generated`, Prisma 6 constructor options (`datasources`, `datasourceUrl`) on Prisma 7, or `$use` middleware (removed in 7; use `$extends`).
 - **`findFirst` where `findUnique` fits** (unique field); `findUniqueOrThrow` and then catching it to return `null`.
 

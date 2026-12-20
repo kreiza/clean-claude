@@ -40,6 +40,7 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
 - Note where the project differs from a pack, and sort each difference:
   - **Convention**: a deliberate choice the pack doesn't warn against, such as naming, folder layout, error shape or the lint tool. **The project wins**; it becomes a Conventions entry.
   - **Debt**: the code does what a pack's `## LLM anti-patterns` lists or a domain pack says to avoid, such as business logic or queries in route handlers, or transport calling the database in a non-trivial app. Never record debt as a convention by default, even when the whole codebase does it. Propose: new code follows the pack, existing code goes into the baseline, and `clean-audit` plans the clean-up. Offer to keep it as a convention only when the pack's `## When not to` or `## Relax` covers this case (e.g. thin CRUD with no business rules), and quote that line.
+    - **A missing layer isn't debt; a layer doing another's job is.** If the codebase consistently skips an optional layer (no repository layer, services call the ORM directly, no service layer in a thin app), that's a **Convention**: new code follows it, and adding the layer for one feature only makes the code inconsistent. Debt is work in the wrong layer: queries, business rules or transactions in transport code, HTTP types in the data layer, a domain module importing the API layer.
 
 ### 3. Propose: one message, then wait
 
