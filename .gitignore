@@ -3,3 +3,5 @@ node_modules/
 .idea/
 .superpowers/
 docs/superpowers/
+bench/.work/
+bench/.cache/
