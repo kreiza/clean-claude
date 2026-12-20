@@ -1,0 +1,422 @@
+diff --git a/backend/app/alembic/versions/a7c3e91f4b2d_add_item_tags.py b/backend/app/alembic/versions/a7c3e91f4b2d_add_item_tags.py
+new file mode 100644
+index 0000000..c4ec6b8
+--- /dev/null
++++ b/backend/app/alembic/versions/a7c3e91f4b2d_add_item_tags.py
+@@ -0,0 +1,31 @@
++"""Add tags to Item
++
++Revision ID: a7c3e91f4b2d
++Revises: fe56fa70289e
++Create Date: 2026-12-20 00:00:00.000000
++
++"""
++from alembic import op
++import sqlalchemy as sa
++from sqlalchemy.dialects import postgresql
++
++
++# revision identifiers, used by Alembic.
++revision = 'a7c3e91f4b2d'
++down_revision = 'fe56fa70289e'
++branch_labels = None
++depends_on = None
++
++
++def upgrade():
++    # Fail fast rather than queue other queries behind the exclusive lock.
++    op.execute("SET LOCAL lock_timeout = '5s'")
++    # A constant default keeps this metadata-only, and lets old code keep inserting.
++    op.add_column(
++        'item',
++        sa.Column('tags', postgresql.ARRAY(sa.String()), server_default='{}', nullable=False),
++    )
++
++
++def downgrade():
++    op.drop_column('item', 'tags')
+diff --git a/backend/app/api/routes/items.py b/backend/app/api/routes/items.py
+index f0eb30e..49411ea 100644
+--- a/backend/app/api/routes/items.py
++++ b/backend/app/api/routes/items.py
+@@ -1,9 +1,9 @@
+ import uuid
+-from typing import Any
++from typing import Annotated, Any
+ 
+-from fastapi import APIRouter, HTTPException
+-from sqlmodel import col, func, select
++from fastapi import APIRouter, HTTPException, Query
+ 
++from app import crud
+ from app.api.deps import CurrentUser, SessionDep
+ from app.models import Item, ItemCreate, ItemPublic, ItemsPublic, ItemUpdate, Message
+ 
+@@ -12,34 +12,22 @@ router = APIRouter(prefix="/items", tags=["items"])
+ 
+ @router.get("/", response_model=ItemsPublic)
+ def read_items(
+-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
++    session: SessionDep,
++    current_user: CurrentUser,
++    skip: int = 0,
++    limit: int = 100,
++    tag: Annotated[str | None, Query(pattern=r"^[^\x00]*$")] = None,
+ ) -> Any:
+     """
+-    Retrieve items.
++    Retrieve items, optionally only those with a given tag.
+     """
+-
+-    if current_user.is_superuser:
+-        count_statement = select(func.count()).select_from(Item)
+-        count = session.exec(count_statement).one()
+-        statement = (
+-            select(Item).order_by(col(Item.created_at).desc()).offset(skip).limit(limit)
+-        )
+-        items = session.exec(statement).all()
+-    else:
+-        count_statement = (
+-            select(func.count())
+-            .select_from(Item)
+-            .where(Item.owner_id == current_user.id)
+-        )
+-        count = session.exec(count_statement).one()
+-        statement = (
+-            select(Item)
+-            .where(Item.owner_id == current_user.id)
+-            .order_by(col(Item.created_at).desc())
+-            .offset(skip)
+-            .limit(limit)
+-        )
+-        items = session.exec(statement).all()
++    items, count = crud.get_items(
++        session=session,
++        owner_id=None if current_user.is_superuser else current_user.id,
++        tag=tag,
++        skip=skip,
++        limit=limit,
++    )
+ 
+     items_public = [ItemPublic.model_validate(item) for item in items]
+     return ItemsPublic(data=items_public, count=count)
+diff --git a/backend/app/crud.py b/backend/app/crud.py
+index a8ceba6..be588ec 100644
+--- a/backend/app/crud.py
++++ b/backend/app/crud.py
+@@ -1,7 +1,7 @@
+ import uuid
+ from typing import Any
+ 
+-from sqlmodel import Session, select
++from sqlmodel import Session, col, func, select
+ 
+ from app.core.security import get_password_hash, verify_password
+ from app.models import Item, ItemCreate, User, UserCreate, UserUpdate
+@@ -66,3 +66,28 @@ def create_item(*, session: Session, item_in: ItemCreate, owner_id: uuid.UUID) -
+     session.commit()
+     session.refresh(db_item)
+     return db_item
++
++
++def get_items(
++    *,
++    session: Session,
++    owner_id: uuid.UUID | None,
++    tag: str | None,
++    skip: int,
++    limit: int,
++) -> tuple[list[Item], int]:
++    """An `owner_id` of None lists every user's items."""
++    filters = []
++    if owner_id is not None:
++        filters.append(col(Item.owner_id) == owner_id)
++    if tag is not None:
++        filters.append(col(Item.tags).contains([tag.strip().lower()]))
++    count_statement = select(func.count()).select_from(Item).where(*filters)
++    statement = (
++        select(Item)
++        .where(*filters)
++        .order_by(col(Item.created_at).desc())
++        .offset(skip)
++        .limit(limit)
++    )
++    return list(session.exec(statement).all()), session.exec(count_statement).one()
+diff --git a/backend/app/models.py b/backend/app/models.py
+index 181acf2..07841b0 100644
+--- a/backend/app/models.py
++++ b/backend/app/models.py
+@@ -1,8 +1,10 @@
+ import uuid
+ from datetime import UTC, datetime
++from typing import Annotated
+ 
+-from pydantic import EmailStr
+-from sqlmodel import Field, Relationship, SQLModel
++from pydantic import AfterValidator, EmailStr, StringConstraints
++from sqlalchemy.dialects.postgresql import ARRAY
++from sqlmodel import AutoString, Field, Relationship, SQLModel
+ 
+ 
+ def get_datetime_utc() -> datetime:
+@@ -66,6 +68,26 @@ class UsersPublic(SQLModel):
+     count: int
+ 
+ 
++def unique_sorted_tags(tags: list[str]) -> list[str]:
++    unique = sorted(set(tags))
++    # Counted after deduplication: the limit is on what the item ends up with.
++    if len(unique) > 10:
++        raise ValueError("An item can have at most 10 tags")
++    return unique
++
++
++Tag = Annotated[
++    str,
++    # PostgreSQL text cannot store NUL, so reject it here instead of failing on write.
++    StringConstraints(
++        strip_whitespace=True, min_length=1, max_length=30, pattern=r"^[^\x00]*$"
++    ),
++    # Lowercasing can lengthen a string, so it must not precede the length check.
++    AfterValidator(str.lower),
++]
++Tags = Annotated[list[Tag], AfterValidator(unique_sorted_tags)]
++
++
+ # Shared properties
+ class ItemBase(SQLModel):
+     title: str = Field(min_length=1, max_length=255)
+@@ -74,13 +96,15 @@ class ItemBase(SQLModel):
+ 
+ # Properties to receive on item creation
+ class ItemCreate(ItemBase):
+-    pass
++    tags: Tags = Field(default_factory=list)
+ 
+ 
+ # Properties to receive on item update
+ class ItemUpdate(SQLModel):
+     title: str | None = Field(default=None, min_length=1, max_length=255)
+     description: str | None = Field(default=None, max_length=255)
++    # Not nullable: omitting keeps the stored tags, an explicit null is invalid.
++    tags: Tags = Field(default_factory=list)
+ 
+ 
+ # Database model, database table inferred from class name
+@@ -91,6 +115,11 @@ class Item(ItemBase, table=True):
+         foreign_key="user.id", nullable=False, ondelete="CASCADE"
+     )
+     owner: User | None = Relationship(back_populates="items")
++    tags: list[str] = Field(
++        default_factory=list,
++        sa_type=ARRAY(AutoString),
++        sa_column_kwargs={"server_default": "{}"},
++    )
+ 
+ 
+ # Properties to return via API, id is always required
+@@ -98,6 +127,7 @@ class ItemPublic(ItemBase):
+     id: uuid.UUID
+     owner_id: uuid.UUID
+     created_at: datetime | None = None
++    tags: list[str]
+ 
+ 
+ class ItemsPublic(SQLModel):
+diff --git a/backend/tests/api/routes/test_items.py b/backend/tests/api/routes/test_items.py
+index 3e82cd0..63a7640 100644
+--- a/backend/tests/api/routes/test_items.py
++++ b/backend/tests/api/routes/test_items.py
+@@ -1,10 +1,15 @@
+ import uuid
+ 
++import pytest
+ from fastapi.testclient import TestClient
+ from sqlmodel import Session
+ 
+ from app.core.config import settings
+ from tests.utils.item import create_random_item
++from tests.utils.user import authentication_token_from_email
++from tests.utils.utils import random_email, random_lower_string
++
++ITEMS_URL = f"{settings.API_V1_STR}/items/"
+ 
+ 
+ def test_create_item(
+@@ -162,3 +167,126 @@ def test_delete_item_not_enough_permissions(
+     assert response.status_code == 403
+     content = response.json()
+     assert content["detail"] == "Not enough permissions"
++
++
++def test_create_item_normalizes_tags(
++    client: TestClient, superuser_token_headers: dict[str, str]
++) -> None:
++    data = {"title": "Foo", "tags": [" Zeta ", "alpha", "ALPHA", "  " + "x" * 30]}
++    response = client.post(ITEMS_URL, headers=superuser_token_headers, json=data)
++    assert response.status_code == 200
++    assert response.json()["tags"] == ["alpha", "x" * 30, "zeta"]
++
++
++def test_item_without_tags(
++    client: TestClient, superuser_token_headers: dict[str, str], db: Session
++) -> None:
++    item = create_random_item(db)
++    response = client.get(f"{ITEMS_URL}{item.id}", headers=superuser_token_headers)
++    assert response.json()["tags"] == []
++
++
++def test_tag_limit_applies_after_deduplication(
++    client: TestClient, superuser_token_headers: dict[str, str]
++) -> None:
++    tags = [f"t{i}" for i in range(10)]
++    data = {"title": "Foo", "tags": [*tags, "T0"]}
++    response = client.post(ITEMS_URL, headers=superuser_token_headers, json=data)
++    assert response.status_code == 200
++    assert response.json()["tags"] == tags
++
++
++@pytest.mark.parametrize(
++    "tags",
++    [
++        [""],
++        ["   "],
++        ["x" * 31],
++        [f"t{i}" for i in range(11)],
++        ["a\x00b"],
++        [1],
++        "abc",
++        None,
++    ],
++)
++def test_invalid_tags_rejected(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    db: Session,
++    tags: object,
++) -> None:
++    item = create_random_item(db)
++    data = {"title": "Foo", "tags": tags}
++    created = client.post(ITEMS_URL, headers=superuser_token_headers, json=data)
++    assert created.status_code == 422
++    updated = client.put(
++        f"{ITEMS_URL}{item.id}", headers=superuser_token_headers, json=data
++    )
++    assert updated.status_code == 422
++
++
++def test_update_item_tags(
++    client: TestClient, superuser_token_headers: dict[str, str]
++) -> None:
++    created = client.post(
++        ITEMS_URL,
++        headers=superuser_token_headers,
++        json={"title": "Foo", "tags": ["old"]},
++    )
++    url = f"{ITEMS_URL}{created.json()['id']}"
++
++    def update(data: dict[str, object]) -> list[str]:
++        response = client.put(url, headers=superuser_token_headers, json=data)
++        assert response.status_code == 200
++        stored = client.get(url, headers=superuser_token_headers).json()
++        assert response.json()["tags"] == stored["tags"]
++        tags: list[str] = stored["tags"]
++        return tags
++
++    assert update({"title": "Bar"}) == ["old"]
++    assert update({"tags": ["New", "b"]}) == ["b", "new"]
++    assert update({"tags": []}) == []
++
++
++def test_read_items_filtered_by_tag(
++    client: TestClient, superuser_token_headers: dict[str, str], db: Session
++) -> None:
++    user_headers = authentication_token_from_email(
++        client=client, email=random_email(), db=db
++    )
++    tag = random_lower_string()[:20]
++
++    def create(headers: dict[str, str], tags: list[str]) -> str:
++        response = client.post(
++            ITEMS_URL, headers=headers, json={"title": "Foo", "tags": tags}
++        )
++        item_id: str = response.json()["id"]
++        return item_id
++
++    mine = {create(user_headers, [tag, "other"]), create(user_headers, [tag])}
++    create(user_headers, [f"{tag}x"])
++    create(user_headers, [])
++    theirs = create(superuser_token_headers, [tag])
++    params: dict[str, str | int] = {"tag": f"  {tag.upper()} "}
++
++    content = client.get(ITEMS_URL, headers=user_headers, params=params).json()
++    assert {item["id"] for item in content["data"]} == mine
++    assert content["count"] == 2
++
++    content = client.get(
++        ITEMS_URL, headers=user_headers, params={**params, "limit": 1}
++    ).json()
++    assert len(content["data"]) == 1
++    assert content["count"] == 2
++
++    content = client.get(
++        ITEMS_URL, headers=superuser_token_headers, params=params
++    ).json()
++    assert {item["id"] for item in content["data"]} == mine | {theirs}
++    assert content["count"] == 3
++
++    for missing in ("", "nope-" + tag):
++        content = client.get(
++            ITEMS_URL, headers=user_headers, params={"tag": missing}
++        ).json()
++        assert content == {"data": [], "count": 0}
+diff --git a/docs/clean-claude/plans/2026-12-20-item-tags.md b/docs/clean-claude/plans/2026-12-20-item-tags.md
+new file mode 100644
+index 0000000..e39bac6
+--- /dev/null
++++ b/docs/clean-claude/plans/2026-12-20-item-tags.md
+@@ -0,0 +1,32 @@
++# Item tags (backend)
++
++## Design
++
++Tags are a `text[]`-style column on `item` (`varchar[]`, `NOT NULL DEFAULT '{}'`). No tag table: tags have no attributes of their own.
++
++## Files
++
++| File | Layer | Change |
++|---|---|---|
++| `backend/app/models.py` | core | `Tag` / `Tags` types (trim, 1–30, lowercase, dedupe, sort, max 10 after dedupe); `tags` on `ItemCreate`, `ItemUpdate` (omitted = unchanged, `null` = 422), `Item`, `ItemPublic` |
++| `backend/app/crud.py` | data access | `get_items(owner_id, tag, skip, limit)` returning rows and count; does not commit |
++| `backend/app/api/routes/items.py` | transport | `?tag=` query parameter; `read_items` calls `crud.get_items` |
++| `backend/app/alembic/versions/a7c3e91f4b2d_add_item_tags.py` | migration (**sensitive**) | add `item.tags`, down_revision `fe56fa70289e` |
++| `backend/tests/api/routes/test_items.py` | tests | tag behaviour |
++
++Reuse: no existing tag code; adding `Tag`/`Tags` in `models.py` and `get_items` in `crud.py`.
++
++## Safeguard review: `migrations`
++
++- PASS downgrade path: `downgrade()` drops the added column. This discards tags written since the upgrade, which is inherent in reverting the feature.
++- PASS no data loss: additive only; existing rows get `{}` from the server default.
++- PASS autogenerate reviewed: hand-written, one `add_column` with a server default; `alembic check` run after.
++- PASS lock impact: a constant default is metadata-only on PostgreSQL 11+, no table rewrite; `lock_timeout` set for the brief exclusive lock.
++- N/A concurrent indexes: no index added. The tag filter has no index, the same as the existing `owner_id` filter.
++- N/A data migrations: no backfill.
++- PASS deploy order: expand; migration ships before the code. Old code keeps working because the column has a server default.
++- PASS one head: current head is `fe56fa70289e`.
++- PASS server-side defaults: `server_default '{}'`. Tag length and count rules are enforced at the API boundary, not by DB constraints.
++- PASS applied migrations unedited: new revision only.
++
++Open findings: none.
+diff --git a/pyproject.toml b/pyproject.toml
+index 1878ef3..667771b 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -21,7 +21,6 @@ forbidden_modules = ["sqlalchemy", "sqlmodel", "app.core.db"]
+ allow_indirect_imports = true
+ ignored_imports = [
+     # existing debt, delete each line as it is fixed
+-    "app.api.routes.items -> sqlmodel",
+     "app.api.routes.users -> sqlmodel",
+ ]
+ 

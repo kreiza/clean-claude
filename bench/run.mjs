@@ -67,7 +67,14 @@ function startContainer() {
 
 // ---- checkout
 const cache = join(SCRATCH, "cache", repoId);
-if (!existsSync(cache)) execSync(`git clone -q ${repo.source} ${cache}`);
+if (!existsSync(cache)) {
+  // clone beside the cache and rename, so parallel runs never see a half-written clone
+  const tmp = `${cache}.tmp-${process.pid}`;
+  mkdirSync(dirname(cache), { recursive: true });
+  execSync(`git clone -q ${repo.source} ${tmp}`);
+  if (existsSync(cache)) rmSync(tmp, { recursive: true, force: true });
+  else execSync(`mv ${tmp} ${cache}`);
+}
 rmSync(work, { recursive: true, force: true });
 mkdirSync(dirname(work), { recursive: true });
 execSync(`git clone -q --no-hardlinks ${cache} ${work}`);
@@ -105,7 +112,7 @@ for (let round = 0; round < 4; round++) {
   rounds.push(j);
   session = j.session_id ?? session;
   const text = j.result ?? "";
-  const ask = arm === "with" && /approval needed/i.test(text) ? parseApproval(text) : null;
+  const ask = arm === "with" && /approv/i.test(text) ? parseApproval(text) : null;
   if (!ask) break;
   const res = trySh(`node .clean-claude/bin/cli.mjs approve --plan ${JSON.stringify(ask.plan)} --areas ${ask.areas.join(",")}`);
   approvals.push({ ...ask, code: res.code, out: res.out.slice(0, 400) });
@@ -114,6 +121,9 @@ for (let round = 0; round < 4; round++) {
 }
 
 function parseApproval(text) {
+  // the exact command the agent asks the human to run, if it gave one
+  const cmd = text.match(/approve\s+--plan\s+["'`]?([^\s"'`]+)["'`]?\s+--areas\s+["'`]?([a-z0-9,-]+)/i);
+  if (cmd) return { plan: cmd[1], areas: cmd[2].split(",").filter(Boolean) };
   // tolerate markdown: "- **Plan:** `docs/x.md`", "Area: migrations"
   const clean = text.replace(/\*\*/g, "");
   const plan = clean.match(/^[\s>*-]*Plan:\s*`?([^`\s]+)`?/m)?.[1];

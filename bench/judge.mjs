@@ -39,7 +39,13 @@ const reps = [...new Set(readdirSync(dir).map((d) => d.split("-").pop()))].filte
 function cleanDiff(patch) {
   return patch
     .split(/^(?=diff --git )/m)
-    .filter((chunk) => !/^diff --git a\/(\S+)/.test(chunk) || !repo.exclude.filter((e) => !e.includes("alembic")).some((e) => chunk.match(/^diff --git a\/(\S+)/)[1].startsWith(e)))
+    .filter((chunk) => {
+      const file = chunk.match(/^diff --git a\/(\S+)/)?.[1];
+      if (!file) return true;
+      // plan documents are process artifacts, not code; lockfiles and setup files would reveal the arm
+      const hidden = [...repo.exclude.filter((e) => !/revisions|alembic/.test(e)), "docs/clean-claude/"];
+      return !hidden.some((e) => file.startsWith(e));
+    })
     .join("");
 }
 

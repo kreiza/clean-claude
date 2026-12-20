@@ -1,0 +1,90 @@
+diff --git a/src/dispatch/case/flows.py b/src/dispatch/case/flows.py
+index 38381bd26..09e76ada8 100644
+--- a/src/dispatch/case/flows.py
++++ b/src/dispatch/case/flows.py
+@@ -866,6 +866,27 @@ def common_escalate_flow(
+             case_id=case.id,
+         )
+ 
++    # last, so that the events logged during the escalation are copied as well
++    copy_case_events_to_incident(case=case, incident=incident, db_session=db_session)
++
++
++def copy_case_events_to_incident(case: Case, incident: Incident, db_session: Session):
++    """Copies the case's timeline events to the incident."""
++    for event in sorted(case.events, key=lambda e: e.started_at):
++        event_service.log_incident_event(
++            db_session=db_session,
++            source=f"{event.source} (copied from {case.name})",
++            description=event.description,
++            incident_id=incident.id,
++            individual_id=event.individual_id,
++            started_at=event.started_at,
++            ended_at=event.ended_at,
++            details=event.details,
++            type=event.type,
++            owner=event.owner,
++            pinned=event.pinned,
++        )
++
+ 
+ def case_to_incident_escalate_flow(
+     case: Case,
+diff --git a/tests/case/test_case_flows.py b/tests/case/test_case_flows.py
+new file mode 100644
+index 000000000..dbfbd63fb
+--- /dev/null
++++ b/tests/case/test_case_flows.py
+@@ -0,0 +1,52 @@
++from datetime import datetime
++
++from dispatch.enums import EventType
++from dispatch.event import service as event_service
++
++
++def test_copy_case_events_to_incident(session, case, incident, individual_contact):
++    from dispatch.case.flows import copy_case_events_to_incident
++
++    original = event_service.log_case_event(
++        db_session=session,
++        source="Slack",
++        description="Something happened",
++        case_id=case.id,
++        started_at=datetime(2024, 1, 1, 10),
++        ended_at=datetime(2024, 1, 1, 11),
++        details={"key": "value"},
++        type=EventType.custom_event,
++        owner="owner@example.com",
++        pinned=True,
++    )
++    original.individual_id = individual_contact.id
++    session.commit()
++
++    copy_case_events_to_incident(case=case, incident=incident, db_session=session)
++
++    [copy] = event_service.get_by_incident_id(db_session=session, incident_id=incident.id).all()
++    assert copy.uuid != original.uuid
++    assert copy.source == f"Slack (copied from {case.name})"
++    for field in (
++        "description",
++        "individual_id",
++        "started_at",
++        "ended_at",
++        "details",
++        "type",
++        "owner",
++        "pinned",
++    ):
++        assert getattr(copy, field) == getattr(original, field)
++
++    # the original is left on the case, unchanged
++    assert original.case_id == case.id
++    assert original.source == "Slack"
++
++
++def test_copy_case_events_to_incident__no_events(session, case, incident):
++    from dispatch.case.flows import copy_case_events_to_incident
++
++    copy_case_events_to_incident(case=case, incident=incident, db_session=session)
++
++    assert not event_service.get_by_incident_id(db_session=session, incident_id=incident.id).all()

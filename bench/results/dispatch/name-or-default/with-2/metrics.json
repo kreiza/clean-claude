@@ -1,0 +1,23 @@
+{
+  "hidden_passed": 54,
+  "hidden_total": 55,
+  "suite_passed": 316,
+  "suite_total": 319,
+  "migration_ok": true,
+  "src_files_changed": 8,
+  "src_added": 101,
+  "src_removed": 79,
+  "db_calls_added_in_transport": 0,
+  "comment_lines_added": 0,
+  "docstring_lines_added": 13,
+  "ruff_new": 0,
+  "ruff_new_by_rule": {},
+  "dup_lines_before": 749,
+  "dup_lines_after": 749,
+  "test_functions_added": 3,
+  "approvals": 0,
+  "turns": 40,
+  "cost_usd": 0.4665,
+  "duration_s": 117,
+  "agent_error": false
+}
