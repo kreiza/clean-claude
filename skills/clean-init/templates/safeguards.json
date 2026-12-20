@@ -1,0 +1,19 @@
+{
+  "areas": [
+    {
+      "id": "billing",
+      "paths": ["app/billing/**", "app/routers/billing.py", "app/**/payments*.py"],
+      "brief": ".clean-claude/packs/billing.md"
+    },
+    {
+      "id": "auth",
+      "paths": ["app/auth/**", "app/**/permissions*.py"],
+      "brief": ".clean-claude/packs/auth.md"
+    },
+    {
+      "id": "migrations",
+      "paths": ["alembic/**"],
+      "brief": ".clean-claude/packs/migrations.md"
+    }
+  ]
+}

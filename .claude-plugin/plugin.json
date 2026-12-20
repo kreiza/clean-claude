@@ -1,0 +1,9 @@
+{
+  "name": "clean-claude",
+  "version": "0.1.0",
+  "description": "Cross-agent skill set that keeps projects clean for AI coding agents.",
+  "author": {
+    "name": "clean-claude contributors"
+  },
+  "license": "MIT"
+}

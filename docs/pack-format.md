@@ -1,0 +1,139 @@
+# Pack format
+
+A pack is one Markdown file of knowledge for one layer. Packs are thin: ≤ 150 lines, and only what models get wrong. Do not restate what models already know. Packs propose; the project's own conventions decide.
+
+Validate with `npm run check-packs` (runs `check-packs skills/clean-init/packs`; exit 1 lists errors, exit 2 means the directory doesn't exist).
+
+## Frontmatter
+
+```
+---
+id: fastapi
+layer: technology
+kind: framework
+versions: ">=0.100 <1"
+extends: [python]
+summary: One line on what this pack covers
+detect:
+  files: ["**/pyproject.toml"]
+  contains: [fastapi]
+---
+```
+
+| Field | Rules |
+|---|---|
+| `id` | Required. kebab-case. Must equal the file name without `.md`. **Globally unique**: vendoring flattens packs to `.clean-claude/packs/<id>.md`, so two packs with one id collide even in different subdirectories. |
+| `layer` | Required. `universal`, `domain`, `technology` or `area`. |
+| `summary` | Required. One line. |
+| `kind` | Technology only, required: `language`, `framework` or `library`. |
+| `versions` | Technology only, required. A semver-style range string (`3.x`, `>=0.100 <1`). The agent interprets it; no tool parses it. A project version outside the range sends the agent to `clean-research`. |
+| `extends` | List of pack ids. Every id must exist. A `framework` must extend at least one pack. |
+| `replaces` | Optional, kebab-case pack id. Only on a project pack written by `clean-research` for a version outside a plugin pack's `versions`. Its id is `<plugin-id>-<major>-<minor>` of the project version (`fastapi-0-75` with `replaces: fastapi`). `clean-init` doesn't vendor the replaced pack, and the profile's Packs table lists the replacement in its place. Packs for technologies with no plugin pack keep a plain id that must not collide with a plugin pack id. |
+| `detect` | Optional map with `files`, `contains`, `paths` (see Detection). |
+
+### Frontmatter subset
+
+The parser is a minimal built-in one, not YAML:
+
+- `key: value` scalars, optionally quoted with `"` or `'`.
+- Inline lists: `[a, b]`. Quote items that contain commas.
+- One level of nesting, indented 2 spaces (`detect:` and its keys).
+- Block-style lists (`- item` on separate lines) are **not supported**. Use `[a, b]`.
+- No multi-line values, no deeper nesting.
+
+## Sections per layer
+
+Each is a `## ` heading in the body, spelled exactly.
+
+| Layer | Required sections |
+|---|---|
+| `universal` | `Principles`, `When not to` |
+| `domain` | `Priorities`, `Relax`, `LLM anti-patterns` |
+| `technology` | `Idioms`, `LLM anti-patterns`, `When not to`, `Checks` |
+| `area` | `Review brief`, `Sensitive paths` |
+
+## Detection
+
+- `universal` packs always apply.
+- `detect.files`: globs matched against each file's path **relative to the repo root**. `pyproject.toml` matches only the root file. Use `**/pyproject.toml` to match at any depth. The file walk is limited to depth 3.
+- `detect.contains`: optional strings, matched case-insensitively against the content of files matched by `files`. With `contains`, a file must match a `files` glob **and** contain at least one string. `contains` without `files` matches nothing.
+- `detect.paths`: globs matched against the **full** tree (no depth limit). Typical for `area` packs, e.g. `["**/billing*"]`.
+- A pack matches if `files` (with `contains`) or `paths` hits.
+- `domain` and `area` matches are only *suggested*; the user confirms them. `technology` matches are applied.
+- Skipped directories (such as `node_modules` and `.git`) are never walked.
+
+## Composition order
+
+Selected packs are expanded through `extends` (transitively), then ordered by layer (`universal`, `domain`, `technology`, `area`), then by `extends` depth (a pack after the packs it extends), then by id. Later packs are more specific. Project files in `.clean-claude/` beat all of them.
+
+## Examples
+
+Universal (`skills/clean-init/packs/universal/minimal.md`):
+
+```
+---
+id: minimal
+layer: universal
+summary: Keep changes small and reversible
+---
+## Principles
+- Change only what the task needs.
+## When not to
+- Throwaway scripts.
+```
+
+Domain:
+
+```
+---
+id: web-api
+layer: domain
+summary: Network-facing services
+detect:
+  paths: ["**/routes/**"]
+---
+## Priorities
+- Validate input at the boundary.
+## Relax
+- Internal helpers need no defensive checks.
+## LLM anti-patterns
+- Catching broad exceptions to return 200.
+```
+
+Technology:
+
+```
+---
+id: python
+layer: technology
+kind: language
+versions: 3.x
+summary: Python idioms models get wrong
+detect:
+  files: ["**/pyproject.toml"]
+---
+## Idioms
+- Use `pathlib`, not string paths.
+## LLM anti-patterns
+- Mutable default arguments.
+## When not to
+- Notebooks.
+## Checks
+- `ruff check .`
+```
+
+Area:
+
+```
+---
+id: billing
+layer: area
+summary: Money-handling code
+detect:
+  paths: ["**/billing*"]
+---
+## Review brief
+- Amounts are integers in minor units.
+## Sensitive paths
+- `**/billing/**`
+```

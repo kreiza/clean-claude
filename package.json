@@ -1,0 +1,15 @@
+{
+  "name": "clean-claude",
+  "version": "0.1.0",
+  "description": "Cross-agent skill set that keeps projects clean for AI coding agents.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "check-packs": "node skills/clean-init/scripts/cli.mjs check-packs skills/clean-init/packs",
+    "check-skills": "node skills/clean-init/scripts/cli.mjs check-skills skills"
+  }
+}
