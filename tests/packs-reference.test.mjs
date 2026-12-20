@@ -257,3 +257,12 @@ test("CLI and pipeline needles are word-safe in Python manifests", () => {
 test("an arm-none-eabi CMake toolchain file gets systems-embedded", () => {
   assert.ok(detectIds({ "cmake/arm.cmake": "set(CMAKE_C_COMPILER arm-none-eabi-gcc)\n", "CMakeLists.txt": "project(fw C)\n" }).includes("systems-embedded"));
 });
+
+test("every first-release technology from spec §7.3 has a pack", () => {
+  const packs = loadPacks(packsDir);
+  const ids = packs.map((p) => p.id);
+  const expected = ["python", "typescript", "go", "java", "kotlin", "rust", "csharp", "fastapi", "django", "flask", "express", "nestjs", "spring-boot", "aspnet-core", "go-http", "react", "nextjs", "vue", "sqlalchemy", "pydantic", "prisma", "jpa-hibernate", "ef-core", "postgresql"];
+  for (const id of expected) assert.ok(ids.includes(id), `missing pack ${id}`);
+  const domains = packs.filter((p) => p.layer === "domain").map((p) => p.id).sort();
+  assert.deepEqual(domains, ["backend-service", "cli-tool", "data-pipeline", "frontend-app", "game", "library-sdk", "systems-embedded"]);
+});
