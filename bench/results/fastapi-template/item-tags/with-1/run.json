@@ -1,0 +1,350 @@
+{
+  "repo": "fastapi-template",
+  "task": "item-tags",
+  "arm": "with",
+  "rep": "1",
+  "model": "sonnet",
+  "base": "4606df7a267689179c5892b7337be27ce1101f54",
+  "approvals": [
+    {
+      "plan": "docs/clean-claude/plans/2026-12-20-item-tags.md",
+      "areas": [
+        "migrations"
+      ],
+      "code": 0,
+      "out": "{\n  \"plan\": \"docs/clean-claude/plans/2026-12-20-item-tags.md\",\n  \"areas\": [\n    \"migrations\"\n  ],\n  \"approvedAt\": \"2026-12-20T19:55:49.431Z\"\n}\n"
+    }
+  ],
+  "results": [
+    {
+      "name": "tests.api.routes.test_bench_item_tags::test_create_without_tags_returns_empty_list",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_bench_item_tags::test_tags_are_normalised_deduplicated_and_sorted",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_bench_item_tags::test_tag_validation",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_bench_item_tags::test_update_replaces_or_keeps_tags",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_bench_item_tags::test_filter_by_tag",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_bench_item_tags::test_list_without_filter_includes_tags",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_create_item",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_item",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_item_not_found",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_item_not_enough_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_items",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_update_item",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_update_item_not_found",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_update_item_not_enough_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_delete_item",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_delete_item_not_found",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_delete_item_not_enough_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_create_item_normalizes_tags",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_create_item_without_tags",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_tags_at_the_limits_accepted[tags0]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_tags_at_the_limits_accepted[tags1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_tags_at_the_limits_accepted[tags2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[tags0]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[tags1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[tags2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[tags3]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[tags4]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[tags5]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[abc]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_invalid_tags_rejected[None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_update_item_tags",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_items_filtered_by_tag",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_items_invalid_tag[]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_items_invalid_tag[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_items::test_read_items_invalid_tag[a\\x00b]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_get_access_token",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_get_access_token_incorrect_password",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_use_access_token",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_recovery_password",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_recovery_password_user_not_exits",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_reset_password",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_reset_password_invalid_token",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_login_with_bcrypt_password_upgrades_to_argon2",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_login::test_login_with_argon2_password_keeps_hash",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_private::test_create_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_users_superuser_me",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_users_normal_user_me",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_create_user_new_email",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_existing_user_as_superuser",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_non_existing_user_as_superuser",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_existing_user_current_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_existing_user_permissions_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_get_non_existing_user_permissions_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_create_user_existing_username",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_create_user_by_normal_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_retrieve_users",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_user_me",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_password_me",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_password_me_incorrect_password",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_user_me_email_exists",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_password_me_same_password_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_register_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_register_user_already_exists_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_user_not_exists",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_update_user_email_exists",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_delete_user_me",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_delete_user_me_as_superuser",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_delete_user_super_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_delete_user_not_found",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_delete_user_current_super_user_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.api.routes.test_users::test_delete_user_without_privileges",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_create_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_authenticate_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_not_authenticate_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_check_if_user_is_active",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_check_if_user_is_active_inactive",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_check_if_user_is_superuser",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_check_if_user_is_superuser_normal_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_get_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_update_user",
+      "status": "pass"
+    },
+    {
+      "name": "tests.crud.test_user::test_authenticate_user_with_bcrypt_upgrades_to_argon2",
+      "status": "pass"
+    }
+  ],
+  "migrate": "/private/var/folders/rz/fqj00cd56xb8sy1b22t5q3180000gn/T/clean-claude-bench/work/fastapi-template/item-tags-with-1/backend/app/core/config.py:75: UserWarning: The value of SECRET_KEY is \"changethis\", for security, please change it, at least for deployments.\n  warnings.warn(message, stacklevel=1)\n/private/var/folders/rz/fqj00cd56xb8sy1b22t5q3180000gn/T/clean-claude-bench/work/fastapi-template/item-tags-with-1/backend/app/core/config.py:75: UserWarning: The value of DATABASE_URL password is \"changethis\", for security, please change it, at least for deployments.\n  warnings.warn(message, stacklevel=1)\n/private/var/folders/rz/fqj00cd56xb8sy1b22t5q3180000gn/T/clean-claude-bench/work/fastapi-template/item-tags-with-1/backend/app/core/config.py:75: UserWarning: The value of FIRST_SUPERUSER_PASSWORD is \"changethis\", for security, please change it, at least for deployments.\n  warnings.warn(message, stacklevel=1)\nINFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\nINFO  [alembic.runtime.migration] Will assume transactional DDL.\nINFO  [alembic.runtime.migration] Running upgrade  -> e2412789c190, Initialize models\nINFO  [alembic.runtime.migration] Running upgrade e2412789c190 -> 9c0a54914c78, Add max length for string(varchar) fields in User and Items models\nINFO  [alembic.runtime.migration] Running upgrade 9c0a54914c78 -> d98dd8ec85a3, Edit replace id integers in all models to use UUID instead\nINFO  [alembic.runtime.migration] Running upgrade d98dd8ec85a3 -> 1a31ce608336, Add cascade delete relationships\nINFO  [alembic.runtime.migration] Running upgrade 1a31ce608336 -> fe56fa70289e, Add created_at to User and Item\nINFO  [alembic.runtime.migration] Running upgrade fe56fa70289e -> b7c1d2e3f4a5, Add tags to Item\n",
+  "final": "Items now support tags as you described, including the `?tag=` filter and the database migration. All 76 backend tests pass, as do ruff, mypy, ty and import-linter. I upgraded, downgraded and re-upgraded the migration on the throwaway database, and `alembic check` found no difference from the models.\n\n**Changes (all under `backend/`):**\n- **Models (`app/models.py`):** tags are trimmed, lowercased, de-duplicated and sorted before saving. They're stored in a text array column on `item`.\n- **Queries:** I moved the item list and count queries from the route into a new `crud.get_items`, which also handles the tag filter.\n- **Migration (`b7c1d2e3f4a5_add_item_tags.py`):** existing items get `[]`. The 10-tag database check is added as `NOT VALID`, so it applies to new writes without scanning the table.\n- **Lint config (`pyproject.toml`):** I removed one import-linter exception that the query move made obsolete.\n\n**Behaviour to know about:**\n- The 10-tag limit counts tags after duplicates collapse.\n- `\"tags\": null`, an empty or over-long `?tag=`, and tags containing null characters all return 422.\n- Downgrading the migration deletes all saved tags.\n- The tag filter has no search index, so consider adding one if the item table gets large.\n\n**Left over:**\n- The generated frontend client isn't updated, since the frontend was out of scope.\n- The plan in `docs/clean-claude/plans/` is uncommitted along with the rest; keep or delete it as you like. I cleared the migration approval now that the work is done.\n- A temporary edit script remains at `/tmp/item_tags_edit.py`, because deleting it needed another permission.\n- From reading the existing code, sending `\"title\": null` in an item update would probably cause a server error instead of a 422. I didn't test or change it."
+}

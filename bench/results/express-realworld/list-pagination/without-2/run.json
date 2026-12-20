@@ -1,0 +1,137 @@
+{
+  "repo": "express-realworld",
+  "task": "list-pagination",
+  "arm": "without",
+  "rep": "2",
+  "model": "sonnet",
+  "base": "30b68e1e881462b2f4164ea09ab4c4f5699c7b0b",
+  "approvals": [],
+  "results": [
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the favorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the unfavorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/tag.service.test.ts::should return a list of strings",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile not followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should create new user ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty email ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty password ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an exception when creating a new user with already existing user on same username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the email is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the password is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when no user is found",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error if the password is wrong",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::invalid pagination on /articles is 422 naming the parameter",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::invalid pagination on /articles/feed is 422 naming the parameter",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::valid pagination on /articles still works",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::valid pagination on /articles/feed still works",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "`limit` and `offset` are now validated on both `GET /api/articles` and `GET /api/articles/feed`. I haven't run the new validation, though: I didn't add tests for it or call the endpoints.\n\n- **Rules:** `limit` must be an integer from 1 to 100 and defaults to 10. `offset` must be an integer of 0 or more and defaults to 0.\n- **Errors:** an invalid value returns `422` with `{\"errors\": {\"limit\": [\"must be an integer\"]}}`, or `\"must be between 1 and 100\"` for out-of-range values. `offset` gets the same format, with `\"must be at least 0\"` for negatives. A repeated parameter like `limit=1&limit=2` is also rejected.\n- **Code:** a new `parsePagination` helper in `src/app/routes/article/article.service.ts` does the checking. `getArticles` calls it, and the feed route in `article.controller.ts` calls it before `getFeed`.\n\n`tsc --noEmit` is clean. The full jest run had 4 failures, all in `src/tests/services/auth.service.test.ts`. That file only covers the auth service, which I didn't change. I didn't re-run it on the original code, so I can't confirm those failures were already there."
+}

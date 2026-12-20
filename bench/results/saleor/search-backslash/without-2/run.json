@@ -1,0 +1,1585 @@
+{
+  "repo": "saleor",
+  "task": "search-backslash",
+  "arm": "without",
+  "rep": "2",
+  "model": "sonnet",
+  "base": "7c0cb0c21e21a6e03eba8204ed1cbce126093a47",
+  "approvals": [],
+  "results": [
+    {
+      "name": "saleor.core.tests.commands.test_check_mptt_trees::test_fix_takes_tree_lock_and_repairs[menu_item-corrupted_menu_item_tree-MenuItem-2-Category]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_detects_dirty_rows",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_track_progress",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_filter_models[cmd_args0-expected_models0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_check_mptt_trees::test_fix_takes_tree_lock_and_repairs[category-corrupted_category_tree-Category-1-MenuItem]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_filter_models[cmd_args1-expected_models1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_handles_errors",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[Page-content-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[Collection-description-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[CategoryTranslation-full_description-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[Category-full_description-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[Collection-full_description-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[CollectionTranslation-full_description-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clean_editorjs_fields::test_can_clean_all_models[AttributeValue-rich_text-&lt;lambda&gt;]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_check_mptt_trees::test_reports_corruption_without_fixing[menu_item-corrupted_menu_item_tree-MenuItem-2-Category]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clearorders::test_delete_checkouts_with_checkout_delivery[delivery_not_assigned-False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_check_mptt_trees::test_fix_runs_full_rebuild_when_tree_id_integrity_broken[menu_item-menu_item_tree_with_duplicated_root_tree_id-MenuItem]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_clearorders::test_delete_checkouts_with_checkout_delivery[delivery_assigned_to_checkout-True]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_email_no_at_in_email",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_email",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_email_example_email",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_string_empty_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_check_mptt_trees::test_reports_corruption_without_fixing[category-corrupted_category_tree-Category-1-MenuItem]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_string_phone_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_address",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_anonymize::test_obfuscate_address_no_address",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_apps::test_validate_advisory_lock_namespace_import_passes[unset-None]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_apps::test_validate_advisory_lock_namespace_import_passes[valid_import-saleor.core.db.locks.get_advisory_lock_namespace]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_apps::test_validate_advisory_lock_namespace_import_rejects_bad_import",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.commands.test_check_mptt_trees::test_fix_runs_full_rebuild_when_tree_id_integrity_broken[category-category_tree_with_duplicated_root_tree_id-Category]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_use_default_header_as_a_fallback",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_authenticated[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_authenticated[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_deactivated[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_deactivated[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_incorect_type_of_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_incorect_type_of_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_saleor_is_not_owner_of_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_owner_field_is_missing[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_saleor_is_not_owner_of_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_owner_field_is_missing[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_incorrect_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_incorrect_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_missing_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_missing_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_token_expired[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_missing_header",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_token_expired[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_doesnt_exist[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_doesnt_exist[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_doesnt_have_permissions_from_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_doesnt_have_permissions_from_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_with_limited_permissions[user_permissions0-app_permissions0-expected_limited_permissions0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_with_limited_permissions[user_permissions1-app_permissions1-expected_limited_permissions1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_with_limited_permissions[user_permissions2-app_permissions2-expected_limited_permissions2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_with_limited_permissions[user_permissions3-app_permissions3-expected_limited_permissions3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_with_limited_permissions[user_permissions4-app_permissions4-expected_limited_permissions4]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_deactivated_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_deactivated_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_with_limited_permissions[user_permissions5-app_permissions5-expected_limited_permissions5]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_payload_doesnt_have_user_token[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_user_payload_doesnt_have_user_token[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_customers_only_mode[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_customers_only_mode[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_disabled_mode[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_customer_user_customers_only_mode[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_customer_user_customers_only_mode[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_disabled_mode[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_app_access_token_customers_only_mode[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_app_access_token_customers_only_mode[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_app_access_token_disabled_mode[JWT]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_use_authorization_bearer_header_when_authorization_is_provided[Basic]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_default_header::test_staff_user_app_access_token_disabled_mode[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_use_authorization_bearer_header_when_authorization_is_provided[Bearer]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_use_saleor_header_as_a_first_try",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_authenticated",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_deactivated",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_incorect_type_of_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_saleor_is_not_owner_of_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_incorrect_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_missing_header",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_missing_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_token_expired",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_doesnt_exist",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_deactivated_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_doesnt_have_permissions_from_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_with_limited_permissions[user_permissions2-app_permissions2-expected_limited_permissions2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_with_limited_permissions[user_permissions0-app_permissions0-expected_limited_permissions0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_with_limited_permissions[user_permissions1-app_permissions1-expected_limited_permissions1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_with_limited_permissions[user_permissions3-app_permissions3-expected_limited_permissions3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_with_limited_permissions[user_permissions4-app_permissions4-expected_limited_permissions4]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_payload_doesnt_have_user_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_client_ip[83.0.0.1-83.0.0.1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_auth_backend_saleor_header::test_user_with_limited_permissions[user_permissions5-app_permissions5-expected_limited_permissions5]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_client_ip[::1-::1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_client_ip[256.0.0.1-127.0.0.1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_client_ip[invalid,8.8.8.8-8.8.8.8]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_storages_set_s3_bucket_domain",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_client_ip[None-127.0.0.1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_client_ip[1:1:1-127.0.0.1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_storages_not_setting_s3_bucket_domain",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_host",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[None-True-https://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[None-True-http://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[None-False-https://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[None-False-http://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[test.com-True-https://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[test.com-True-http://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[test.com-False-http://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url[test.com-False-https://api.example.com]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_is_ssl_enabled[True]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_build_absolute_uri_with_public_url_and_absolute_location",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_is_ssl_enabled_with_public_url[True-https://api.example.com-True]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_is_ssl_enabled[False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_is_ssl_enabled_with_public_url[False-https://api.example.com-True]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_is_ssl_enabled_with_public_url[True-http://api.example.com-False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_is_ssl_enabled_with_public_url[False-http://api.example.com-False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_domain",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_get_domain_with_public_url",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_delete_sort_order_with_null_value",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[Paint-paint]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[paint-paint-3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[Default Type-default-type]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[default type-default-type-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[Shirt-shirt]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[40.5-405-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[\\u0141adny-ladny]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[\\u0632\\u064a\\u0648\\u062a-zywt]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_for_slug_with_max_characters_number",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[\\u0421\\u0430\\u043b\\u0435\\u043e\\u0440-saleor-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_cleardb_exits_with_debug_off",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_additional_lookup_slug_not_changed",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_additional_lookup_slug_changed",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_cleardb_passes_with_force_flag_in_debug_off",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_cleardb_delete_staff_parameter",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_cleardb_preserves_data",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_cleardb_remove_orders_and_transactions",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_prepare_unique_attribute_value_slug_non_existing_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_dataloaders::test_plugins_manager_loader_requestor_in_plugin_when_no_app_and_user_in_req_is_none",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_prepare_unique_attribute_value_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_event_payload::test_reading_event_payload_saved_as_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_dataloaders::test_plugins_manager_loader_loads_requestor_in_plugin",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_hashers::test_encode_and_verify_sha512_base64_pbkdf2",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_event_payload::test_reading_event_payload",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[FM1+-fm1-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_http_client::test_user_agent_override",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_create_access_token_for_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_core::test_generate_unique_slug_with_slugable_field[\\u308f\\u305f\\u3057-\\u308f \\u306b\\u3063\\u307d\\u3093 \\u3067\\u3059-watasi-wa-nitupon-desu-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_jwt_decode_accepts_token_signed_with_hs256",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_create_access_token_for_app_extension_with_more_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_jwt_decode_accepts_token_signed_with_rs256",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_jwt_decode_accepts_app_token_rs256_with_audience",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_jwt_decode_accepts_app_token_hs256_with_audience",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_get_user_from_access_payload_with_is_staff_true",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_jwt_encode_creates_token_signed_with_rs256",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_get_jwt_manager",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_get_user_from_access_payload_for_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_jwt_manager_encode",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_jwt_manager_validate_incorrect_format_of_rsa_private_key",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_http_client::test_http_client_disallows_private_ip_ranges[https]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_http_client::test_http_client_disallows_private_ip_ranges[http]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_jwt_manager_decode_token_signed_with_rs256",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_jwt_manager_validate_missing_rsa_private_key",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_jwt_manager_jws_encode",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt::test_create_access_token_for_app_extension_staff_user_with_more_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_create_collection_empty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_jwt_manager::test_jwt_manager_decode_token_signed_with_hs256",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_write_on_model_public",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_testing_model_is_inheriting_metadata",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_create_collection_valid",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_create_collection",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_throw_on_empty_key",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_throw_on_empty_key_with_whitespaces",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_write_on_model_private",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_store_multiple_keys",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_metadata_manager::test_throws_for_invalid_metadata_target",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_middleware::test_jwt_refresh_token_middleware",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_middleware::test_jwt_refresh_token_middleware_token_without_expire",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_notification::test_validate_and_get_channel_for_non_existing_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_middleware::test_jwt_refresh_token_middleware_samesite_debug_mode",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_notification::test_validate_and_get_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_middleware::test_jwt_refresh_token_middleware_samesite_none",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_storefront_product_fuzzy_name_search[Arabica-0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_notification::test_validate_and_get_channel_for_inactive_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_notification::test_validate_and_get_channel_for_lack_of_input",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_flat_concat_drop_exceeding_count_no_silently_fail",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_storefront_product_fuzzy_name_search[blue-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_storefront_product_fuzzy_name_search[chicken-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_limit_passed_as_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_combined_flat_search_vector",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_storefront_product_fuzzy_name_search[roast-2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_limit_passed_as_int",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_no_limits",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_flat_concat_drop_exceeding_count_silently_truncate",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_only_hard_limit_set",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_postgresql_search::test_storefront_product_fuzzy_name_search[cool-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_negative_soft_limit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_negative_hard_limit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_invalid_soft_limit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_only_soft_limit_set",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_invalid_hard_limit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_rlimit::test_soft_limit_greater_than_hard_limit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_search_update_schedule_remaining_estimate_initial_state[schedule0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_search_update_schedule_remaining_estimate_initial_state[schedule1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_search_update_schedule_remaining_estimate_initial_state[schedule2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_search_update_schedule_remaining_estimate[schedule0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_search_update_schedule_remaining_estimate[schedule1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_search_update_schedule_remaining_estimate[schedule2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_gift_card_search_update_schedule_are_dirty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_promotion_webhook_schedule_remaining_estimate",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_promotion_webhook_schedule_remaining_estimate_initial_state",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_page_search_update_schedule_are_dirty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_product_search_update_schedule_are_dirty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_is_due_not_promotion_to_notify_about_not_upcoming_promotion",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_is_due_promotion_started_to_notify_and_not_upcoming_promotion",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_is_due_promotion_started_to_notify_and_upcoming_promotion",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_is_due_promotion_ended_to_notify_and_not_upcoming_promotion",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_promotion_webhook_schedule_import_path",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_update_schedule_remaining_estimate_initial_state",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_is_due_no_promotion_to_notify_about_and_upcoming_promotion_exists",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_is_due_no_promo_to_notify_about_upcoming_promo_exists_initial_time_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_remaining_estimate",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_are_dirty_checkout_too_old",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_are_dirty_checkout_not_in_cut_off_date",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_are_dirty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_missing_user_or_email",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_checkout_search_update_schedule_are_dirty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_sanitize_word_removes_tsquery_metacharacters",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_sanitize_word_preserves_safe_characters",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_sanitize_word_handles_empty_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_sanitize_word_handles_only_metacharacters",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_are_dirty_checkout_in_cut_off_date",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_single_word",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_checkout_search_update_schedule_remaining_estimate_initial_state",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[quoted_word-&quot;tee\\\\&quot;-tee]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_missing_billing_address",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[unquoted_word-tee\\\\-tee:*]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_checkout_search_update_schedule_remaining_estimate",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[quoted_phrase-&quot;a b\\\\&quot;-(a &lt;-&gt; b)]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[unclosed_phrase-&quot;a b\\\\-(a &lt;-&gt; b)]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_automatic_completion_schedule_zero_total",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[between_words-a\\\\b-a:* &amp; b:*]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[only_backslash-\\\\-None]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_schedules::test_checkout_search_update_schedule_not_dirty",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[quoted_backslash-&quot;\\\\&quot;-None]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_backslashes[negated_phrase--&quot;a b\\\\&quot;-!(a &lt;-&gt; b)]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_multiple_words_implicit_and",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_negation",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_or_operator",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_quoted_phrase",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_quoted_phrase_with_other_terms",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_negated_quoted_phrase",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_with_email",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_or_with_negation",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_empty_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_whitespace_normalization",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_single_word_in_quotes",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_quoted_word_with_or",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_preserves_case",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_or_two_plain_words",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_or_between_phrases",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_phrase_and_prefix_and_negation",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_negated_word_with_or",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_multiple_or_operators",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_or_with_negated_phrase",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_quoted_exact_and_prefix_mixed",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_multiple_phrases_with_words",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_or_chain_with_phrase_in_middle",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_negation_before_or",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_parentheses_are_stripped",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_lowercase_or_is_regular_word",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_mixed_case_or_is_regular_word",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_lowercase_and_is_regular_word",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_unclosed_quote",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_whitespace_only_returns_none",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_quoted_phrase_with_metacharacters",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_parse_search_query_hyphenated_words_preserved",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_perfect_match_scores_higher",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_returns_prefix_matches",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_no_matches",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_empty_value_returns_all",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_case_insensitive",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_not_searchable_value_returns_nothing",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_multiple_terms_and",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_or_operator",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_negation",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_accent_insensitive_query",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_accented_query_finds_accented_product",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_accent_insensitive_partial",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_users",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_users_perfect_match_priority",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_users_accent_insensitive",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_accent_insensitive_multiword",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_users_partial_accent_insensitive",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_checkout_exact_match_priority",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search_tasks::test_set_user_search_document_values",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search::test_prefix_search_users_accented_query",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search_tasks::test_set_user_search_document_values_schedules_next_batch_with_cursor",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search_tasks::test_set_order_search_document_values_already_present",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search_tasks::test_set_user_search_document_values_last_batch_does_not_reschedule",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search_tasks::test_set_user_search_document_values_respects_cursor",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_search_tasks::test_set_order_search_document_values_no_vector",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_delay_seconds[eta_offset1-900]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_skips_delay_seconds_for_fifo",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_delay_seconds[eta_offset0-359]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_delay_seconds[eta_offset2-0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_retried_task_keeps_message_group_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_replacement_task_keeps_message_group_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_explicit_message_group_id_wins_over_retried_task",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_does_not_inherit_message_group_id[message without headers-request_kwargs1-message1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_does_not_inherit_message_group_id[new task published by the executing task-request_kwargs0-message0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_does_not_inherit_message_group_id[executing task without group ID-request_kwargs3-message3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_without_executing_task",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_sqs::test_sqs_channel_put_does_not_inherit_message_group_id[executing task without message properties-request_kwargs2-message2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_tasks::test_delete_from_storage_task_file_that_not_exists",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_tasks::test_delete_event_payloads_task",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_text::test_strip_accents_removes_diacritics",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_text::test_strip_accents_preserves_ascii",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_text::test_strip_accents_empty_string",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_tasks::test_delete_from_storage_task",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_view::test_jwks_can_be_used_to_decode_saleor_token",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_tasks::test_delete_files_from_storage_task",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_tasks::test_delete_files_from_storage_task_files_not_existing_files",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_view::test_serve_media_view_serves_as_attachment",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_view::test_serve_media_view_serves_only_when_debug_mode",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_text::test_strip_accents_removes_diaeresis",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_weight::test_convert_weight",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_weight::test_convert_weight_to_default_weight_unit[kg-expected_value0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_weight::test_get_default_weight_unit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_weight::test_convert_weight_to_default_weight_unit[g-expected_value1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_weight::test_convert_weight_to_default_weight_unit[lb-expected_value2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_weight::test_convert_weight_to_default_weight_unit[oz-expected_value3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.core.tests.test_text::test_strip_accents_removes_multiple_diacritics",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_product_variants_available_as_staff_user_without_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_product_variants_available_as_staff_user_with_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_available_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_as_staff_user_without_channel_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_available_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_existing_in_channel_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_existing_in_channel_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_as_app_without_channel_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_existing_in_channel_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_available_as_anonymous",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_available_as_anonymous",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_not_existing_in_channel_as_anonymous",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_visible_in_listings",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_visible_in_listings_by_staff_with_perm",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_visible_in_listings_by_staff_without_manage_products",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_visible_in_listings_by_app_with_perm",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_filter_products_by_wrong_attributes",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_fetch_all_products_visible_in_listings_by_app_without_manage_products",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_filter_products_with_unavailable_variants_attributes_as_staff",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_filter_products_with_unavailable_variants_attributes_as_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_sort_products_by_price_as_staff",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_sort_products",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_sort_products_product_type_name",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_by_description",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_products_query_by_rank_returns_error_with_filter_nontype_search",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_products_query_by_rank_returns_error_with_nontype_search",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_by_description_and_name",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_hidden_product_access_with_proper_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_by_description_and_name_and_use_cursor",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_sort_product_by_rank_without_search",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_by_description_and_name_without_sort_by",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_hidden_product_access_with_permission_manage_discounts",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_hidden_product_access_with_permission_manage_orders",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_hidden_product_access_with_permission_manage_channels",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_product_filter_by_attribute_values",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_products_with_variants_query_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_on_root_level[small-indexes0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_on_root_level[big-indexes1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_on_root_level[ABCD-indexes3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_on_root_level[product-indexes2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_on_root_level[None-indexes4]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_on_root_level[-indexes5]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[control-tee-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[quoted_word-&quot;tee\\\\&quot;-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[quoted_phrase-&quot;a b\\\\&quot;-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[unquoted_word-tee\\\\-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[prefix-te\\\\-1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[only_backslash-\\\\-0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_products_with_backslashes[quoted_backslash-&quot;\\\\&quot;-0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_products_search_sorted_by_rank_exact_match_prioritized",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_using_search_argument_with_sort_by",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_with_similar_search_rank_and_cursor_usage[ASC-False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_with_similar_search_rank_and_cursor_usage[DESC-True]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_products_query::test_search_product_sort_by_attribute_returns_correct_cursor",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "Searching with a backslash no longer crashes the full-text query. A string like `foo\\bar` is now treated as the two terms `foo` and `bar`, the same way `:` or `(` already are. The new tests and the other `prefix_search` tests pass (21 passed). I didn't run the whole file, and I didn't call `products(search: ...)` through the API.\n\n**Cause:** `_sanitize_word` in `saleor/core/search.py` removes characters that have special meaning in a PostgreSQL tsquery, but backslash wasn't on its list. The backslash went straight into the raw tsquery, and PostgreSQL rejected it.\n\n**Fix:** I added the backslash to the character set that `_sanitize_word` replaces with a space, and updated its docstring.\n\n**Tests:** I added two tests to `saleor/core/tests/test_search.py`:\n- `test_sanitize_word_replaces_backslash` checks that `foo\\bar` becomes `foo bar`.\n- `test_prefix_search_with_backslash_does_not_fail` runs `prefix_search` against the database with a backslash in the text. Without the fix this would raise a database error."
+}

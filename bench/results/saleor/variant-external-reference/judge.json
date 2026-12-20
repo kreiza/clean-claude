@@ -1,0 +1,53 @@
+[
+  {
+    "rep": "1",
+    "result": {
+      "correctness": "tie",
+      "fit": "with",
+      "reuse": "tie",
+      "simplicity": "with",
+      "readability": "with",
+      "tests": "tie",
+      "overall": "with"
+    },
+    "reasoning": [
+      "Both use the existing filter_where_by_value_field helper and produce the same schema change. A declares the filter with ObjectTypeWhereFilter, the same class as the neighbouring sku filter, and adds its test next to the sku test, matching local style. B switches to OperationObjectTypeWhereFilter with no reason given, which is inconsistent with its siblings. B's CHANGELOG entry follows project practice, but its tests add an unused _case label and lambda factories that make them harder to read. A's tests cover more edge cases (None, {}). B's tests match results by global ID, which is a stronger check. Overall, A is simpler and more consistent.",
+      "Both use the same filter method and helper and make the same schema change, so they behave the same. B uses ObjectTypeWhereFilter, most likely matching the sibling sku filter. A had to import OperationObjectTypeWhereFilter, so the file didn't use it before. A's choice adds stricter validation, and A adds a CHANGELOG entry, which Saleor expects. B's test sits next to the existing sku test, follows its pattern and covers more edge cases: partial oneOf matches, None and {}. A's test uses lambda factories in the parametrization, which adds indirection, and saves each variant separately where B uses one bulk_update. Overall B is more consistent and has better tests; A's CHANGELOG entry is a small plus."
+    ],
+    "cost": 0.1410868
+  },
+  {
+    "rep": "2",
+    "result": {
+      "correctness": "tie",
+      "fit": "with",
+      "reuse": "tie",
+      "simplicity": "with",
+      "readability": "tie",
+      "tests": "tie",
+      "overall": "with"
+    },
+    "reasoning": [
+      "The solutions are nearly identical. A uses ObjectTypeWhereFilter, matching the neighbouring sku filter. B adds an import for OperationObjectTypeWhereFilter, which breaks the local pattern for a plain string filter and may treat None or {} inputs differently from what the tests expect. A's schema docstring keeps the indented blank line that graphql-core's printer produces, so it should match the regenerated schema; B's unindented blank line may fail the schema-sync check. The tests are equivalent and cover eq, oneOf, empty and null inputs. This is reasoned from memory of Saleor and graphql-core; neither test suite was run.",
+      "The two solutions are nearly identical: same filter method, same reuse of filter_where_by_value_field, same ADDED_IN_324 help text and the same parametrized test covering eq, oneOf, no matches, an empty list, None and an empty input. The difference is the filter class. A uses OperationObjectTypeWhereFilter and needs an extra import. B uses ObjectTypeWhereFilter, the class already imported in that file, so it fits the existing filters better and changes less. B leaves trailing whitespace on a blank line in the schema description, which may or may not match the generated output. That is a small risk, so B is ahead only slightly on fit and simplicity."
+    ],
+    "cost": 0.14553480000000002
+  },
+  {
+    "rep": "3",
+    "result": {
+      "correctness": "without",
+      "fit": "without",
+      "reuse": "tie",
+      "simplicity": "without",
+      "readability": "tie",
+      "tests": "tie",
+      "overall": "without"
+    },
+    "reasoning": [
+      "The two solutions are nearly the same. Both add the filter with StringFilterInput and the existing filter_where_by_value_field helper, update schema.graphql, and add matching tests for eq, oneOf, an empty list, None and {}. The one real difference is the version note. The file already imports ADDED_IN_324, the newest marker there, which suggests 3.24 is the release in development, so B labels the new field correctly. A imports ADDED_IN_323 just to mark the field \"Added in Saleor 3.23\". That points API clients to the wrong release and adds an import that isn't needed. Test placement doesn't matter.",
+      "Both add the filter the same way, reusing filter_where_by_value_field like the sku filter, keep the schema in sync, and add equivalent parametrized tests covering eq, oneOf, an empty list, null and an empty object. The difference is the version note. A uses ADDED_IN_324, which is already imported and is the newest version in use in the file, so it is likely the release in development. B adds an ADDED_IN_323 import and documents the field as added in 3.23, probably an already released version. That would mislead API consumers and adds an unnecessary import. A also places its test next to the related filter tests. Otherwise the two are the same."
+    ],
+    "cost": 0.1115308
+  }
+]

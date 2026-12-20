@@ -1,0 +1,209 @@
+diff --git a/src/dispatch/case/priority/service.py b/src/dispatch/case/priority/service.py
+index 8333009b2..3c6576a8a 100644
+--- a/src/dispatch/case/priority/service.py
++++ b/src/dispatch/case/priority/service.py
+@@ -85,13 +85,12 @@ def get_by_name_or_default(
+     *, db_session, project_id: int, case_priority_in=CasePriorityRead
+ ) -> CasePriority:
+     """Returns a case priority based on a name or the default if not specified."""
+-    if case_priority_in:
+-        if case_priority_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                case_priority_in=case_priority_in,
+-            )
++    if case_priority_in and case_priority_in.name:
++        case_priority = get_by_name(
++            db_session=db_session, project_id=project_id, name=case_priority_in.name
++        )
++        if case_priority:
++            return case_priority
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/case/severity/service.py b/src/dispatch/case/severity/service.py
+index caf932b6b..e814b6f1e 100644
+--- a/src/dispatch/case/severity/service.py
++++ b/src/dispatch/case/severity/service.py
+@@ -77,13 +77,12 @@ def get_by_name_or_default(
+     *, db_session, project_id: int, case_severity_in=CaseSeverityRead
+ ) -> CaseSeverity:
+     """Returns a case severity based on a name or the default if not specified."""
+-    if case_severity_in:
+-        if case_severity_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                case_severity_in=case_severity_in,
+-            )
++    if case_severity_in and case_severity_in.name:
++        case_severity = get_by_name(
++            db_session=db_session, project_id=project_id, name=case_severity_in.name
++        )
++        if case_severity:
++            return case_severity
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/case/type/service.py b/src/dispatch/case/type/service.py
+index 5f7decedd..e78c05178 100644
+--- a/src/dispatch/case/type/service.py
++++ b/src/dispatch/case/type/service.py
+@@ -58,11 +58,12 @@ def get_by_name_or_raise(*, db_session, project_id: int, case_type_in=CaseTypeRe
+ 
+ def get_by_name_or_default(*, db_session, project_id: int, case_type_in=CaseTypeRead) -> CaseType:
+     """Returns a case type based on a name or the default if not specified."""
+-    if case_type_in:
+-        if case_type_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session, project_id=project_id, case_type_in=case_type_in
+-            )
++    if case_type_in and case_type_in.name:
++        case_type = get_by_name(
++            db_session=db_session, project_id=project_id, name=case_type_in.name
++        )
++        if case_type:
++            return case_type
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/incident/priority/service.py b/src/dispatch/incident/priority/service.py
+index b012fe582..553798834 100644
+--- a/src/dispatch/incident/priority/service.py
++++ b/src/dispatch/incident/priority/service.py
+@@ -79,13 +79,12 @@ def get_by_name_or_default(
+     *, db_session, project_id: int, incident_priority_in=IncidentPriorityRead
+ ) -> IncidentPriority:
+     """Returns a incident priority based on a name or the default if not specified."""
+-    if incident_priority_in:
+-        if incident_priority_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                incident_priority_in=incident_priority_in,
+-            )
++    if incident_priority_in and incident_priority_in.name:
++        incident_priority = get_by_name(
++            db_session=db_session, project_id=project_id, name=incident_priority_in.name
++        )
++        if incident_priority:
++            return incident_priority
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/incident/severity/service.py b/src/dispatch/incident/severity/service.py
+index f8fc37d69..dac8fdbd6 100644
+--- a/src/dispatch/incident/severity/service.py
++++ b/src/dispatch/incident/severity/service.py
+@@ -87,13 +87,12 @@ def get_by_name_or_default(
+     *, db_session, project_id: int, incident_severity_in=IncidentSeverityRead
+ ) -> IncidentSeverity:
+     """Returns an incident severity based on a name or the default if not specified."""
+-    if incident_severity_in:
+-        if incident_severity_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session,
+-                project_id=project_id,
+-                incident_severity_in=incident_severity_in,
+-            )
++    if incident_severity_in and incident_severity_in.name:
++        incident_severity = get_by_name(
++            db_session=db_session, project_id=project_id, name=incident_severity_in.name
++        )
++        if incident_severity:
++            return incident_severity
+ 
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+diff --git a/src/dispatch/incident/type/service.py b/src/dispatch/incident/type/service.py
+index b27bc46f6..955dbe49d 100644
+--- a/src/dispatch/incident/type/service.py
++++ b/src/dispatch/incident/type/service.py
+@@ -84,11 +84,12 @@ def get_by_name_or_default(
+     *, db_session, project_id: int, incident_type_in=IncidentTypeRead
+ ) -> IncidentType:
+     """Returns a incident_type based on a name or the default if not specified."""
+-    if incident_type_in:
+-        if incident_type_in.name:
+-            return get_by_name_or_raise(
+-                db_session=db_session, project_id=project_id, incident_type_in=incident_type_in
+-            )
++    if incident_type_in and incident_type_in.name:
++        incident_type = get_by_name(
++            db_session=db_session, project_id=project_id, name=incident_type_in.name
++        )
++        if incident_type:
++            return incident_type
+     return get_default_or_raise(db_session=db_session, project_id=project_id)
+ 
+ 
+diff --git a/src/dispatch/organization/service.py b/src/dispatch/organization/service.py
+index ba4b7679b..75e4c6e72 100644
+--- a/src/dispatch/organization/service.py
++++ b/src/dispatch/organization/service.py
+@@ -85,10 +85,11 @@ def get_by_slug_or_raise(*, db_session, organization_in: OrganizationRead) -> Or
+ 
+ def get_by_name_or_default(*, db_session, organization_in: OrganizationRead) -> Organization:
+     """Returns a organization based on a name or the default if not specified."""
+-    if organization_in.name:
+-        return get_by_name_or_raise(db_session=db_session, organization_in=organization_in)
+-    else:
+-        return get_default_or_raise(db_session=db_session)
++    if organization_in and organization_in.name:
++        organization = get_by_name(db_session=db_session, name=organization_in.name)
++        if organization:
++            return organization
++    return get_default_or_raise(db_session=db_session)
+ 
+ 
+ def get_all(*, db_session) -> list[Organization | None]:
+diff --git a/src/dispatch/project/service.py b/src/dispatch/project/service.py
+index d5c505d71..a397d0a6e 100644
+--- a/src/dispatch/project/service.py
++++ b/src/dispatch/project/service.py
+@@ -57,9 +57,10 @@ def get_by_name_or_raise(*, db_session: Session, project_in: ProjectRead) -> Pro
+ 
+ def get_by_name_or_default(*, db_session, project_in: ProjectRead) -> Project:
+     """Returns a project based on a name or the default if not specified."""
+-    if project_in:
+-        if project_in.name:
+-            return get_by_name_or_raise(db_session=db_session, project_in=project_in)
++    if project_in and project_in.name:
++        project = get_by_name(db_session=db_session, name=project_in.name)
++        if project:
++            return project
+     return get_default_or_raise(db_session=db_session)
+ 
+ 
+diff --git a/tests/signal/test_signal_service.py b/tests/signal/test_signal_service.py
+index f267046c0..ace4f2c45 100644
+--- a/tests/signal/test_signal_service.py
++++ b/tests/signal/test_signal_service.py
+@@ -90,7 +90,7 @@ def test_create(session, project, case_priority, case_type, service, tag, entity
+     )
+     with pytest.raises(ValidationError) as exc_info:
+         create(db_session=session, signal_in=signal_in)
+-    assert "Value error, Case priority not found:" in str(exc_info.value)
++    assert "Value error, No default case priority defined." in str(exc_info.value)
+ 
+ 
+ def test_update(session, project, signal, case_priority, case_type, service, tag, entity_type):
+@@ -262,7 +262,7 @@ def test_update__add_filter(
+             signal=signal,
+             signal_in=signal_in,
+         )
+-    assert "Value error, Case priority not found:" in str(exc_info.value)
++    assert "Value error, No default case priority defined." in str(exc_info.value)
+ 
+ 
+ def test_update__delete_filter(
+@@ -345,7 +345,7 @@ def test_update__delete_filter(
+             signal=signal,
+             signal_in=signal_in,
+         )
+-    assert "Value error, Case priority not found:" in str(exc_info.value)
++    assert "Value error, No default case priority defined." in str(exc_info.value)
+ 
+ 
+ def test_delete(session, signal):

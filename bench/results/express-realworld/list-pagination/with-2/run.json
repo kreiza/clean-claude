@@ -1,0 +1,177 @@
+{
+  "repo": "express-realworld",
+  "task": "list-pagination",
+  "arm": "with",
+  "rep": "2",
+  "model": "sonnet",
+  "base": "fd9fc26d0f487e640d8f1271eb04f49049901657",
+  "approvals": [],
+  "results": [
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile not followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/tag.service.test.ts::should return a list of strings",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects limit=abc with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects limit=0 with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects limit=-5 with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects limit=101 with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects limit=1.5 with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects offset=-1 with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects offset=x with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::does not reject valid values {}",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::does not reject valid values {&quot;limit&quot;:&quot;1&quot;,&quot;offset&quot;:&quot;0&quot;}",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::does not reject valid values {&quot;limit&quot;:&quot;100&quot;,&quot;offset&quot;:&quot;50&quot;}",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the favorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the unfavorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should create new user ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty email ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty password ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an exception when creating a new user with already existing user on same username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the email is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the password is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when no user is found",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error if the password is wrong",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::invalid pagination on /articles is 422 naming the parameter",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::invalid pagination on /articles/feed is 422 naming the parameter",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::valid pagination on /articles still works",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/list-pagination.bench.test.ts::valid pagination on /articles/feed still works",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "`GET /api/articles` and `GET /api/articles/feed` now validate `limit` and `offset`. The new article tests and all three `run-checks` checks (eslint, tsc, prisma-validate) pass.\n\n- **Rules:** `limit` is an integer from 1 to 100 (default 10). `offset` is an integer of 0 or more (default 0).\n- **Rejected values:** `abc`, `1.5`, `''`, `1e1`, ` 5 ` and repeated params like `limit=1&limit=2` all get a 422.\n- **Error format:** a bad value returns `{\"errors\": {\"limit\": [\"must be between 1 and 100\"]}}`. A non-integer says `must be an integer`, and a negative `offset` says `must be at least 0`.\n- **Where:** `parseIntegerParam` and `parsePagination` are new in `article.service.ts` and used by both `getArticles` and `getFeed`. `getFeed` now takes the query object instead of two numbers, and the controller passes `req.query`.\n- **Tests:** I added tests in `src/tests/services/article.service.test.ts` for invalid values on both endpoints and for valid values not being rejected. They use mocked Prisma, so they check the service functions rather than the HTTP route.\n- **Existing failures:** `auth.service.test.ts` has 5 failing tests, mostly Prisma \"record not found\" errors. I didn't check whether they fail without my change, because I couldn't run a stash comparison. I didn't touch any auth code."
+}

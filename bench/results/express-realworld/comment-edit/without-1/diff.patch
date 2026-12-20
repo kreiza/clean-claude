@@ -1,0 +1,169 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..ea5b80c 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -12,6 +12,7 @@ import {
+   getFeed,
+   unfavoriteArticle,
+   updateArticle,
++  updateComment,
+ } from './article.service';
+ 
+ const router = Router();
+@@ -180,6 +181,33 @@ router.post(
+   },
+ );
+ 
++/**
++ * Update comment
++ * @auth required
++ * @route {PUT} /articles/:slug/comments/:id
++ * @param slug slug of the article (based on the title)
++ * @param id id of the comment
++ * @bodyparam body new content of the comment
++ * @returns comment updated comment
++ */
++router.put(
++  '/articles/:slug/comments/:id',
++  auth.required,
++  async (req: Request, res: Response, next: NextFunction) => {
++    try {
++      const comment = await updateComment(
++        req.body?.comment?.body,
++        req.params.slug,
++        Number(req.params.id),
++        req.auth?.user?.id,
++      );
++      res.status(200).json({ comment });
++    } catch (error) {
++      next(error);
++    }
++  },
++);
++
+ /**
+  * Delete comment
+  * @auth required
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..01096e2 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -524,6 +524,66 @@ export const addComment = async (body: string, slug: string, id: number) => {
+   };
+ };
+ 
++export const updateComment = async (
++  body: string | undefined,
++  slug: string,
++  commentId: number,
++  userId: number,
++) => {
++  const article = await prisma.article.findUnique({ where: { slug }, select: { id: true } });
++  if (!article) {
++    throw new HttpException(404, {});
++  }
++
++  const existing = Number.isInteger(commentId)
++    ? await prisma.comment.findFirst({
++        where: { id: commentId, articleId: article.id },
++        select: { authorId: true },
++      })
++    : null;
++  if (!existing) {
++    throw new HttpException(404, {});
++  }
++
++  if (existing.authorId !== userId) {
++    throw new HttpException(403, {
++      message: 'You are not authorized to edit this comment',
++    });
++  }
++
++  if (typeof body !== 'string' || !body.trim()) {
++    throw new HttpException(422, { errors: { body: ["can't be blank"] } });
++  }
++
++  const comment = await prisma.comment.update({
++    where: { id: commentId },
++    data: { body, updatedAt: new Date() },
++    include: {
++      author: {
++        select: {
++          username: true,
++          bio: true,
++          image: true,
++          followedBy: true,
++        },
++      },
++    },
++  });
++
++  return {
++    id: comment.id,
++    createdAt: comment.createdAt,
++    updatedAt: comment.updatedAt,
++    body: comment.body,
++    author: {
++      username: comment.author.username,
++      bio: comment.author.bio,
++      image: comment.author.image,
++      following: comment.author.followedBy.some((follow: any) => follow.id === userId),
++    },
++  };
++};
++
+ export const deleteComment = async (id: number, userId: number) => {
+   const comment = await prisma.comment.findFirst({
+     where: {
+diff --git a/src/tests/services/article.service.test.ts b/src/tests/services/article.service.test.ts
+index 4f39562..5f70eac 100644
+--- a/src/tests/services/article.service.test.ts
++++ b/src/tests/services/article.service.test.ts
+@@ -3,6 +3,7 @@ import {
+   deleteComment,
+   favoriteArticle,
+   unfavoriteArticle,
++  updateComment,
+ } from '../../app/routes/article/article.service';
+ 
+ describe('ArticleService', () => {
+@@ -21,6 +22,39 @@ describe('ArticleService', () => {
+     });
+   });
+ 
++  describe('updateComment', () => {
++    test('404 for unknown article', async () => {
++      // @ts-ignore
++      prismaMock.article.findUnique.mockResolvedValue(null);
++      await expect(updateComment('x', 'nope', 1, 1)).rejects.toMatchObject({ errorCode: 404 });
++    });
++
++    test('404 when comment is not on the article', async () => {
++      // @ts-ignore
++      prismaMock.article.findUnique.mockResolvedValue({ id: 1 });
++      // @ts-ignore
++      prismaMock.comment.findFirst.mockResolvedValue(null);
++      await expect(updateComment('x', 'a', 1, 1)).rejects.toMatchObject({ errorCode: 404 });
++    });
++
++    test('403 for non-author', async () => {
++      // @ts-ignore
++      prismaMock.article.findUnique.mockResolvedValue({ id: 1 });
++      // @ts-ignore
++      prismaMock.comment.findFirst.mockResolvedValue({ authorId: 2 });
++      await expect(updateComment('x', 'a', 1, 1)).rejects.toMatchObject({ errorCode: 403 });
++    });
++
++    test('422 for empty body', async () => {
++      // @ts-ignore
++      prismaMock.article.findUnique.mockResolvedValue({ id: 1 });
++      // @ts-ignore
++      prismaMock.comment.findFirst.mockResolvedValue({ authorId: 1 });
++      await expect(updateComment('', 'a', 1, 1)).rejects.toMatchObject({ errorCode: 422 });
++      await expect(updateComment(undefined, 'a', 1, 1)).rejects.toMatchObject({ errorCode: 422 });
++    });
++  });
++
+   describe('favoriteArticle', () => {
+     test('should return the favorited article', async () => {
+       // Given
