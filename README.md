@@ -4,6 +4,8 @@ Make AI coding agents write code the way a senior engineer on *your* project wou
 
 Works with Claude Code, Codex, Cursor, Gemini CLI and Copilot. Pairs with [superpowers](https://github.com/obra/superpowers).
 
+> **Measured, not promised.** In a blind A/B benchmark on 5 open-source repos (Python, Go and TypeScript, from small apps to a 300k-line platform), an AI reviewer preferred the agent's changes with clean-claude in **22 of 30** pairs, and without it in 6. clean-claude never lost on reuse and added no new lint warnings. On a FastAPI feature, the plain agent put database queries in the route handler in every run; with clean-claude, none did. Hidden tests passed at about the same rate either way, at roughly 1.6× the cost per task.
+
 ## Highlights
 
 - **Rules become checks.** "Routers never touch the database" becomes a lint rule that fails on commit, for every agent and every human.
