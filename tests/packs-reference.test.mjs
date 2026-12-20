@@ -266,3 +266,17 @@ test("every first-release technology from spec §7.3 has a pack", () => {
   const domains = packs.filter((p) => p.layer === "domain").map((p) => p.id).sort();
   assert.deepEqual(domains, ["backend-service", "cli-tool", "data-pipeline", "frontend-app", "game", "library-sdk", "systems-embedded"]);
 });
+
+test("I4: a Python service in a subdirectory of a polyglot repo is detected", () => {
+  const ids = detectIds({
+    "api/pyproject.toml": '[project]\nname = "api"\ndependencies = ["fastapi>=0.115", "sqlalchemy>=2.0"]\n',
+    "api/app/main.py": "from fastapi import FastAPI\n",
+    "web/package.json": '{"dependencies": {"react": "^19.0.0"}, "devDependencies": {"typescript": "^5.7.0"}}',
+  });
+  for (const id of ["python", "fastapi", "sqlalchemy", "typescript", "react"]) assert.ok(ids.includes(id), `missing ${id}: ${ids.join(", ")}`);
+});
+
+test("I4: requirements files in a subdirectory are detected too", () => {
+  const ids = detectIds({ "services/worker/requirements-dev.txt": "flask==3.1\npydantic>=2\n" });
+  for (const id of ["python", "flask", "pydantic"]) assert.ok(ids.includes(id), `missing ${id}: ${ids.join(", ")}`);
+});

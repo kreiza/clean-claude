@@ -75,7 +75,7 @@ const TRANSPORT_FORBIDDEN = [
 ];
 
 // The typescript pack's transport object, with its `files` extended to Nest's transports:
-files: ["src/**/*.controller.{ts,js}", "src/**/*.resolver.{ts,js}", "src/**/*.gateway.{ts,js}"],
+files: [/* ...existing, */ "src/**/*.resolver.{ts,js}", "src/**/*.gateway.{ts,js}"],
 ```
 
 - **What it catches:** injecting a *class* token (`constructor(private readonly invoices: InvoicesRepository)`, `PrismaService`) needs a value import, because `import type` erases the class Nest reads from decorator metadata. Token injection (`@InjectRepository(Invoice) repo: Repository<Invoice>`, `@InjectModel(...)`) can take its types via `import type`, so the rule catches it through the value import of the decorator from `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize` or `@mikro-orm/nestjs`. Custom string or symbol tokens declared in the project are not caught.

@@ -80,3 +80,5 @@ detect:
 - Rename the directories and `example.com/app` to the project's. A project that groups by feature (`internal/invoice/handler.go`, `internal/invoice/store.go`) can't separate layers by directory. Split each feature into `handler`/`store` subpackages first, or skip the rule and rely on review.
 
 No extra checks.json entry: this rule runs in the go pack's `golangci-lint` ratchet.
+
+Freshness tracks chi only (`upstream: go:github.com/go-chi/chi/v5`, `versions` is chi's range). Re-check the gin and echo idioms by hand when you bump `checked`.

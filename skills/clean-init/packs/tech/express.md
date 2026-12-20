@@ -79,7 +79,7 @@ checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) cover
 
 ```js
 // The typescript pack's transport object:
-files: ["src/routes/**", "src/routers/**", "src/middleware/**"],
+files: [/* ...existing, */ "src/routers/**", "src/middleware/**"],
 ```
 
 - `import { prisma } from "../db.js"` in a route is the most common Express layering leak, because the app factory makes the client easy to reach. It fails this rule.

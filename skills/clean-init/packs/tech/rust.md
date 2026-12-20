@@ -99,6 +99,6 @@ allow-unwrap-in-tests = true
 - **For a backlog in a few modules**, put `#![expect(clippy::unwrap_used, reason = "backlog")]` at the top of each module instead. Once its last violation is fixed, `unfulfilled_lint_expectations` fails the build, so the expectation can't outlive the backlog.
 - When adding a group, give it a lower priority (`pedantic = { level = "warn", priority = -1 }`). Otherwise clippy's deny-by-default `lint_groups_priority` fails the build as soon as one lint in the table overrides the group.
 
-**Layering:** clippy has no layering lint. Enforce it with workspace crates: the domain or service crate doesn't list `axum`, `actix-web` or `sqlx` in its `[dependencies]`, so Cargo's dependency graph is the check and a stray `use axum::...` fails to compile (E0433). In a single crate, layering is review only.
+**Layering:** clippy has no layering lint. Enforce it with workspace crates: the domain or service crate doesn't list `axum`, `actix-web` or `sqlx` in its `[dependencies]`, so Cargo's dependency graph is the check: a stray `use axum::...` fails to compile with E0432 (unresolved import), and a path like `axum::Router::new()` with E0433. In a single crate, layering is review only.
 
 **rustfmt, plain:** `{ "name": "rustfmt", "cmd": ["cargo", "fmt", "--check"] }`. At a virtual workspace root it checks every member, and it reads `rustfmt.toml` if the project has one.

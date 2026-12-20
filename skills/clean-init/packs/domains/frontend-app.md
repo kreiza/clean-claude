@@ -17,6 +17,7 @@ detect:
   - **Interactive custom widgets:** the WAI-ARIA pattern's role and keyboard support (Escape closes, arrows move, Enter and Space activate).
   - **Focus management:** move focus into a dialog, trap it there, and return it to the trigger on close; move focus to new content after a route change or an error.
   - Errors are announced (`aria-describedby`, `aria-live`), not only colored. Images have `alt` (`alt=""` if decorative).
+  - *When not to:* never relaxed. Internal tools still need keyboard access and labelled inputs.
 - **Design-system reuse map.** Before writing UI, find what exists: the component library (`components/ui/`, a shared package, shadcn/Radix/Headless UI/MUI/Vuetify/PrimeVue), the design tokens (CSS custom properties, the Tailwind theme, a tokens file) and layout primitives. Record the map in the project profile. New UI composes these. A new primitive is added to the shared library, once, with its variants.
   - *When not to:* if no design system exists yet, don't invent a token layer for a first screen. Reuse whatever the second screen would copy, and extract it then.
 - **Forms:** validate with the same schema the server uses where possible. Show errors next to the field, keep user input on failure, and never trust client validation alone.

@@ -52,7 +52,7 @@ detect:
 
 ## LLM anti-patterns
 
-- **`"use client"` at the top of `page.tsx` or `layout.tsx`**, Every module it imports becomes client code. Server components passed in as `children` still render on the server.
+- **`"use client"` at the top of `page.tsx` or `layout.tsx`:** every module it imports becomes client code. Server components passed in as `children` still render on the server.
 - **`useEffect(() => fetch("/api/invoices"))` in a client component**, backed by a route handler that queries the DB. A server component that calls the DAL does this in one step, with no API route and no loading flicker.
 - **Server Actions that trust their input:** no schema parse, no auth check, a `userId` read from a hidden form field, and the updated DB row returned.
 - **Secrets in `NEXT_PUBLIC_*`** (`NEXT_PUBLIC_STRIPE_SECRET_KEY`, `NEXT_PUBLIC_DATABASE_URL`), or `process.env.API_KEY` read in a client component (it's `undefined` there, so the model adds the prefix next). Also runtime-configurable values put in `NEXT_PUBLIC_*`: they are frozen at build time.
@@ -84,9 +84,11 @@ extends: [/* ...typescript + react entries, */ nextPlugin.configs["core-web-vita
 // components may all be server code, so they go here, and only the DAL touches the DB.
 // Drop the react pack's client-UI object and move its globs into this list. No "**/server/**" entry.
 files: [/* ...existing, */ "app/**", "src/app/**", "components/**", /* ...the react client-UI globs */],
+ignores: ["src/**/*.service.{ts,js}"],   // the prisma pack's services object owns these
 ```
 
 - **Client boundary, plain:** `import "server-only"` at the top of every DAL and secret-reading module. `next build` then fails when a `"use client"` module imports it, directly or through another file. Run `next build` in CI. It is plain (it must pass today) and usually already exists.
+- **Disjoint globs:** `ignores` keeps `src/app/**/x.service.ts` out of the transport object, so a service file gets only the prisma pack's services rule (repositories allowed, Prisma not), whatever the object order.
 - **Layering:** `import { db } from "@/lib/db"` or `@prisma/client` in a page, action or route handler fails. `import type` passes, and so does importing the DAL (`@/data/invoices`, or `~/server/…` in T3-style apps).
 - `@next/eslint-plugin-next` 16 exports flat configs (`recommended`, `core-web-vitals`; `*-legacy` for eslintrc) and runs on ESLint 10. `eslint-config-next`, which `create-next-app` installs, also bundles `eslint-plugin-react`, `jsx-a11y` and `import`, which peer on ESLint ≤ 9. A project using it stays on ESLint 9. Use one or the other, not both.
 - `next lint` no longer exists in 16 (`npx @next/codemod@canary next-lint-to-eslint-cli .` migrates the script), and `next build` doesn't lint. The ESLint ratchet entry is the lint check.

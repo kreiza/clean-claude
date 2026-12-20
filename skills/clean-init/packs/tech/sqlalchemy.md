@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: SQLAlchemy 2.0 style, session ownership, repositories that don't commit, and N+1 avoidance
 detect:
-  files: [pyproject.toml, "requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt"]
   contains: [sqlalchemy]
 ---
 ## Idioms
@@ -83,15 +83,15 @@ detect:
 
 ## Checks
 
-import-linter `layers` contract: a native baseline via `ignored_imports`, run as a plain check (it shares the `import-linter` entry from the fastapi pack).
+import-linter `layers` contract: a native baseline via `ignored_imports`, run as a plain check (it shares the framework pack's `import-linter` entry: fastapi or flask).
 
 ```toml
 [[tool.importlinter.contracts]]
 name = "Transport -> service -> repository"
 type = "layers"
 layers = [
-  "<project_pkg>.routers",
-  "<project_pkg>.services",
+  "<project_pkg>.<transport_pkg>",   # routers (FastAPI) or blueprints (Flask)
+  "(<project_pkg>.services)",        # parentheses: optional, the contract still runs if it doesn't exist yet
   "<project_pkg>.repositories",
 ]
 ignored_imports = [
@@ -99,7 +99,8 @@ ignored_imports = [
 ]
 ```
 
-- `layers` stops lower layers importing higher ones. It does **not** stop routers importing repositories directly. The fastapi pack's `forbidden` contract does, because it lists `<project_pkg>.repositories`. Thin-CRUD exceptions (backend-service `Relax`) go in that contract's `ignored_imports` and are recorded in the profile.
+- `layers` stops lower layers importing higher ones. It does **not** stop transport importing repositories directly. The framework pack's `forbidden` contract does, because it lists `<project_pkg>.repositories`. Thin-CRUD exceptions (backend-service `Relax`) go in that contract's `ignored_imports` and are recorded in the profile.
+- A layer that isn't in parentheses must exist, or lint-imports fails with `Missing layer`. Wrap any layer the project doesn't have yet.
 - Feature-package layouts (`<project_pkg>/billing/{router,service,repository}.py`) use `containers = ["<project_pkg>.billing", ...]` with `layers = ["router", "service", "repository"]`.
-- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports` and set `unmatched_ignore_imports_alerting = "none"`.
+- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports`.
 - Models and schemas modules sit outside the layers and may be imported by any of them.

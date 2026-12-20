@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py", "**/templates/**/*.html"]
 summary: Managers as the query layer, explicit transactions and N+1-free views for Django and the Django ORM (plus DRF if used)
 detect:
-  files: [pyproject.toml, "requirements*.txt", "**/manage.py"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/manage.py"]
   contains: [django]
 ---
 ## Idioms
@@ -106,7 +106,8 @@ ignored_imports = [
 { "name": "import-linter", "cmd": ["lint-imports"] }
 ```
 
-- `ignored_imports` and `allowed_imports` need import-linter ≥ 2.18. On older versions, use `ignore_imports` for both lists and set `unmatched_ignore_imports_alerting = "none"`.
+- Use the project's runner: `["uv", "run", "lint-imports"]` or `["poetry", "run", "lint-imports"]`. Bare `lint-imports` works only where the project venv is active, because the package must be importable.
+- `ignored_imports` and `allowed_imports` need import-linter ≥ 2.18. On older versions, use `ignore_imports` for both lists and set `unmatched_ignore_imports_alerting = "none"` in that contract: an app whose views never import its own models leaves its `allowed_imports` line unmatched, which fails the contract.
 - Apps at the repo root instead of under one package: `root_packages = ["billing", "accounts"]` and patterns like `"*.views"`, `"billing.** -> billing.**"`.
 - Add DRF modules to `source_modules` if they're separate (`"<project_pkg>.*.api"`, `"<project_pkg>.*.viewsets"`).
 - Query-free templates and serializers have no import-level check; review them, and use `assertNumQueries` in tests (`FETCH_RAISE` on 6.1+ misses reverse-FK and M2M loops).

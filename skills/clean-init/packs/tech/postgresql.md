@@ -8,7 +8,7 @@ checked: 2026-12-20
 applies: ["**/*.py", "**/*.sql"]
 summary: PostgreSQL schema choices that models get wrong: constraints in the database, money, time and indexes
 detect:
-  files: [pyproject.toml, "requirements*.txt", "docker-compose*.yml", "*.sql", package.json]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "docker-compose*.yml", "*.sql", "**/package.json"]
   contains: [psycopg, asyncpg, postgres]
 ---
 ## Idioms

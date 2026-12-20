@@ -74,6 +74,7 @@ const TRANSPORT_FORBIDDEN = [/* ...the typescript pack's entries, */ "drizzle-or
 {
   // Client UI (SPA): no persistence and no server code. Globs disjoint from the transport object's.
   files: ["src/components/**", "src/features/**", "src/hooks/**", "src/pages/**"],
+  ignores: ["src/**/*.service.{ts,js}"],   // the prisma pack's services object owns these
   rules: {
     "no-restricted-imports": ["error", { patterns: [{
       group: [...TRANSPORT_FORBIDDEN, "**/server/**"],
@@ -85,5 +86,6 @@ const TRANSPORT_FORBIDDEN = [/* ...the typescript pack's entries, */ "drizzle-or
 ```
 
 - `flat.recommended` (eslint-plugin-react-hooks 7.x) contains `rules-of-hooks`, `exhaustive-deps` (warn by default; set to error above) and the compiler rules (`set-state-in-effect`, `static-components`, `purity`, `refs`, `immutability`…). Use `configs.recommended` only with legacy eslintrc. It works on ESLint 9 and 10.
+- **Disjoint globs:** `ignores` keeps `*.service.ts` files (e.g. `src/features/billing/billing.service.ts`) out of this object, so each file gets exactly one `no-restricted-imports`, the prisma pack's services rule, whatever the object order.
 - **Layering:** a component that imports `../server/billing`, `@/lib/db` or `@prisma/client` fails. `import type` and imports of `@/api/client` pass. Backend transport files (`src/routes/**`) keep the typescript pack's object, so `../server/app` stays legal there. In a Next.js App Router app, components can be server code: the nextjs pack replaces this object.
 - Index keys aren't covered by `react-hooks`. `eslint-plugin-react` (`react/no-array-index-key`) and `eslint-plugin-jsx-a11y` declare peer support only up to ESLint 9 (7.37.5, 6.10.2). Add them only on ESLint 9, and only if the project doesn't already have them.

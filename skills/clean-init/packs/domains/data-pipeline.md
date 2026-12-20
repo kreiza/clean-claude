@@ -3,7 +3,7 @@ id: data-pipeline
 layer: domain
 summary: Reproducible, idempotent batch and orchestrated pipelines, boundary schema checks, notebooks kept out of production and vectorised transforms
 detect:
-  files: [pyproject.toml, "requirements*.txt", "**/dbt_project.yml"]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/dbt_project.yml"]
   contains: [airflow, dagster, '"prefect"', '"prefect>', '"prefect<', '"prefect=', '"prefect~', '"prefect[', '"prefect;', '"prefect >', '"prefect <', '"prefect ~', "prefect =", pyspark, "dbt-", "name:"]
   paths: ["**/*.ipynb", "**/dags/**"]
 ---

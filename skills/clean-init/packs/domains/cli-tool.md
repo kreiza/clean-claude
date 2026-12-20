@@ -3,7 +3,7 @@ id: cli-tool
 layer: domain
 summary: Exit codes, stdout and stderr, help, scriptable non-interactive behaviour and config precedence for command-line tools
 detect:
-  files: [pyproject.toml, "**/package.json", "**/go.mod", "**/Cargo.toml"]
+  files: ["**/pyproject.toml", "**/package.json", "**/go.mod", "**/Cargo.toml"]
   contains: ['"typer', "typer =", '"click"', '"click>', '"click<', '"click=', '"click~', '"click[', '"click;', '"click >', '"click <', '"click ~', "click =", "github.com/spf13/cobra", "clap", "commander", "yargs"]
 ---
 ## Priorities

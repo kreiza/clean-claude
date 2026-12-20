@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: App factory, blueprints, factory-initialised extensions and edge validation for Flask services
 detect:
-  files: [pyproject.toml, "requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt"]
   contains: [flask]
 ---
 ## Idioms
@@ -98,5 +98,5 @@ ignored_imports = [
 
 - `<project_pkg>.models` is forbidden because with Flask-SQLAlchemy a model import is a query handle (`Invoice.query`, `db.session` via the model).
 - Feature-package layouts (`<project_pkg>/invoices/routes.py`) use `source_modules = ["<project_pkg>.*.routes"]` instead.
-- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports` and set `unmatched_ignore_imports_alerting = "none"`.
-- `lint-imports` must run where the package is importable (the project venv, `uv run lint-imports`).
+- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports`.
+- Use the project's runner: `["uv", "run", "lint-imports"]` or `["poetry", "run", "lint-imports"]`. Bare `lint-imports` works only where the project venv is active, because the package must be importable.

@@ -9,7 +9,7 @@ extends: [python]
 applies: ["**/*.py"]
 summary: Thin routers, Depends-based wiring and edge error mapping for FastAPI services
 detect:
-  files: [pyproject.toml, "requirements*.txt"]
+  files: ["**/pyproject.toml", "**/requirements*.txt"]
   contains: [fastapi]
 ---
 ## Idioms
@@ -118,5 +118,5 @@ ignored_imports = [
 ```
 
 - Keep `get_session` and the other providers in `<project_pkg>.deps`, outside `routers`, so routers depend on aliases rather than on `sqlalchemy`.
-- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports` and set `unmatched_ignore_imports_alerting = "none"`.
-- `lint-imports` must run where the package is importable (the project venv, `uv run lint-imports`).
+- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports`.
+- Use the project's runner: `["uv", "run", "lint-imports"]` or `["poetry", "run", "lint-imports"]`. Bare `lint-imports` works only where the project venv is active, because the package must be importable.

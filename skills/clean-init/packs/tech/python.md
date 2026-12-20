@@ -8,7 +8,7 @@ checked: 2026-12-20
 applies: ["**/*.py"]
 summary: Python idioms and the LLM habits that make Python code noisy or fragile
 detect:
-  files: [pyproject.toml, "requirements*.txt", setup.py]
+  files: ["**/pyproject.toml", "**/requirements*.txt", "**/setup.py"]
 ---
 ## Idioms
 

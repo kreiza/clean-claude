@@ -103,7 +103,8 @@ linters:
             - { pkg: "github.com/mattn/go-sqlite3", desc: *p }
             - { pkg: "modernc.org/sqlite", desc: *p }
             - { pkg: "github.com/jmoiron/sqlx", desc: *p }
-            - { pkg: "github.com/uptrace/bun", desc: *p }
+            - { pkg: "github.com/uptrace/bun$", desc: *p }   # not a bare prefix: bunrouter is a router
+            - { pkg: "github.com/uptrace/bun/", desc: *p }
             - { pkg: "gorm.io/", desc: *p }
             - { pkg: "entgo.io/", desc: *p }
             - { pkg: "go.mongodb.org/mongo-driver", desc: *p }
