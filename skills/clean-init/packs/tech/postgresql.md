@@ -3,6 +3,8 @@ id: postgresql
 layer: technology
 kind: library
 versions: ">=13"
+upstream: endoflife:postgresql
+checked: 2026-12-20
 applies: ["**/*.py", "**/*.sql"]
 summary: PostgreSQL schema choices that models get wrong: constraints in the database, money, time and indexes
 detect:

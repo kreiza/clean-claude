@@ -57,6 +57,8 @@ Draft `<id>.md` in a temp directory outside the repo (e.g. from `mktemp -d`), no
   layer: technology
   kind: <language|framework|library>
   versions: "<researched range>"
+  upstream: <registry entry that tracks releases, e.g. pypi:fastapi, npm:next, endoflife:python>
+  checked: <today, YYYY-MM-DD>
   extends: [<pack ids it builds on, e.g. python>]
   replaces: <plugin pack id, only for a replacement>
   summary: <one line>
@@ -66,6 +68,8 @@ Draft `<id>.md` in a temp directory outside the repo (e.g. from `mktemp -d`), no
   ---
   ```
 
+- `versions` uses only the pack range grammar: comparators `>=`, `>`, `<=`, `<`, `=` with 1–3 numeric parts, `N.x` / `N.M.x`, spaces for AND, `||` for OR. No `^` or `~`.
+- `upstream` is where new releases show up: `npm:<pkg>`, `pypi:<pkg>`, `maven:<group>:<artifact>`, `nuget:<id>`, `go:<module>`, `crates:<crate>`, or `endoflife:<product>` for languages and runtimes. `checked` is the date you verified the pack against the sources. Both are required, so `npm run check-freshness` (or `freshness` with the cli) can later flag the pack when upstream moves past its range or the check gets old.
 - `extends` may only name packs that are in `.clean-claude/packs/`, or that `clean-init` will vendor. A `framework` must extend its language pack. Omit `extends` for a language pack. Extend the ids that will be in the profile; if a parent was replaced too, extend its replacement.
 - Body sections, exactly these headings: `## Idioms`, `## LLM anti-patterns`, `## When not to`, `## Checks`.
 - **Every claim ends with its source link**, e.g. `- Use X, not Y. ([release notes 2.3](https://...))`. A claim with no source gets cut.

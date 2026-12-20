@@ -6,6 +6,7 @@ import { loadPacks, validatePacks, detectPacks } from "./packs.mjs";
 import { validateSkills } from "./skills-check.mjs";
 import { findProjectRoot, loadSafeguards, matchSensitive } from "./safeguards.mjs";
 import { runRatchet } from "./ratchet.mjs";
+import { runFreshness } from "./freshness.mjs";
 import { runChecks } from "./checks.mjs";
 import { vendor } from "./vendor.mjs";
 import { readApproval, writeApproval, clearApproval, isExpired } from "./approval.mjs";
@@ -62,6 +63,18 @@ export const commands = {
     }
     console.log("ok: skills valid");
     return 0;
+  },
+  async freshness(args) {
+    const mi = args.indexOf("--max-age");
+    const dir = args.find((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1));
+    const maxAge = mi >= 0 ? args[mi + 1] : "180";
+    if (!dir || !/^\d+$/.test(maxAge ?? "")) {
+      console.error("usage: freshness <packsDir> [--max-age <days>] [--json]");
+      return 2;
+    }
+    const { code, report } = await runFreshness({ packsDir: resolve(dir), maxAgeDays: Number(maxAge), json: args.includes("--json") });
+    console.log(report);
+    return code;
   },
   detect(args) {
     const root = resolve(flag(args, "--root") ?? ".");

@@ -3,6 +3,8 @@ id: python
 layer: technology
 kind: language
 versions: ">=3.10"
+upstream: endoflife:python
+checked: 2026-12-20
 applies: ["**/*.py"]
 summary: Python idioms and the LLM habits that make Python code noisy or fragile
 detect:

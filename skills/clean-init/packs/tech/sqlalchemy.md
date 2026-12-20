@@ -3,6 +3,8 @@ id: sqlalchemy
 layer: technology
 kind: library
 versions: ">=2.0 <3.0"
+upstream: pypi:sqlalchemy
+checked: 2026-12-20
 extends: [python]
 applies: ["**/*.py"]
 summary: SQLAlchemy 2.0 style, session ownership, repositories that don't commit, and N+1 avoidance

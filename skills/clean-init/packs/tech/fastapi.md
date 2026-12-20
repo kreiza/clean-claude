@@ -3,6 +3,8 @@ id: fastapi
 layer: technology
 kind: framework
 versions: ">=0.100 <1.0"
+upstream: pypi:fastapi
+checked: 2026-12-20
 extends: [python]
 applies: ["**/*.py"]
 summary: Thin routers, Depends-based wiring and edge error mapping for FastAPI services

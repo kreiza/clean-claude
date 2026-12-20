@@ -132,6 +132,7 @@ Run the same steps against what exists:
 - Step 3 proposes only changes to the current profile, packs, areas and checks.
 - Every write shows a diff first.
 - Step 4 reports changed plugin scripts or packs as `skipped`. Handle them as in step 4.
+- For each vendored pack in `.clean-claude/packs/` that has a plugin pack with the same id, compare their `checked` dates. If the plugin's copy is newer, show the human the diff between the two and offer to update the vendored pack. Vendored packs are protected files, so on Claude Code the hook asks before the write; expect the prompt and don't route around it. Packs written by `clean-research` (with `replaces:` or no plugin counterpart) are not compared.
 - Re-record a baseline only when the human asks. If `ratchet --update` prints `WARNING: baseline increased`, show it to the human.
 
 ## Empty repository

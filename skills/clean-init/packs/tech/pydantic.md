@@ -3,6 +3,8 @@ id: pydantic
 layer: technology
 kind: library
 versions: ">=2.0 <3.0"
+upstream: pypi:pydantic
+checked: 2026-12-20
 extends: [python]
 applies: ["**/*.py"]
 summary: Pydantic v2 API, separate input and output schemas, and typed settings

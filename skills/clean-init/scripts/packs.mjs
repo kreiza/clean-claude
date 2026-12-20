@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseFrontmatter } from "./frontmatter.mjs";
 import { matchGlob, toPosix, walkFiles } from "./glob.mjs";
+import { parseRange, isIsoDate, UPSTREAM_SCHEMES } from "./freshness.mjs";
 
 export const LAYERS = ["universal", "domain", "technology", "area"];
 const KINDS = ["language", "framework", "library"];
@@ -44,6 +45,8 @@ export function loadPacks(dir) {
       kind: data.kind,
       extends: list(data.extends),
       versions: data.versions,
+      upstream: data.upstream,
+      checked: data.checked,
       applies: data.applies,
       summary: data.summary ?? "",
       detect: { files: list(d.files), contains: list(d.contains), paths: list(d.paths) },
@@ -52,6 +55,12 @@ export function loadPacks(dir) {
       lines: text.replace(/\n$/, "").split("\n").length,
     };
   });
+}
+
+function validUpstream(u) {
+  const m = typeof u === "string" && u.match(/^([a-z]+):(\S+)$/);
+  if (!m || !UPSTREAM_SCHEMES.includes(m[1])) return false;
+  return m[1] !== "maven" || /^[^:]+:[^:]+$/.test(m[2]);
 }
 
 export function validatePacks(packs) {
@@ -74,6 +83,17 @@ export function validatePacks(packs) {
     if (p.layer === "technology") {
       if (!KINDS.includes(p.kind)) err(`kind must be one of ${KINDS.join(", ")}`);
       if (!p.versions) err("missing versions");
+      else {
+        try {
+          parseRange(p.versions);
+        } catch (e) {
+          err(`versions: ${e.message}`);
+        }
+      }
+      if (!p.upstream) err("missing upstream");
+      else if (!validUpstream(p.upstream)) err(`upstream "${p.upstream}" must be one of ${UPSTREAM_SCHEMES.map((s) => `${s}:`).join(", ")} followed by a name (maven:<group>:<artifact>)`);
+      if (!p.checked) err("missing checked");
+      else if (!isIsoDate(p.checked)) err(`checked "${p.checked}" must be a real date YYYY-MM-DD`);
       if (p.kind === "framework" && p.extends.length === 0) err("framework pack needs non-empty extends");
     }
     if (p.applies !== undefined) {

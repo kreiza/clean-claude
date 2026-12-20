@@ -1,0 +1,74 @@
+name: Pack freshness
+
+# Weekly: flag technology packs whose `versions` no longer cover the latest stable upstream
+# release (OUTDATED) or whose `checked` date is older than 180 days (STALE).
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+
+      - name: Check pack freshness
+        id: check
+        run: |
+          set +e
+          # --silent keeps npm's "> script" banner out of the JSON.
+          npm run --silent check-freshness -- --json > freshness.json
+          code=$?
+          set -e
+          cat freshness.json
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pack-freshness issue
+        if: steps.check.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # shellcheck disable=SC2016 # JS template literals, not shell expansions
+          node -e '
+            const { packs, maxAgeDays } = JSON.parse(require("fs").readFileSync("freshness.json", "utf8"));
+            const out = ["Packs that need a refresh (from the weekly `npm run check-freshness`).", ""];
+            const outdated = packs.filter((p) => p.covered === false);
+            const stale = packs.filter((p) => p.stale);
+            if (outdated.length) {
+              out.push("## OUTDATED: latest stable release is outside `versions`", "");
+              for (const p of outdated) out.push(`- \`${p.id}\` (${p.upstream}): latest ${p.latest}, range \`${p.range}\``);
+              out.push("");
+            }
+            if (stale.length) {
+              out.push(`## STALE: \`checked\` is older than ${maxAgeDays} days`, "");
+              for (const p of stale) out.push(`- \`${p.id}\`: checked ${p.checked} (${p.ageDays} days ago)`);
+              out.push("");
+            }
+            out.push("To refresh a pack: re-verify it against the upstream docs, update its content and `versions`, and bump `checked`. See README, \"Keeping packs current\".");
+            require("fs").writeFileSync("issue.md", out.join("\n") + "\n");
+          '
+          gh label create pack-freshness --color FBCA04 --description "Technology packs need a refresh" --force
+          number=$(gh issue list --label pack-freshness --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file issue.md
+          else
+            gh issue create --title "Pack freshness: packs need a refresh" --label pack-freshness --body-file issue.md
+          fi
+
+      - name: Fail on registry lookup errors
+        if: steps.check.outputs.code != '0' && steps.check.outputs.code != '1'
+        run: |
+          echo "::error::freshness check exited ${{ steps.check.outputs.code }} (registry lookup errors; no issue opened)"
+          exit 1

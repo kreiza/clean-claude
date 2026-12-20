@@ -86,6 +86,23 @@ npm run check-skills
 npm test
 ```
 
+## Keeping packs current
+
+Every technology pack records `upstream` (the registry or endoflife.date entry that tracks its releases) and `checked` (the date someone last verified it against the upstream docs). `npm run check-freshness` looks up the latest stable release of each and prints one line per pack:
+
+- `OK`: the pack's `versions` covers the latest release and `checked` is under 180 days old.
+- `OUTDATED`: the latest stable release is outside `versions`.
+- `STALE`: `checked` is older than 180 days (`--max-age <days>` to change).
+- `ERROR`: the registry lookup failed.
+
+A weekly GitHub Action (`.github/workflows/pack-freshness.yml`) runs the same check and keeps one open issue labelled `pack-freshness` listing the OUTDATED and STALE packs. Registry errors fail the run without opening an issue.
+
+To refresh a pack:
+
+1. Re-verify it against the official docs and release notes for the current stable release.
+2. Update the content and `versions`. Don't just widen the range: check that the idioms still hold for the new release.
+3. Bump `checked` to today, then run `npm run check-packs`, `npm test` and `npm run check-freshness`.
+
 ## Limits
 
 - Bash enforcement is a best-effort substring heuristic. A determined model can bypass it with variable expansion or by writing and running a script. Checks and human review are the backstop.
