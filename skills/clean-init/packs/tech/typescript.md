@@ -33,7 +33,7 @@ detect:
 
 ### Version notes
 
-- **TypeScript 6.0** deprecated, and **7.0** (native Go compiler, July 2026) removed: `baseUrl`, `moduleResolution: node`/`node10`, `target: es5`, `module: amd/umd/system`, `esModuleInterop: false`. 7.0 defaults `strict: true`, `module: esnext`, `types: []` (list `"node"` etc. explicitly) and `rootDir: "./"`. Don't write tsconfigs with removed options; use `moduleResolution: "nodenext"` (Node) or `"bundler"` (Vite, esbuild, Next).
+- **TypeScript 6.0** changed the defaults to `strict: true`, `module: esnext`, `types: []` (list `"node"` etc. explicitly) and `rootDir` = the tsconfig's directory; **7.0** (native Go compiler, July 2026) keeps them. 6.0 deprecated and 7.0 removes: `baseUrl`, `target: es5`, `downlevelIteration`, `moduleResolution: node`/`node10`/`classic`, `module: amd/umd/system/none`, and `false` for `esModuleInterop`, `allowSyntheticDefaultImports` and `alwaysStrict`. Don't write tsconfigs with them; use `moduleResolution: "nodenext"` (Node) or `"bundler"` (Vite, esbuild, Next).
 - **TS 7 ships no compiler API**, so typescript-eslint (peer `typescript <6.1` as of 8.76) can't load it. The official side-by-side setup keeps `typescript` aliased to `@typescript/typescript6` for tools and installs 7 as `@typescript/native`; `tsc` comes from 7, `tsc6` from 6. Follow whichever the project has.
 
 ## LLM anti-patterns
@@ -48,15 +48,12 @@ detect:
 - **New `index.ts` barrels in every folder.** They create import cycles, slow test startup and type checking, and defeat tree-shaking in some bundlers.
 - **`enum` for a set of strings in a codebase that uses unions**, and numeric enums serialised over the wire.
 - **`Function`, `Object`, `{}` as types**, `@ts-ignore` without a reason (use `// @ts-expect-error <why>`, which fails once the error is gone), and `// eslint-disable` for the whole file.
-- **Classes with only static methods**, or a class wrapping one function. Export functions.
-- **Mutating function arguments** and exported `let` module state.
 
 ## When not to
 
 - Don't add a validation library to a project that has none just for one boundary. A type guard is enough.
 - `as const`, `as` on DOM lookups (`as HTMLInputElement` after a known selector) and test fixtures (`partial as Invoice` in a unit test) are fine.
 - Don't rewrite existing `enum`s to unions in an unrelated change.
-- `erasableSyntaxOnly` forbids parameter properties (`constructor(private readonly x: X)`), which NestJS code uses everywhere. Don't enable it there.
 - Fire-and-forget is legitimate for telemetry and background jobs started at boot. Mark it with `void` and a `.catch`.
 - Scripts and one-off migrations can skip the layering checks. They still await their promises.
 
@@ -70,6 +67,13 @@ import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+// Runtime persistence imports transport must not make. Framework packs add to this one list.
+const TRANSPORT_FORBIDDEN = [
+  "**/repositories/**", "**/*.repository", "**/*.repository.js", "**/*.repository.ts",
+  "**/db", "**/db.js", "**/db.ts", "**/prisma", "**/prisma.js", "**/prisma.ts", "**/lib/prisma*",
+  "@prisma/client", "@prisma/client/*", "**/generated/prisma/**", "pg", "mysql2", "mongoose", "typeorm", "knex",
+];
+
 export default defineConfig(
   { ignores: ["dist/", "coverage/", "**/generated/"] },
   {
@@ -82,11 +86,17 @@ export default defineConfig(
     },
   },
   {
+    // Plain JS: no type info, so only non-type-aware rules.
+    files: ["**/*.{js,mjs,cjs,jsx}"],
+    extends: [js.configs.recommended],
+    rules: { "no-promise-executor-return": "error", "no-await-in-loop": "warn", "require-atomic-updates": "error" },
+  },
+  {
     // Layering: transport doesn't touch persistence. Adjust globs to the project's folders.
-    files: ["src/routes/**", "src/controllers/**", "src/**/*.controller.ts"],
+    files: ["src/routes/**", "src/controllers/**", "src/**/*.controller.{ts,js}"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{
-        group: ["**/repositories/**", "**/*.repository", "**/*.repository.js", "@prisma/client", "**/generated/prisma/**", "typeorm", "pg"],
+        group: TRANSPORT_FORBIDDEN,
         allowTypeImports: true,
         message: "Transport calls services; only repositories touch persistence.",
       }] }],
@@ -104,6 +114,7 @@ export default defineConfig(
 ```
 
 - `tsc --noEmit` is **plain**: wire it only if it passes today. Use `["npx", "tsc", "-b"]` for project references, and the project's runner (`pnpm exec`, `yarn`) instead of `npx`.
-- Plain JS projects drop `tseslint.configs.recommendedTypeChecked` and `projectService` (or keep them with `checkJs`).
-- Rule options don't merge across config objects: if two objects match one file, the later `no-restricted-imports` replaces the earlier one. Keep one layering object per directory set, or merge the `group` lists.
+- **Plain JS:** the TS object's `files` doesn't match `.js`, and `no-floating-promises`/`no-misused-promises` need type information. The JS object above keeps what works without types (`no-async-promise-executor` from `recommended`, `no-promise-executor-return`, `no-await-in-loop`, `require-atomic-updates`) plus the layering rule. To get the promise rules in JS, enable `allowJs` + `checkJs` in tsconfig and add the JS globs to the type-checked object.
+- Import specifiers can end in `.js` (nodenext) or `.ts` (`allowImportingTsExtensions`, Node type stripping) or have none (bundler), so each pattern lists all three.
+- Rule options don't merge across config objects: if two objects match one file, the later `no-restricted-imports` replaces the earlier one. Keep one layering object per directory set and add to `TRANSPORT_FORBIDDEN` rather than adding a second object for the same files.
 - `allowTypeImports` lets a controller import a generated *type*; the runtime client stays out.

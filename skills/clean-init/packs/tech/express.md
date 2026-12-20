@@ -51,9 +51,7 @@ detect:
 
 - **App factory separate from `listen`.** `createApp(deps)` builds and returns the app; `server.ts` creates the clients, calls it and listens. Tests call `createApp(fakes)` with supertest and never bind a port.
 - **Wire dependencies in the factory** (composition root): create the pool/Prisma client, repositories and services once and pass them to router factories. No module-level singletons imported by handlers.
-- **Graceful shutdown:** on `SIGTERM`, `server.close()`, then close the DB pool and other clients.
 - **Express 5 route syntax** (path-to-regexp 8): wildcards are named (`/*splat`, `/{*splat}` to include the root), optional segments use braces (`/:file{.:ext}`), no inline regexes. `req.body` is `undefined` without a body parser, and `req.query` is read-only.
-- **Per-request context** goes on `res.locals` (or a typed `Request` augmentation in one `.d.ts`), set by auth middleware.
 
 ## LLM anti-patterns
 
@@ -66,7 +64,6 @@ detect:
 - **`app.listen()` inside `app.ts`**, so importing the app in tests opens a port.
 - **Trusting `req.body` without validation**, or `req.body as InvoiceCreate`.
 - **Stack traces or `err.message` of unknown errors sent to clients** in production.
-- **Missing `app.set("trust proxy", …)` behind a load balancer** when the code reads `req.ip` or sets secure cookies, or `trust proxy: true` when only one hop is trusted.
 
 ## When not to
 
@@ -78,14 +75,14 @@ detect:
 
 ## Checks
 
-The typescript pack's ESLint config and `eslint` entry (ratchet, `eslint-json`) cover Express. Point its layering object at the router folder:
+checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Express; add no second entry. Point the typescript pack's layering object at the router folders and reuse its `TRANSPORT_FORBIDDEN` list, which already forbids the client module (`**/db`, `**/prisma`, `**/lib/prisma*`, each with `.js`/`.ts`), repositories and drivers:
 
 ```js
 {
   files: ["src/routes/**", "src/routers/**", "src/middleware/**"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [{
-      group: ["**/repositories/**", "**/*.repository", "**/*.repository.js", "@prisma/client", "**/generated/prisma/**", "pg", "mysql2", "mongoose", "knex"],
+      group: TRANSPORT_FORBIDDEN,   // add the project's own client module path if it is named differently
       allowTypeImports: true,
       message: "Routes call services; only repositories touch persistence.",
     }] }],
@@ -93,5 +90,6 @@ The typescript pack's ESLint config and `eslint` entry (ratchet, `eslint-json`) 
 },
 ```
 
+- `import { prisma } from "../db.js"` in a route is the most common Express layering leak, because the app factory makes the client easy to reach. It fails this rule.
 - Existing violations go into the ESLint ratchet baseline; new ones fail.
 - On Express 4 (`@types/express` 4), `@typescript-eslint/no-misused-promises` (in `recommendedTypeChecked`) flags `async` handlers passed where Express expects a `void` callback. That is the real hanging-request bug: wrap the handler, don't disable the rule. With `@types/express` 5, handlers may return a promise and the rule stays quiet.

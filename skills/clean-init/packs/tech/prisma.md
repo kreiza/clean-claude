@@ -35,7 +35,7 @@ detect:
 - **Batch instead of looping:** `findMany({ where: { id: { in: ids } } })`, `createMany`, or one `include`. Prisma's dataloader batches `findUnique` calls issued in the same tick (GraphQL resolvers, the fluent API); an `await` per row in a `for` loop is one query per row.
 - **Raw SQL only as tagged templates:** `` prisma.$queryRaw`SELECT ... WHERE id = ${id}` ``, composed with `Prisma.sql` and `Prisma.join(ids)`. Values become bound parameters. Prefer TypedSQL (`prisma/sql/*.sql`) where the project uses it.
 - **Generated types are the reuse map:** `Invoice`, `Prisma.InvoiceGetPayload<{ include: { items: true } }>`, `Prisma.InvoiceCreateInput`. Derive DTOs from them; don't redeclare models by hand.
-- **Money:** `Decimal` columns come back as `Prisma.Decimal`; keep them as `Decimal` (or store integer minor units in `BigInt`/`Int`). Never `Number(decimal)` for amounts.
+- **Money:** `Decimal` columns come back as `Prisma.Decimal` (a decimal.js `Decimal`); keep them decimal, or store integer minor units in `BigInt`/`Int`. Never `Number(decimal)` for amounts. Services and DTOs that do arithmetic use `decimal.js` (or the project's money module) directly, not `Prisma.Decimal`, so they need no runtime Prisma import.
 - **Migrations:** `prisma migrate dev --name <change>` locally, commit `prisma/migrations/**`, and run `prisma migrate deploy` in the release pipeline. On Prisma 7, `migrate dev` no longer runs `generate` or the seed; run `prisma generate` and `prisma db seed` explicitly.
 
 ## LLM anti-patterns
@@ -44,7 +44,7 @@ detect:
 - **`$connect()`/`$disconnect()` around every query**, or `$disconnect()` at the end of a request handler.
 - **`prisma` instead of `tx` inside an interactive transaction.** That query runs outside the transaction and survives the rollback.
 - **HTTP calls, emails or queue publishes inside `$transaction(async ...)`**, holding a connection and a lock and then hitting the 5 s timeout.
-- **`$queryRawUnsafe` or `$executeRawUnsafe` with interpolation** (`` `... WHERE email = '${email}'` ``), and `Prisma.raw(userInput)`. SQL injection. `Unsafe` is acceptable only with positional parameters (`$1`) for trusted SQL text.
+- **`$queryRawUnsafe` or `$executeRawUnsafe` with interpolation** (`` `... WHERE email = '${email}'` ``), and `Prisma.raw(userInput)`. SQL injection. `Unsafe` is acceptable only with bound placeholders (`$1` on PostgreSQL, `?` on MySQL) for trusted SQL text.
 - **`db push` in deploy scripts, Dockerfiles or against shared databases.** It records no migration history and can drop data (`--accept-data-loss`). `migrate dev` and `migrate reset` in production are worse.
 - **Editing an applied migration file** instead of adding a new one.
 - **`findMany()` with no `select`** on wide tables returned straight to clients, and deep `include` chains "to be safe".
@@ -65,17 +65,24 @@ detect:
 
 ## Checks
 
-Layering via the typescript pack's ESLint config (ratchet, `eslint-json`): only repositories and the client module import Prisma at runtime. Put this object **before** the transport object; that one already forbids Prisma in controllers, and a later object's `no-restricted-imports` replaces an earlier one's.
+Layering via the typescript pack's ESLint config and its `eslint` entry (ratchet, `eslint-json`); no second checks.json entry. Only repositories and the client module use Prisma at runtime.
+
+- **Transport:** the Prisma patterns are **merged into** the typescript pack's `TRANSPORT_FORBIDDEN` list (`@prisma/client`, `**/generated/prisma/**`, `**/db`, `**/prisma`, `**/lib/prisma*`, each with `.js`/`.ts`), not placed in a separate object: a second object matching route or controller files would replace that object's `no-restricted-imports`. If the client module has another name, add it to that list.
+- **Services:** one more object, scoped to service files so it never overlaps the transport globs:
 
 ```js
 {
-  files: ["src/**/*.{ts,js}"],
-  ignores: ["src/**/repositories/**", "src/**/*.repository.ts", "src/db.ts", "src/**/prisma.service.ts"],
+  files: ["src/services/**", "src/**/*.service.{ts,js}"],
+  ignores: ["src/**/prisma.service.{ts,js}"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [{
-      group: ["@prisma/client", "@prisma/client/*", "**/generated/prisma/**", "**/db", "**/db.js", "**/prisma.service", "**/prisma.service.js"],
+      group: [
+        "@prisma/client", "@prisma/client/*", "**/generated/prisma/**",
+        "**/db", "**/db.js", "**/db.ts", "**/prisma", "**/prisma.js", "**/prisma.ts", "**/lib/prisma*",
+        "**/prisma.service", "**/prisma.service.js", "**/prisma.service.ts",
+      ],
       allowTypeImports: true,   // generated types may flow into services and DTOs
-      message: "Only repositories (and the client module) use Prisma at runtime.",
+      message: "Services use repositories; only repositories use Prisma at runtime.",
     }] }],
   },
 },

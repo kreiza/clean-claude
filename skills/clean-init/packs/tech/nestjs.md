@@ -35,8 +35,6 @@ detect:
 - **Use the ORM integration's repository.** TypeORM's `@InjectRepository(Invoice) Repository<Invoice>` and MikroORM's `EntityRepository` already are repositories; custom repository classes add domain queries, not another wrapper. With Prisma, inject one `PrismaService` (see the prisma pack) into feature repositories.
 - **Config through `@nestjs/config`:** `ConfigModule.forRoot({ validate })` or `registerAs` namespaces, validated at boot, injected via `ConfigService` or `ConfigType<typeof billingConfig>`. No `process.env` in services.
 - **Lifecycle hooks** (`onModuleInit`, `onApplicationShutdown`) for connecting and closing clients; call `app.enableShutdownHooks()` so they run on `SIGTERM`.
-- **Testing:** `Test.createTestingModule({ ... }).overrideProvider(PaymentsGateway).useValue(fake)`, not `jest.mock` of import paths.
-- **Interceptors** for cross-cutting response shaping (serialisation, timing), **guards** for authz, **pipes** for input. Each in its own role, not mixed into controllers.
 
 ### Version notes
 
@@ -67,14 +65,18 @@ detect:
 
 ## Checks
 
-The typescript pack's ESLint config and `eslint` entry (ratchet, `eslint-json`) cover Nest. Point its layering object at controllers and other transports:
+checks.json: the typescript pack's `eslint` entry (ratchet, `eslint-json`) covers Nest; add no second entry for it. Point the typescript pack's layering object at controllers and other transports, adding the Nest ORM integrations to its `TRANSPORT_FORBIDDEN` list:
 
 ```js
 {
-  files: ["src/**/*.controller.ts", "src/**/*.resolver.ts", "src/**/*.gateway.ts"],
+  files: ["src/**/*.controller.{ts,js}", "src/**/*.resolver.{ts,js}", "src/**/*.gateway.{ts,js}"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [{
-      group: ["**/*.repository", "**/*.repository.js", "**/prisma.service", "**/prisma.service.js", "@prisma/client", "**/generated/prisma/**", "typeorm", "@mikro-orm/*"],
+      group: [
+        ...TRANSPORT_FORBIDDEN,
+        "**/prisma.service", "**/prisma.service.js", "**/prisma.service.ts",
+        "@nestjs/typeorm", "@nestjs/mongoose", "@nestjs/sequelize", "@mikro-orm/nestjs", "@mikro-orm/*",
+      ],
       allowTypeImports: true,
       message: "Controllers call services; only repositories touch persistence.",
     }] }],
@@ -82,6 +84,10 @@ The typescript pack's ESLint config and `eslint` entry (ratchet, `eslint-json`) 
 },
 ```
 
-- Constructor injection is typed, so `import type` does not satisfy Nest's DI. A controller that needs a repository *at runtime* still trips the rule, which is the point.
+- **What it catches:** injecting a *class* token (`constructor(private readonly invoices: InvoicesRepository)`, `PrismaService`) needs a value import, because `import type` erases the class Nest reads from decorator metadata. Token injection (`@InjectRepository(Invoice) repo: Repository<Invoice>`, `@InjectModel(...)`) can take its types via `import type`, so the rule catches it through the value import of the decorator from `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize` or `@mikro-orm/nestjs`. Custom string or symbol tokens declared in the project are not caught.
 - `@typescript-eslint/no-floating-promises` matters for `onModuleInit` hooks and event handlers: an unawaited `connect()` fails after boot "succeeded".
-- Optional, if the project wants the module graph enforced: `npx madge --circular --extensions ts src` as a **plain** check, only when it passes today.
+- Module cycles (the `forwardRef` smell), **plain**, only if it passes today. `--ts-config` makes madge resolve `paths` aliases; without it, cycles through `@app/*` imports are missed:
+
+```json
+{ "name": "madge-circular", "cmd": ["npx", "madge", "--circular", "--extensions", "ts", "--ts-config", "tsconfig.json", "src"] }
+```
