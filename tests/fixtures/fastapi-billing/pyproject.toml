@@ -1,0 +1,9 @@
+[project]
+name = "billing-service"
+version = "0.1.0"
+dependencies = [
+  "fastapi>=0.110",
+  "sqlalchemy>=2.0",
+  "pydantic>=2.6",
+  "psycopg[binary]>=3.1",
+]

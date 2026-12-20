@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadChecks, runChecks } from "../skills/clean-init/scripts/checks.mjs";
+import { main } from "../skills/clean-init/scripts/cli.mjs";
+
+const node = (script) => [process.execPath, "-e", script];
+function project(checks) {
+  const root = mkdtempSync(join(tmpdir(), "checks-"));
+  mkdirSync(join(root, ".clean-claude"));
+  if (checks !== undefined) {
+    writeFileSync(join(root, ".clean-claude", "checks.json"), typeof checks === "string" ? checks : JSON.stringify({ checks }));
+  }
+  return root;
+}
+
+test("missing checks.json yields []", () => {
+  const root = project();
+  assert.deepEqual(loadChecks(root), []);
+  rmSync(root, { recursive: true });
+});
+
+test("malformed checks.json throws naming the file", () => {
+  for (const bad of ["{nope", '{"checks":{}}', '{"checks":[{"cmd":["x"]}]}', '{"checks":[{"name":"a","cmd":[]}]}', '{"checks":[{"name":"a","cmd":[1]}]}']) {
+    const root = project(bad);
+    assert.throws(() => loadChecks(root), /checks\.json/);
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("plain checks: pass and fail, max code, ordered report", async () => {
+  const root = project([
+    { name: "ok", cmd: node("process.exit(0)") },
+    { name: "bad", cmd: node("process.exit(3)") },
+  ]);
+  const r = await runChecks(root);
+  assert.equal(r.code, 1);
+  assert.match(r.report, /PASS ok[\s\S]*FAIL bad/);
+  rmSync(root, { recursive: true });
+});
+
+test("checks run with cwd=root; spawn failure is ERROR (2)", async () => {
+  const root = project([
+    { name: "cwd", cmd: node(`process.exit(process.cwd() === require("fs").realpathSync(${JSON.stringify(process.cwd())}) ? 5 : 0)`) },
+    { name: "gone", cmd: ["definitely-not-a-binary-xyz"] },
+  ]);
+  const r = await runChecks(root);
+  assert.equal(r.code, 2);
+  assert.match(r.report, /PASS cwd/);
+  assert.match(r.report, /ERROR gone/);
+  rmSync(root, { recursive: true });
+});
+
+test("ratchet check via baseline path relative to root", async () => {
+  const root = project([{ name: "lint", cmd: node('console.log("a.py:1:1: E1 m"); process.exit(1)'), baseline: ".clean-claude/b.json" }]);
+  assert.equal((await runChecks(root)).code, 2);
+  writeFileSync(join(root, ".clean-claude", "b.json"), JSON.stringify({ cmd: [], counts: { "a.py|E1": 1 } }));
+  const r = await runChecks(root);
+  assert.equal(r.code, 0);
+  assert.match(r.report, /PASS lint/);
+  rmSync(root, { recursive: true });
+});
+
+test("CLI: run-checks and ratchet exit codes", async () => {
+  const root = project("{nope");
+  assert.equal(await main(["run-checks", "--root", root]), 2);
+  rmSync(root, { recursive: true });
+  assert.equal(await main(["ratchet", "--baseline", "x.json"]), 2);
+  assert.equal(await main(["ratchet", "--baseline", "x.json", "--"]), 2);
+});
+
+test("run-checks: missing checks.json is exit 2, empty list is exit 0", async () => {
+  const root = project();
+  const r = await runChecks(root);
+  assert.equal(r.code, 2);
+  assert.match(r.report, /no checks configured \(.*checks\.json\)/);
+  rmSync(root, { recursive: true });
+  const empty = project([]);
+  const e = await runChecks(empty);
+  assert.equal(e.code, 0);
+  assert.match(e.report, /0 checks configured/);
+  rmSync(empty, { recursive: true });
+});
+
+test("CLI run-checks: --root without .clean-claude exits 2", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "noroot-"));
+  assert.equal(await main(["run-checks", "--root", dir]), 2);
+  assert.equal(await main(["run-checks", "--root", join(dir, "typo")]), 2);
+  rmSync(dir, { recursive: true });
+});
+
+test("CLI ratchet: unwritable baseline path exits 2, not an unhandled throw", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rw-"));
+  const file = join(dir, "afile");
+  writeFileSync(file, "x");
+  const code = await main(["ratchet", "--baseline", join(file, "sub", "b.json"), "--update", "--", process.execPath, "-e", 'console.log("a.py:1:1: E1 m")']);
+  assert.equal(code, 2);
+  rmSync(dir, { recursive: true });
+});

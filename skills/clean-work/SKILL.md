@@ -1,0 +1,87 @@
+---
+name: clean-work
+description: Use when planning, writing or changing code in a repository that has a .clean-claude/ folder, including while following a superpowers plan - finds code to reuse, applies the project's layers and technology idioms, and runs the project checks
+---
+
+# clean-work
+
+Write each change the way a senior engineer on this project would: reuse what exists, put code in the right layer, use the stack's idioms, and prove it with the project's checks. Run every command from the repository root, with root-relative paths.
+
+## 1. Load
+
+- Read `.clean-claude/profile.md`.
+- From its Packs table, read only the packs in `.clean-claude/packs/` whose "Applies to" paths match the files you'll touch. The profile beats any pack.
+- When dispatching implementer subagents (e.g. superpowers subagent-driven execution), put only the relevant pack excerpts and profile sections in each subagent's prompt, instead of having every subagent reload every pack.
+
+## 2. Reuse search
+
+Before creating a function, class, model, schema or module:
+
+1. Search by name: `rg -n "def <name>|class <Name>|<name> ="` (or your search tool), with likely synonyms.
+2. Search by concept: `rg -il "<concept>"` (e.g. `refund`, `currency`, `paginate`), and read the hits that look related.
+3. Check the profile's Reuse map.
+
+Then state the result in one or two lines, in exactly this form:
+
+- `Reusing <symbol> (<path>)`
+- `No existing <thing>; adding <symbol> in <path> because <reason>`
+
+Extend an existing helper over adding a near-duplicate. If two existing ones overlap, say so rather than adding a third.
+
+## 3. Sensitive check (at planning time)
+
+Run, for every file you plan to create or edit:
+
+```
+node .clean-claude/bin/cli.mjs sensitive <path> [<path> ...]
+```
+
+It prints `{"<path>": ["<area id>", ...]}`. If any list is non-empty, load `clean-safeguard` **before editing anything**, and finish its review and approval first, unless `node .clean-claude/bin/cli.mjs approve --status` already covers every one of those areas (an unexpired approval listing them).
+
+If a clean-claude hook denies an edit, don't retry and don't look for another way to write the file. Load `clean-safeguard`.
+
+## 4. Write
+
+- Put each piece in the layer the profile assigns it. Follow the project's naming and file locations.
+- Use the idioms from the loaded packs. Apply their `When not to` and `Relax` sections. Don't add interfaces, factories, base classes, wrappers or layers the change doesn't need.
+- Comments explain *why*: constraints, trade-offs, non-obvious decisions. Never restate what the code does. No section-banner or changelog comments.
+- Keep the change to what the task needs.
+
+## 5. Verify
+
+1. Run `node .clean-claude/bin/cli.mjs run-checks`.
+   - Exit 0 means every check passed.
+   - Exit 1 means a `FAIL`. Fix the code. Never edit a baseline, `checks.json` or a tool config to make it pass.
+   - Exit 2 means an `ERROR` (a tool missing, no baseline, bad config). Report it to the human; don't work around it.
+   - Never add suppression comments (`# noqa`, `# type: ignore`, `eslint-disable`, `//nolint`) or ignore entries (e.g. import-linter `ignore_imports`) to get a check passing. If a rule is wrong for this code, ask the human.
+   - `run-checks` prints a check's details only when it fails. To see whether you removed baseline violations, run that check's ratchet directly: `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> -- <that check's cmd>`. If it says `improved`, you may lock that in by re-running it with `--update` before `--`. That command asks the human (a permission prompt on Claude Code; elsewhere, ask in chat first).
+2. Self-review your diff (`git diff`) against the profile:
+   - **Layer placement**: no queries or business rules in the transport layer, no HTTP types below it.
+   - **Duplication**: nothing you added already existed (repeat step 2 for each new symbol).
+   - **Comment noise**: delete comments that restate the code.
+   - **Idiom use**: the packs' idioms were used, and none of their LLM anti-patterns appear.
+3. Fix what you found, then re-run `run-checks`.
+
+## 6. Done
+
+If you used an approval for this plan, clear it once the whole plan is complete. Run this exact command, alone on the line:
+
+```
+node .clean-claude/bin/cli.mjs approve --clear
+```
+
+## With superpowers
+
+When superpowers is active, don't create a separate plan or planning step.
+
+- **While writing or reviewing a superpowers plan**, add to the plan's tasks:
+  - the reuse findings from step 2 (the `Reusing …` / `No existing …` lines),
+  - the layer of each file,
+  - the sensitive areas from step 3, each with its `clean-safeguard` review findings, so that approving the plan approves them too.
+- **During execution**, apply steps 2–5 to each task. Step 6 runs when the plan is complete.
+
+## Without superpowers
+
+- For a single-file change, go straight through steps 1–6.
+- For a multi-file change, first write a short plan: each file, its layer, the reuse findings, and the sensitive areas. Get the human's approval before editing.
+- If the plan touches a sensitive area, save it to `docs/clean-claude/plans/YYYY-MM-DD-<topic>.md`. `clean-safeguard` approves it by path.

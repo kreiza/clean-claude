@@ -1,0 +1,13 @@
+{
+  "name": "clean-claude",
+  "owner": {
+    "name": "clean-claude contributors"
+  },
+  "plugins": [
+    {
+      "name": "clean-claude",
+      "source": "./",
+      "description": "Cross-agent skill set that keeps projects clean for AI coding agents."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Append under `repos:` in the project's .pre-commit-config.yaml.
+- repo: local
+  hooks:
+    - id: clean-claude
+      name: clean-claude checks
+      entry: node .clean-claude/bin/cli.mjs run-checks
+      language: system
+      pass_filenames: false
+      always_run: true

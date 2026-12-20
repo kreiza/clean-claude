@@ -1,0 +1,226 @@
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { homedir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { toPosix } from "./glob.mjs";
+import { findProjectRoot, loadSafeguards, matchSensitive, relativePaths, SafeguardsError } from "./safeguards.mjs";
+import { readApproval, clearApproval, isCovered, STATE_DIR } from "./approval.mjs";
+
+const FILE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+const STATE_REASON = 'Approval state can only be written by the human-approved "approve" command.';
+const WRITE_TOKENS = [">", "tee ", "sed -i", "mv ", "cp ", "rm ", "truncate "];
+
+const PROTECTED_REASON =
+  "This is a clean-claude protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
+const RATCHET_REASON =
+  "clean-claude baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
+const REMOVE_CONFIG_REASON =
+  "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
+const SETTINGS_REASON =
+  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
+const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
+const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
+const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
+// Only these exact, side-effect-free forms skip the approval prompt.
+const SAFE_APPROVE_RE = /^node\s+[^\s;&|"'`$<>()\\#]*cli\.mjs\s+approve\s+--(?:status|clear)(?:\s+--root\s+[^\s;&|"'`$<>()\\#]+)?$/;
+
+const isProtected = (relRaw) => {
+  const rel = relRaw.toLowerCase();
+  return rel === ".clean-claude/safeguards.json" ||
+  rel === ".clean-claude/checks.json" ||
+  [".clean-claude/bin/", ".clean-claude/packs/", ".clean-claude/baselines/"].some((p) => rel.startsWith(p));
+};
+
+// Plan and spec docs are never in a sensitive area: the safeguard flow itself writes them.
+const EXEMPT_DOC_DIRS = ["docs/clean-claude/", "docs/superpowers/"];
+const isExemptDoc = (root, file) => {
+  const rels = relativePaths(root, file);
+  return rels.length > 0 && rels.every((r) => EXEMPT_DOC_DIRS.some((d) => r.toLowerCase().startsWith(d)));
+};
+
+const PROJECT_SETTINGS = new Set([".claude/settings.json", ".claude/settings.local.json"]);
+function isClaudeSettings(root, abs) {
+  if (relativePaths(root, abs).some((r) => PROJECT_SETTINGS.has(r.toLowerCase()))) return true;
+  const userDir = `${toPosix(resolve(homedir(), ".claude")).toLowerCase()}/`;
+  const target = toPosix(abs).toLowerCase();
+  return target.startsWith(userDir) && /^settings[^/]*\.json$/.test(target.slice(userDir.length));
+}
+
+const context = (additionalContext) => ({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } });
+const decide = (permissionDecision, permissionDecisionReason) => ({
+  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason },
+});
+
+export function sessionStart({ cwd, source } = {}) {
+  const root = findProjectRoot(cwd ?? process.cwd());
+  // Approvals end with the session; resume, clear and compact continue it.
+  if (root && source === "startup") clearApproval(root);
+  return context(
+    root
+      ? "This repository uses clean-claude. Before planning or writing code, load the using-clean-claude skill and follow .clean-claude/profile.md."
+      : "clean-claude is installed. If the user starts substantial work in a repository without .clean-claude/, offer to run the clean-init skill once.",
+  );
+}
+
+const areaReason = (file, ids) =>
+  `"${file}" is in sensitive area(s) ${ids.join(", ")}, which this plan has not approved. Load the clean-safeguard skill: run its AI review, then ask the human to approve the plan scope.`;
+
+const insideState = (root, file) =>
+  relativePaths(root, file).some((r) => {
+    const l = r.toLowerCase();
+    return l === STATE_DIR || l.startsWith(`${STATE_DIR}/`);
+  });
+
+function loadOrError(root) {
+  try {
+    return { safeguards: loadSafeguards(root) };
+  } catch (e) {
+    if (e instanceof SafeguardsError) return { error: e.message };
+    throw e;
+  }
+}
+
+function fileToolDecision(root, input, file, now) {
+  if (insideState(root, file)) return decide("deny", STATE_REASON);
+  if (isClaudeSettings(root, file)) return decide("ask", SETTINGS_REASON);
+  const protectedTarget = relativePaths(root, file).some(isProtected);
+  const { safeguards, error } = loadOrError(root);
+  if (protectedTarget) return decide("ask", PROTECTED_REASON);
+  if (error) {
+    return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
+  }
+  if (isExemptDoc(root, file)) return null;
+  const ids = matchSensitive(root, file, safeguards);
+  return isCovered(readApproval(root), ids, now) ? null : decide("deny", areaReason(file, ids));
+}
+
+const unquote = (v) => v.replace(/^(["'])(.*)\1$/, "$2");
+const flagValue = (cmd, flag) => {
+  const m = cmd.match(new RegExp(`--${flag}(?:=|\\s+)("[^"]*"|'[^']*'|\\S+)`));
+  return m ? unquote(m[1]) : "(not given)";
+};
+
+// Static glob prefix before the first wildcard, trailing "/" trimmed; only if >= 2 segments.
+function staticPrefix(glob) {
+  const cut = glob.search(/[*?]/);
+  const prefix = (cut === -1 ? glob : glob.slice(0, cut)).replace(/\/+$/, "");
+  return prefix.split("/").filter(Boolean).length >= 2 ? prefix : null;
+}
+
+// Longest literal path segment (no wildcard, >= 4 chars), e.g. "billing" from "**/billing/**".
+function literalSegment(glob) {
+  return toPosix(glob)
+    .split("/")
+    .filter((seg) => seg.length >= 4 && !/[*?]/.test(seg))
+    .reduce((best, seg) => (seg.length > best.length ? seg : best), "") || null;
+}
+
+const escapeRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const TOKEN_START = "(^|[\\s=<>|;&(])";
+// `<seg>/` at the start of a token, or `/<seg>/` anywhere.
+const segmentInCommand = (norm, seg) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(seg.toLowerCase())}/`).test(norm);
+
+// Drops tokens that are paths under the exempt doc dirs, so they never match an area.
+function stripExemptDocs(norm, root) {
+  const rootRe = escapeRe(toPosix(root).toLowerCase());
+  const dirs = EXEMPT_DOC_DIRS.map((d) => escapeRe(d)).join("|");
+  // a token containing ".." is never exempt: it could traverse back into a sensitive area
+  return norm.replace(new RegExp(`${TOKEN_START}(?![^\\s;&|<>()]*\\.\\.)(?:${rootRe}/|\\./)?(?:${dirs})[^\\s;&|<>()]*`, "g"), "$1");
+}
+
+// `git [global options] commit|push`, within one shell segment.
+const GIT_COMMIT_RE = /\bgit\b[^;&|\n]*?\scommit\b/;
+const GIT_COMMIT_OR_PUSH_RE = /\bgit\b[^;&|\n]*?\s(?:commit|push)\b/;
+// `--no-verify` or a git-accepted abbreviation of it (`--no-veri`, `--no-verif`).
+const NO_VERIFY_RE = /(?:^|\s)--no-veri(?:fy?)?(?=\s|$)/;
+// commit's `-n`, alone or bundled (`-an`, `-nm`); a value-taking flag (m, f, c, t, u) ends the bundle.
+const SHORT_N_RE = /(?:^|\s)-(?:(?![mfctu])[a-z])*n[a-z]*(?=\s|$)/;
+const segments = (v) => v.split(/[;&|\n]/);
+
+// Is this command skipping git hooks? `lower` is the lowercased command with quotes kept.
+function skipsHooks(lower) {
+  const norm = lower.replace(/['"\\]/g, "");
+  if (segments(norm).some((seg) => GIT_COMMIT_OR_PUSH_RE.test(seg) && NO_VERIFY_RE.test(seg))) return true;
+  // A quoted argument with whitespace that isn't a flag (a commit message) is text, not flags.
+  const flags = lower.replace(/"(?!-)[^"]*\s[^"]*"|'(?!-)[^']*\s[^']*'/g, " ").replace(/['"\\]/g, "");
+  return segments(flags).some((seg) => GIT_COMMIT_RE.test(seg) && SHORT_N_RE.test(seg));
+}
+
+function bashDecision(root, input, now) {
+  const cmd = input.tool_input?.command;
+  if (typeof cmd !== "string") return null;
+  const trimmed = cmd.trim();
+  const norm = cmd.toLowerCase().replace(/['"\\]/g, "");
+  // Collect every ask, run every deny check, then decide: any deny beats any ask.
+  const asks = [];
+  if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
+    asks.push(
+      `clean-claude approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
+    );
+  }
+  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".clean-claude")) asks.push(REMOVE_CONFIG_REASON);
+  if (/cli\.mjs/.test(norm) && /\bratchet\b/.test(norm) && /--update\b/.test(norm)) asks.push(RATCHET_REASON);
+  if (skipsHooks(cmd.toLowerCase())) asks.push(NO_VERIFY_REASON);
+  const deny = bashDenyReason(root, norm, now);
+  if (deny) return decide("deny", deny);
+  if (WRITE_TOKENS.some((t) => norm.includes(t))) {
+    if (norm.includes(".claude/settings")) asks.push(SETTINGS_REASON);
+    if (PROTECTED_BASH_HINTS.some((h) => norm.includes(h))) asks.push(PROTECTED_REASON);
+  }
+  return asks.length ? decide("ask", asks[0]) : null;
+}
+
+// The deny reason for a Bash command (state dir, or a write into an unapproved area), or null.
+function bashDenyReason(root, norm, now) {
+  if (STATE_BASH_HINTS.some((h) => norm.includes(h))) return STATE_REASON;
+  if (!WRITE_TOKENS.some((t) => norm.includes(t))) return null;
+  const { safeguards } = loadOrError(root);
+  if (!safeguards) return null;
+  const approval = readApproval(root);
+  const target = stripExemptDocs(norm, root);
+  for (const area of safeguards.areas) {
+    if (isCovered(approval, [area.id], now)) continue;
+    const hit =
+      area.paths.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
+      area.paths.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
+    if (hit) return areaReason(hit, [area.id]);
+  }
+  return null;
+}
+
+export function preToolUse(input, { now = Date.now() } = {}) {
+  const cwd = input.cwd ?? process.cwd();
+  if (FILE_TOOLS.has(input.tool_name)) {
+    const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
+    if (typeof target !== "string" || !target) return null;
+    const abs = resolve(cwd, toPosix(target));
+    const root = findProjectRoot(dirname(abs)) ?? findProjectRoot(cwd);
+    return root ? fileToolDecision(root, input, abs, now) : null;
+  }
+  const root = findProjectRoot(cwd);
+  if (!root) return null;
+  if (input.tool_name === "Bash") return bashDecision(root, input, now);
+  return null;
+}
+
+export function main(argv, stdin) {
+  try {
+    const input = JSON.parse(stdin);
+    const handlers = { "session-start": sessionStart, "pre-tool-use": preToolUse };
+    const handler = handlers[argv[0]];
+    if (!handler) throw new Error(`unknown event "${argv[0]}"`);
+    const out = handler(input);
+    if (out) process.stdout.write(JSON.stringify(out) + "\n");
+  } catch (e) {
+    process.stderr.write(`clean-claude hook error: ${e.message}\n`);
+  }
+  return 0;
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let stdin = "";
+  try {
+    stdin = readFileSync(0, "utf8");
+  } catch {}
+  process.exitCode = main(process.argv.slice(2), stdin);
+}
