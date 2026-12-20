@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
-import { join, resolve, isAbsolute } from "node:path";
-import { runRatchet, runCommand, FORMATS } from "./ratchet.mjs";
+import { join, resolve } from "node:path";
+import { runRatchet, runCommand, FORMATS, isValidReportPath } from "./ratchet.mjs";
 
 export function loadChecks(root) {
   const file = join(root, ".clean-claude", "checks.json");
@@ -23,9 +23,8 @@ export function loadChecks(root) {
     if (c.format !== undefined && !FORMATS.includes(c.format)) {
       throw new Error(`${file}: checks[${i}] ("${c.name}") "format" must be one of ${FORMATS.join(", ")}`);
     }
-    if (c.report !== undefined) {
-      const bad = typeof c.report !== "string" || !c.report || isAbsolute(c.report) || /^[A-Za-z]:|^[\\/]/.test(c.report) || c.report.split(/[\\/]/).includes("..");
-      if (bad) throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path without ".."`);
+    if (c.report !== undefined && !isValidReportPath(c.report, root)) {
+      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .clean-claude/.tmp/ without ".."`);
     }
   });
   return data.checks;

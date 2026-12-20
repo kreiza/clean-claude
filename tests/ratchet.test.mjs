@@ -179,3 +179,68 @@ test("unknown format is code 2", async () => {
   assert.equal(r.code, 2);
   assert.match(r.report, /unknown format/);
 });
+
+// ---- fix round 1 ----
+test("report outside .clean-claude/.tmp is refused and nothing is deleted", async () => {
+  const dir = tmp();
+  mkdirSync(join(dir, "src"));
+  writeFileSync(join(dir, "src", "main.py"), "keep");
+  const outside = join(tmp(), "victim");
+  writeFileSync(outside, "keep");
+  const baselinePath = join(dir, "b.json");
+  for (const report of [outside, "src/main.py", ".clean-claude/.tmp/../x", "../x", ".clean-claude/.tmp", baselinePath]) {
+    const r = await runRatchet({ baselinePath, cmd: one, update: true, cwd: dir, format: "sarif", report });
+    assert.equal(r.code, 2, report);
+    assert.match(r.report, /report must be under \.clean-claude\/\.tmp/);
+  }
+  assert.equal(readFileSync(outside, "utf8"), "keep");
+  assert.equal(readFileSync(join(dir, "src", "main.py"), "utf8"), "keep");
+  assert.equal(existsSync(baselinePath), false);
+});
+
+test("ESLint filePath is not percent-decoded; SARIF ./ prefix is normalised", () => {
+  const cwd = tmp();
+  assert.deepEqual(parseEslintJson(JSON.stringify([{ filePath: `${cwd}/a%20b.js`, messages: [{ ruleId: "r" }] }]), cwd), { "a%20b.js|r": 1 });
+  assert.deepEqual(parseSarif(sarif([res("R", "./src/a.c")]), "/proj"), { "src/a.c|R": 1 });
+});
+
+test("SARIF without a runs array is a parse failure", async () => {
+  assert.throws(() => parseSarif("{}", "/proj"));
+  const dir = tmp();
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node('console.log("{}")'), update: true, cwd: dir, format: "sarif" });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /cannot parse sarif output/);
+});
+
+test("JSON format: tool killed by a signal is code 2 even if output parses", { skip: process.platform === "win32" }, async () => {
+  const dir = tmp();
+  const script = 'console.log("[]"); setTimeout(() => process.kill(process.pid, "SIGKILL"), 50)';
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node(script), update: true, cwd: dir, format: "eslint-json" });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /killed by SIGKILL/);
+});
+
+test("comparing against a baseline recorded with another format is code 2", async () => {
+  const dir = tmp();
+  const baselinePath = join(dir, "b.json");
+  assert.equal((await runRatchet({ baselinePath, cmd: one, update: true, cwd: dir })).code, 0);
+  const script = 'console.log("[]")';
+  const r = await runRatchet({ baselinePath, cmd: node(script), cwd: dir, format: "eslint-json" });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /baseline was recorded with format lines/);
+  writeFileSync(baselinePath, JSON.stringify({ cmd: [], counts: {} }));
+  assert.equal((await runRatchet({ baselinePath, cmd: node(script), cwd: dir, format: "eslint-json" })).code, 2);
+  assert.equal((await runRatchet({ baselinePath, cmd: node(script), cwd: dir })).code, 0); // missing format counts as lines
+});
+
+test("CLI: ratchet --format eslint-json --update records the format", async () => {
+  const { main } = await import("../skills/clean-init/scripts/cli.mjs");
+  const dir = tmp();
+  const baselinePath = join(dir, "b.json");
+  const script = 'console.log(JSON.stringify([{filePath:process.cwd()+"/a.js",messages:[{ruleId:"x"}]}])); process.exit(1)';
+  const code = await main(["ratchet", "--baseline", baselinePath, "--format", "eslint-json", "--update", "--", ...node(script)]);
+  assert.equal(code, 0);
+  const saved = JSON.parse(readFileSync(baselinePath, "utf8"));
+  assert.equal(saved.format, "eslint-json");
+  assert.deepEqual(saved.counts, { "a.js|x": 1 });
+});

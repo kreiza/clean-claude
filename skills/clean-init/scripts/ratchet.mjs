@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, isAbsolute, sep } from "node:path";
 import { toPosix } from "./glob.mjs";
 
 const LINE = /^([^\s:][^:]*):(\d+)(?::\d+)?:\s*([A-Za-z][\w./-]*)/;
@@ -18,19 +18,33 @@ export function parseViolations(output) {
 
 export const FORMATS = ["lines", "sarif", "eslint-json"];
 
-/** file:// URI or path -> posix path, relative to cwd when it lies under it. */
-function relPath(raw, cwd) {
+const TMP_DIR = ".clean-claude/.tmp";
+
+/** True when `report` is relative, has no `..` and resolves under <cwd>/.clean-claude/.tmp/. */
+export function isValidReportPath(report, cwd) {
+  if (typeof report !== "string" || !report || isAbsolute(report) || /^[A-Za-z]:|^[\\/]/.test(report)) return false;
+  if (report.split(/[\\/]/).includes("..")) return false;
+  const root = resolve(cwd, TMP_DIR);
+  return resolve(cwd, report).startsWith(root + sep);
+}
+
+/** URI or path -> posix path, relative to cwd when it lies under it. Percent-decodes only when `decode`. */
+function relPath(raw, cwd, decode = false) {
   let p = String(raw);
   if (p.startsWith("file://")) {
     p = p.slice("file://".length);
     if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
+    decode = true;
   }
-  try {
-    p = decodeURIComponent(p);
-  } catch {
-    // keep as-is
+  if (decode) {
+    try {
+      p = decodeURIComponent(p);
+    } catch {
+      // keep as-is
+    }
   }
   p = toPosix(p);
+  while (p.startsWith("./")) p = p.slice(2);
   // tools report real paths, so also try cwd with symlinks resolved (e.g. macOS /var -> /private/var)
   let real = cwd;
   try {
@@ -51,13 +65,14 @@ const bump = (counts, key) => {
 
 export function parseSarif(text, cwd) {
   const doc = JSON.parse(text);
+  if (!doc || !Array.isArray(doc.runs)) throw new Error('missing "runs" array');
   const counts = {};
   for (const run of doc.runs ?? []) {
     for (const r of run.results ?? []) {
       if (Array.isArray(r.suppressions) && r.suppressions.length) continue;
       const rule = r.ruleId ?? r.rule?.id ?? "unknown";
       const uri = r.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
-      bump(counts, `${uri === undefined ? "(no file)" : relPath(uri, cwd)}|${rule}`);
+      bump(counts, `${uri === undefined ? "(no file)" : relPath(uri, cwd, true)}|${rule}`);
     }
   }
   return counts;
@@ -113,7 +128,7 @@ export function runCommand(cmd, cwd) {
   });
 }
 
-function readBaseline(baselinePath) {
+function readBaselineFile(baselinePath) {
   let data;
   try {
     data = JSON.parse(readFileSync(baselinePath, "utf8"));
@@ -123,7 +138,7 @@ function readBaseline(baselinePath) {
   if (!data || typeof data.counts !== "object" || data.counts === null || Array.isArray(data.counts)) {
     throw new Error(`invalid baseline ${baselinePath}: missing "counts" object`);
   }
-  return data.counts;
+  return data;
 }
 
 const fmt = (list) => list.map((a) => `  ${a.key}: ${a.baseline} -> ${a.current}`).join("\n");
@@ -131,6 +146,12 @@ const fmt = (list) => list.map((a) => `  ${a.key}: ${a.baseline} -> ${a.current}
 export async function runRatchet({ baselinePath, cmd, update = false, cwd = process.cwd(), format = "lines", report }) {
   if (!Array.isArray(cmd) || cmd.length === 0) return { code: 2, report: "ratchet: empty command" };
   if (!FORMATS.includes(format)) return { code: 2, report: `ratchet: unknown format "${format}" (use ${FORMATS.join(", ")})` };
+  if (report !== undefined && !isValidReportPath(report, cwd)) {
+    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ (relative, no "..")` };
+  }
+  if (report !== undefined && resolve(cwd, report) === resolve(baselinePath)) {
+    return { code: 2, report: `ratchet: report must be under ${TMP_DIR}/ and differ from the baseline` };
+  }
   const reportPath = report && format !== "lines" ? resolve(cwd, report) : undefined;
   if (reportPath) {
     rmSync(reportPath, { force: true });
@@ -138,6 +159,9 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd = proc
   }
   const run = await runCommand(cmd, cwd);
   if (run.spawnError) return { code: 2, report: `ratchet: cannot run ${cmd[0]}: ${run.spawnError.message}` };
+  if (format !== "lines" && run.status === null) {
+    return { code: 2, report: `ratchet: tool killed by ${run.signal}\n${run.output.trim()}` };
+  }
   let current;
   if (format === "lines") {
     current = parseViolations(run.output);
@@ -167,7 +191,7 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd = proc
     let warning = "";
     if (existsSync(baselinePath)) {
       try {
-        const { added } = compareCounts(readBaseline(baselinePath), current);
+        const { added } = compareCounts(readBaselineFile(baselinePath).counts, current);
         if (added.length) warning = `\nWARNING: baseline increased:\n${fmt(added)}`;
       } catch {
         // unreadable old baseline is being replaced
@@ -183,7 +207,12 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd = proc
   }
   let baseline;
   try {
-    baseline = readBaseline(baselinePath);
+    const data = readBaselineFile(baselinePath);
+    baseline = data.counts;
+    const recorded = data.format ?? "lines";
+    if (recorded !== format) {
+      return { code: 2, report: `ratchet: baseline was recorded with format ${recorded}, not ${format}; run with --update to re-record` };
+    }
   } catch (e) {
     return { code: 2, report: `ratchet: ${e.message}` };
   }
