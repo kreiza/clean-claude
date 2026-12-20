@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { toPosix } from "./glob.mjs";
 
 const LINE = /^([^\s:][^:]*):(\d+)(?::\d+)?:\s*([A-Za-z][\w./-]*)/;
@@ -16,6 +16,68 @@ export function parseViolations(output) {
   return counts;
 }
 
+export const FORMATS = ["lines", "sarif", "eslint-json"];
+
+/** file:// URI or path -> posix path, relative to cwd when it lies under it. */
+function relPath(raw, cwd) {
+  let p = String(raw);
+  if (p.startsWith("file://")) {
+    p = p.slice("file://".length);
+    if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
+  }
+  try {
+    p = decodeURIComponent(p);
+  } catch {
+    // keep as-is
+  }
+  p = toPosix(p);
+  // tools report real paths, so also try cwd with symlinks resolved (e.g. macOS /var -> /private/var)
+  let real = cwd;
+  try {
+    real = realpathSync(cwd);
+  } catch {
+    // cwd may not exist
+  }
+  for (const c of [cwd, real]) {
+    const base = toPosix(c).replace(/\/+$/, "");
+    if (base && p.startsWith(`${base}/`)) return p.slice(base.length + 1);
+  }
+  return p;
+}
+
+const bump = (counts, key) => {
+  counts[key] = (counts[key] ?? 0) + 1;
+};
+
+export function parseSarif(text, cwd) {
+  const doc = JSON.parse(text);
+  const counts = {};
+  for (const run of doc.runs ?? []) {
+    for (const r of run.results ?? []) {
+      if (Array.isArray(r.suppressions) && r.suppressions.length) continue;
+      const rule = r.ruleId ?? r.rule?.id ?? "unknown";
+      const uri = r.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
+      bump(counts, `${uri === undefined ? "(no file)" : relPath(uri, cwd)}|${rule}`);
+    }
+  }
+  return counts;
+}
+
+export function parseEslintJson(text, cwd) {
+  const doc = JSON.parse(text);
+  if (!Array.isArray(doc)) throw new Error("expected a JSON array of file results");
+  const counts = {};
+  for (const f of doc) {
+    for (const m of f.messages ?? []) {
+      const rule = m.ruleId ?? (m.fatal ? "eslint-fatal" : "eslint");
+      bump(counts, `${relPath(f.filePath, cwd)}|${rule}`);
+    }
+  }
+  return counts;
+}
+
+const JSON_PARSERS = { sarif: parseSarif, "eslint-json": parseEslintJson };
+
 export function compareCounts(baseline, current) {
   const added = [];
   const improved = [];
@@ -28,10 +90,11 @@ export function compareCounts(baseline, current) {
   return { added, improved };
 }
 
-/** Runs argv without a shell. Resolves {spawnError} or {status, signal, output}; never rejects. */
+/** Runs argv without a shell. Resolves {spawnError} or {status, signal, output (stdout+stderr), stdout}; never rejects. */
 export function runCommand(cmd, cwd) {
   return new Promise((resolve) => {
     let output = "";
+    let stdout = "";
     let child;
     try {
       child = spawn(cmd[0], cmd.slice(1), { cwd, shell: false, stdio: ["ignore", "pipe", "pipe"] });
@@ -40,10 +103,13 @@ export function runCommand(cmd, cwd) {
     }
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (d) => (output += d));
+    child.stdout.on("data", (d) => {
+      output += d;
+      stdout += d;
+    });
     child.stderr.on("data", (d) => (output += d));
     child.on("error", (e) => resolve({ spawnError: e }));
-    child.on("close", (status, signal) => resolve({ status, signal, output }));
+    child.on("close", (status, signal) => resolve({ status, signal, output, stdout }));
   });
 }
 
@@ -62,12 +128,34 @@ function readBaseline(baselinePath) {
 
 const fmt = (list) => list.map((a) => `  ${a.key}: ${a.baseline} -> ${a.current}`).join("\n");
 
-export async function runRatchet({ baselinePath, cmd, update = false, cwd }) {
+export async function runRatchet({ baselinePath, cmd, update = false, cwd = process.cwd(), format = "lines", report }) {
   if (!Array.isArray(cmd) || cmd.length === 0) return { code: 2, report: "ratchet: empty command" };
+  if (!FORMATS.includes(format)) return { code: 2, report: `ratchet: unknown format "${format}" (use ${FORMATS.join(", ")})` };
+  const reportPath = report && format !== "lines" ? resolve(cwd, report) : undefined;
+  if (reportPath) {
+    rmSync(reportPath, { force: true });
+    mkdirSync(dirname(reportPath), { recursive: true });
+  }
   const run = await runCommand(cmd, cwd);
   if (run.spawnError) return { code: 2, report: `ratchet: cannot run ${cmd[0]}: ${run.spawnError.message}` };
-  const current = parseViolations(run.output);
-  if (run.status !== 0 && Object.keys(current).length === 0) {
+  let current;
+  if (format === "lines") {
+    current = parseViolations(run.output);
+  } else {
+    let text = run.stdout;
+    if (reportPath) {
+      if (!existsSync(reportPath)) {
+        return { code: 2, report: `ratchet: no report written at ${report} (exit ${run.status ?? run.signal})\n${run.output.trim()}` };
+      }
+      text = readFileSync(reportPath, "utf8");
+    }
+    try {
+      current = JSON_PARSERS[format](text, cwd);
+    } catch (e) {
+      return { code: 2, report: `ratchet: cannot parse ${format} output: ${e.message}\n${run.output.trim()}` };
+    }
+  }
+  if (format === "lines" && run.status !== 0 && Object.keys(current).length === 0) {
     const how = run.status === null ? `killed by ${run.signal}` : `exit ${run.status}`;
     return {
       code: 2,
@@ -86,7 +174,7 @@ export async function runRatchet({ baselinePath, cmd, update = false, cwd }) {
       }
     }
     mkdirSync(dirname(baselinePath), { recursive: true });
-    writeFileSync(baselinePath, JSON.stringify({ cmd, counts: current }, null, 2) + "\n");
+    writeFileSync(baselinePath, JSON.stringify({ cmd, format, counts: current }, null, 2) + "\n");
     return { code: 0, report: `baseline written: ${baselinePath} (${Object.keys(current).length} keys)${warning}` };
   }
 

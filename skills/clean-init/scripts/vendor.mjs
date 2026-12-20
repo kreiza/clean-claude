@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 
 import { join, dirname } from "node:path";
 import { loadPacks, composeOrder } from "./packs.mjs";
 
-const STATE_LINE = ".clean-claude/.state/";
+const IGNORE_LINES = [".clean-claude/.state/", ".clean-claude/.tmp/"];
 
 // Copies helper scripts and the project's packs into <root>/.clean-claude/. Never overwrites a differing file.
 export function vendor({ root, packsDir, packIds, scriptsDir }) {
@@ -34,9 +34,11 @@ export function vendor({ root, packsDir, packIds, scriptsDir }) {
 
   const gi = join(root, ".gitignore");
   const current = existsSync(gi) ? readFileSync(gi, "utf8") : "";
-  if (!current.split("\n").some((l) => l.trim() === STATE_LINE)) {
+  const have = new Set(current.split("\n").map((l) => l.trim()));
+  const missing = IGNORE_LINES.filter((l) => !have.has(l));
+  if (missing.length) {
     const sep = current === "" || current.endsWith("\n") ? "" : "\n";
-    writeFileSync(gi, `${current}${sep}${STATE_LINE}\n`);
+    writeFileSync(gi, `${current}${sep}${missing.join("\n")}\n`);
     written.push(".gitignore");
   }
   return { written, skipped };

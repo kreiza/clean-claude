@@ -116,11 +116,18 @@ export const commands = {
     const head = sep >= 0 ? args.slice(0, sep) : args;
     const baselinePath = flag(head, "--baseline");
     if (sep < 0 || cmd.length === 0 || !baselinePath) {
-      console.error("usage: ratchet --baseline F [--update] -- <cmd...>");
+      console.error("usage: ratchet --baseline F [--format sarif|eslint-json|lines] [--report P] [--update] -- <cmd...>");
       return 2;
     }
     try {
-      const { code, report } = await runRatchet({ baselinePath: resolve(baselinePath), cmd, update: head.includes("--update") });
+      const { code, report } = await runRatchet({
+        baselinePath: resolve(baselinePath),
+        cmd,
+        update: head.includes("--update"),
+        cwd: process.cwd(),
+        format: flag(head, "--format") ?? undefined,
+        report: flag(head, "--report") ?? undefined,
+      });
       console.log(report);
       return code;
     } catch (e) {

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, existsSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseViolations, compareCounts, runRatchet } from "../skills/clean-init/scripts/ratchet.mjs";
+import { parseViolations, parseSarif, parseEslintJson, compareCounts, runRatchet } from "../skills/clean-init/scripts/ratchet.mjs";
 
 const node = (script) => [process.execPath, "-e", script];
 const one = node('console.log("a.py:1:1: E1 m"); process.exit(1)');
@@ -85,4 +85,97 @@ test("signal-killed tool is code 2", async () => {
   const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node('process.kill(process.pid, "SIGKILL")'), update: true });
   assert.equal(r.code, 2);
   rmSync(dir, { recursive: true });
+});
+
+const sarif = (...runs) => JSON.stringify({ version: "2.1.0", runs: runs.map((results) => ({ results })) });
+const res = (ruleId, uri, extra = {}) => ({ ruleId, locations: [{ physicalLocation: { artifactLocation: { uri } } }], ...extra });
+
+test("parseSarif counts across runs with relative URIs", () => {
+  const text = sarif(
+    [res("G101", "pkg/a.go"), res("G101", "pkg/a.go"), res("G102", "pkg/b.go")],
+    [res("CA1822", "src/X.cs")],
+  );
+  assert.deepEqual(parseSarif(text, "/proj"), { "pkg/a.go|G101": 2, "pkg/b.go|G102": 1, "src/X.cs|CA1822": 1 });
+});
+
+test("parseSarif handles absolute file URIs and uriBaseId", () => {
+  const cwd = tmp();
+  const text = sarif([
+    res("R1", `file://${cwd}/src/My%20File.cs`),
+    { ruleId: "R1", locations: [{ physicalLocation: { artifactLocation: { uri: "src/a.cs", uriBaseId: "SRCROOT" } } }] },
+  ]);
+  assert.deepEqual(parseSarif(text, cwd), { "src/My File.cs|R1": 1, "src/a.cs|R1": 1 });
+});
+
+test("parseSarif skips suppressed results and falls back to rule.id", () => {
+  const text = sarif([
+    res("A", "a.c", { suppressions: [{ kind: "inSource" }] }),
+    res("A", "a.c", { suppressions: [] }),
+    { rule: { id: "B" }, locations: res("x", "b.c").locations },
+  ]);
+  assert.deepEqual(parseSarif(text, "/proj"), { "a.c|A": 1, "b.c|B": 1 });
+});
+
+test("parseEslintJson counts per file and rule, fatal as eslint-fatal", () => {
+  const cwd = tmp();
+  const text = JSON.stringify([
+    {
+      filePath: `${cwd}/src/a.ts`,
+      messages: [
+        { ruleId: "no-unused-vars", line: 1 },
+        { ruleId: "no-unused-vars", line: 4 },
+        { ruleId: null, line: 1, fatal: true },
+      ],
+    },
+  ]);
+  assert.deepEqual(parseEslintJson(text, cwd), { "src/a.ts|no-unused-vars": 2, "src/a.ts|eslint-fatal": 1 });
+});
+
+test("eslint-json reads stdout only, ignoring stderr noise", async () => {
+  const dir = tmp();
+  const baselinePath = join(dir, "b.json");
+  const script = `console.log(JSON.stringify([{filePath: process.cwd()+"/a.js", messages:[{ruleId:"x"},{ruleId:"x"}]}])); console.error("warning: something"); process.exit(1)`;
+  const r = await runRatchet({ baselinePath, cmd: node(script), update: true, cwd: dir, format: "eslint-json" });
+  assert.equal(r.code, 0);
+  const saved = JSON.parse(readFileSync(baselinePath, "utf8"));
+  assert.deepEqual(saved.counts, { "a.js|x": 2 });
+  assert.equal(saved.format, "eslint-json");
+});
+
+test("invalid JSON output is code 2", async () => {
+  const dir = tmp();
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node('console.log("not json")'), update: true, cwd: dir, format: "sarif" });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /cannot parse sarif output/);
+});
+
+test("stale report is deleted before the run; missing report is code 2", async () => {
+  const dir = tmp();
+  const report = ".clean-claude/.tmp/x.sarif";
+  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
+  writeFileSync(join(dir, report), sarif([res("OLD", "old.c")]));
+  const script = `if (require("fs").existsSync(${JSON.stringify(report)})) { console.error("stale"); process.exit(9) } process.exit(1)`;
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node(script), update: true, cwd: dir, format: "sarif", report });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /no report written/);
+  assert.doesNotMatch(r.report, /stale/);
+});
+
+test("report file is parsed and compared", async () => {
+  const dir = tmp();
+  const baselinePath = join(dir, "b.json");
+  const report = ".clean-claude/.tmp/x.sarif";
+  const doc = sarif([res("G101", "a.go")]);
+  const script = `const fs=require("fs");fs.mkdirSync(".clean-claude/.tmp",{recursive:true});fs.writeFileSync(${JSON.stringify(report)}, ${JSON.stringify(doc)});process.exit(1)`;
+  const args = { baselinePath, cmd: node(script), cwd: dir, format: "sarif", report };
+  assert.equal((await runRatchet({ ...args, update: true })).code, 0);
+  assert.deepEqual(JSON.parse(readFileSync(baselinePath, "utf8")).counts, { "a.go|G101": 1 });
+  assert.equal((await runRatchet(args)).code, 0);
+});
+
+test("unknown format is code 2", async () => {
+  const dir = tmp();
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: one, update: true, cwd: dir, format: "xml" });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /unknown format/);
 });

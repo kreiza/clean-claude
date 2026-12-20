@@ -53,6 +53,15 @@ test(".gitignore gets the state line exactly once", () => {
   assert.match(readFileSync(join(root, ".gitignore"), "utf8"), /^node_modules\n/);
 });
 
+test(".gitignore gets the tmp line next to the state line", () => {
+  const root = newRoot();
+  vendor(opts(root));
+  vendor(opts(root));
+  const lines = readFileSync(join(root, ".gitignore"), "utf8").split("\n").map((l) => l.trim());
+  assert.equal(lines.filter((l) => l === ".clean-claude/.tmp/").length, 1);
+  assert.equal(lines.filter((l) => l === ".clean-claude/.state/").length, 1);
+});
+
 test("customised file is skipped and preserved; rerun writes nothing", () => {
   const root = newRoot();
   vendor(opts(root));

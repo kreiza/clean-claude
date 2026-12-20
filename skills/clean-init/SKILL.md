@@ -75,7 +75,7 @@ Apply the human's edits. Re-send only the parts that changed.
   - Add a `## Research notes` line per researched pack: `<id> (<range>): <source links>`.
 - `.clean-claude/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id, `paths` holds root-relative globs, and `brief` is `.clean-claude/packs/<id>.md`. With no areas, write `{"areas": []}`.
 - `.clean-claude/checks.json`, shaped like [templates/checks.json](templates/checks.json). Each check has `name` and `cmd` (an argv array, no shell), plus `baseline` (`.clean-claude/baselines/<name>.json`) for ratchet checks. With no checks, write `{"checks": []}`. `run-checks` exits 2 if the file is missing.
-- **Ratchet** only suits tools that print `file:line[:col]: CODE message` (e.g. `ruff check --output-format concise`). Other tools run as plain checks, using their native baseline for existing violations (import-linter `ignore_imports`).
+- **Ratchet** suits tools that print `file:line[:col]: CODE message` (`format: lines`, e.g. `ruff check --output-format concise`), SARIF 2.1.0 (`format: sarif`, read from stdout or from a `report` file under `.clean-claude/.tmp/`) or ESLint JSON (`format: eslint-json`). Other tools run as plain checks, using their native baseline for existing violations (import-linter `ignore_imports`).
 
 ### 6. Native tool config
 

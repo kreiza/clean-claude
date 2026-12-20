@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { runRatchet, runCommand } from "./ratchet.mjs";
+import { join, resolve, isAbsolute } from "node:path";
+import { runRatchet, runCommand, FORMATS } from "./ratchet.mjs";
 
 export function loadChecks(root) {
   const file = join(root, ".clean-claude", "checks.json");
@@ -20,6 +20,13 @@ export function loadChecks(root) {
     if (c.baseline !== undefined && typeof c.baseline !== "string") {
       throw new Error(`${file}: checks[${i}] ("${c.name}") "baseline" must be a string`);
     }
+    if (c.format !== undefined && !FORMATS.includes(c.format)) {
+      throw new Error(`${file}: checks[${i}] ("${c.name}") "format" must be one of ${FORMATS.join(", ")}`);
+    }
+    if (c.report !== undefined) {
+      const bad = typeof c.report !== "string" || !c.report || isAbsolute(c.report) || /^[A-Za-z]:|^[\\/]/.test(c.report) || c.report.split(/[\\/]/).includes("..");
+      if (bad) throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path without ".."`);
+    }
   });
   return data.checks;
 }
@@ -36,7 +43,7 @@ export async function runChecks(root) {
   for (const check of checks) {
     let result;
     if (check.baseline) {
-      result = await runRatchet({ baselinePath: resolve(root, check.baseline), cmd: check.cmd, cwd: root });
+      result = await runRatchet({ baselinePath: resolve(root, check.baseline), cmd: check.cmd, cwd: root, format: check.format, report: check.report });
     } else {
       const run = await runCommand(check.cmd, root);
       if (run.spawnError) result = { code: 2, report: `cannot run ${check.cmd[0]}: ${run.spawnError.message}` };

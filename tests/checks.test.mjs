@@ -30,6 +30,27 @@ test("malformed checks.json throws naming the file", () => {
   }
 });
 
+test("loadChecks validates format and report", () => {
+  const base = { name: "a", cmd: ["x"], baseline: "b.json" };
+  for (const extra of [{ format: "xml" }, { report: 5 }, { report: "/abs/x.sarif" }, { report: "../x.sarif" }, { report: "a/../../x" }]) {
+    const root = project([{ ...base, ...extra }]);
+    assert.throws(() => loadChecks(root), /checks\.json/);
+    rmSync(root, { recursive: true });
+  }
+  const root = project([{ ...base, format: "sarif", report: ".clean-claude/.tmp/x.sarif" }]);
+  assert.equal(loadChecks(root).length, 1);
+  rmSync(root, { recursive: true });
+});
+
+test("run-checks passes format to the ratchet", async () => {
+  const script = 'console.log(JSON.stringify([{filePath:process.cwd()+"/a.js",messages:[{ruleId:"x"}]}])); process.exit(1)';
+  const root = project([{ name: "es", cmd: node(script), baseline: ".clean-claude/b.json", format: "eslint-json" }]);
+  writeFileSync(join(root, ".clean-claude", "b.json"), JSON.stringify({ cmd: [], counts: { "a.js|x": 1 } }));
+  const r = await runChecks(root);
+  assert.equal(r.code, 0, r.report);
+  rmSync(root, { recursive: true });
+});
+
 test("plain checks: pass and fail, max code, ordered report", async () => {
   const root = project([
     { name: "ok", cmd: node("process.exit(0)") },

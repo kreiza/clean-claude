@@ -6,6 +6,12 @@
       "baseline": ".clean-claude/baselines/ruff.json"
     },
     {
+      "name": "eslint",
+      "cmd": ["npx", "eslint", "--format", "json", "."],
+      "baseline": ".clean-claude/baselines/eslint.json",
+      "format": "eslint-json"
+    },
+    {
       "name": "import-linter",
       "cmd": ["uv", "run", "lint-imports"]
     }
