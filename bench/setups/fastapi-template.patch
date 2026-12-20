@@ -1,24 +1,24 @@
-From e9aba1bc4ce3a2fb68204e5693ee1952cf6878e2 Mon Sep 17 00:00:00 2001
+From 6e28e06952ee059f6a016deacaa050cfa4f0b423 Mon Sep 17 00:00:00 2001
 From: bench <bench@example.invalid>
-Date: Sun, 20 Dec 2026 13:26:00 -0500
-Subject: [PATCH] clean-claude setup (bench)
+Date: Sun, 20 Dec 2026 14:18:24 -0500
+Subject: [PATCH] clean-claude setup
 
 ---
- .clean-claude/baselines/ruff.json      |  26 +++
+ .clean-claude/baselines/ruff.json      |  16 ++
  .clean-claude/bin/approval.mjs         |  38 ++++
  .clean-claude/bin/checks.mjs           |  76 +++++++
  .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
  .clean-claude/bin/freshness.mjs        | 185 +++++++++++++++++
  .clean-claude/bin/frontmatter.mjs      |  59 ++++++
  .clean-claude/bin/glob.mjs             |  44 ++++
- .clean-claude/bin/hook.mjs             | 241 +++++++++++++++++++++
+ .clean-claude/bin/hook.mjs             | 256 +++++++++++++++++++++++
  .clean-claude/bin/packs.mjs            | 189 +++++++++++++++++
  .clean-claude/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
  .clean-claude/bin/reviewdocs.mjs       |  39 ++++
  .clean-claude/bin/safeguards.mjs       |  88 ++++++++
  .clean-claude/bin/skills-check.mjs     |  44 ++++
  .clean-claude/bin/vendor.mjs           |  45 ++++
- .clean-claude/checks.json              |  12 ++
+ .clean-claude/checks.json              |   6 +
  .clean-claude/packs/auth.md            |  49 +++++
  .clean-claude/packs/backend-service.md |  57 +++++
  .clean-claude/packs/fastapi.md         | 122 +++++++++++
@@ -27,19 +27,18 @@ Subject: [PATCH] clean-claude setup (bench)
  .clean-claude/packs/postgresql.md      |  54 +++++
  .clean-claude/packs/principles.md      |  48 +++++
  .clean-claude/packs/pydantic.md        |  75 +++++++
- .clean-claude/packs/python.md          |  67 ++++++
+ .clean-claude/packs/python.md          |  69 +++++++
  .clean-claude/packs/react.md           |  90 ++++++++
- .clean-claude/packs/sqlmodel.md        |  43 ++++
+ .clean-claude/packs/sqlmodel.md        |  38 ++++
  .clean-claude/packs/typescript.md      | 122 +++++++++++
- .clean-claude/profile.md               |  72 +++++++
- .clean-claude/safeguards.json          |  23 +++
+ .clean-claude/profile.md               |  83 ++++++++
+ .clean-claude/safeguards.json          |   4 +
  .gitignore                             |   2 +
  AGENTS.md                              |  47 +++++
  CLAUDE.md                              |   1 +
- GEMINI.md                              |   1 +
- pyproject.toml                         |  17 ++
- uv.lock                                |  69 +++++++
- 35 files changed, 2628 insertions(+)
+ backend/pyproject.toml                 |  18 ++
+ uv.lock                                |  70 +++++++
+ 34 files changed, 2617 insertions(+)
  create mode 100644 .clean-claude/baselines/ruff.json
  create mode 100644 .clean-claude/bin/approval.mjs
  create mode 100644 .clean-claude/bin/checks.mjs
@@ -71,36 +70,25 @@ Subject: [PATCH] clean-claude setup (bench)
  create mode 100644 .clean-claude/safeguards.json
  create mode 100644 AGENTS.md
  create mode 100644 CLAUDE.md
- create mode 100644 GEMINI.md
 
 diff --git a/.clean-claude/baselines/ruff.json b/.clean-claude/baselines/ruff.json
 new file mode 100644
-index 0000000..424474a
+index 0000000..40434d6
 --- /dev/null
 +++ b/.clean-claude/baselines/ruff.json
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,16 @@
 +{
 +  "cmd": [
 +    "uv",
 +    "run",
 +    "ruff",
 +    "check",
-+    "--no-fix",
-+    "--extend-select",
-+    "SIM,RET,FAST",
 +    "--output-format",
 +    "concise",
 +    "."
 +  ],
 +  "format": "lines",
 +  "counts": {
-+    "backend/app/api/routes/login.py|RET506": 2,
-+    "backend/app/api/routes/users.py|RET504": 2,
-+    "backend/app/core/security.py|RET504": 1,
-+    "backend/app/crud.py|RET504": 1,
-+    "backend/app/utils.py|RET504": 2,
-+    "backend/tests/utils/user.py|RET504": 2,
-+    "backend/tests/utils/utils.py|RET504": 1,
 +    "hooks/post_gen_project.py|I001": 1,
 +    "scripts/prepare_release.py|FURB167": 1
 +  }
@@ -764,10 +752,10 @@ index 0000000..a0d7325
 +}
 diff --git a/.clean-claude/bin/hook.mjs b/.clean-claude/bin/hook.mjs
 new file mode 100644
-index 0000000..bfba48a
+index 0000000..3884064
 --- /dev/null
 +++ b/.clean-claude/bin/hook.mjs
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,256 @@
 +import { readFileSync, realpathSync } from "node:fs";
 +import { fileURLToPath } from "node:url";
 +import { homedir } from "node:os";
@@ -894,6 +882,15 @@ index 0000000..bfba48a
 +// `<seg>/` at the start of a token, or `/<seg>/` anywhere.
 +const segmentInCommand = (norm, seg) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(seg.toLowerCase())}/`).test(norm);
 +
++// An exact-file area entry: the full path, or its last two segments after a `cd` (e.g. "api/deps.py").
++function fileInCommand(norm, file) {
++  const segs = toPosix(file).toLowerCase().split("/").filter(Boolean);
++  const tail = segs.slice(-2).join("/");
++  const full = segs.join("/");
++  const re = (v) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(v)}(?=$|[\\s;&|<>)])`);
++  return re(full).test(norm) || (segs.length > 2 && re(tail).test(norm)) ? file : null;
++}
++
 +// Drops tokens that are paths under the exempt doc dirs, so they never match an area.
 +function stripExemptDocs(norm, root) {
 +  const rootRe = escapeRe(toPosix(root).toLowerCase());
@@ -920,11 +917,14 @@ index 0000000..bfba48a
 +  return segments(flags).some((seg) => GIT_COMMIT_RE.test(seg) && SHORT_N_RE.test(seg));
 +}
 +
++// Redirects that write nothing: `2>&1`, `>/dev/null`, `2>>/dev/null`.
++const HARMLESS_REDIRECT_RE = /\d*>&\d+|&?\d*>{1,2}\s*\/dev\/null\b/g;
++
 +function bashDecision(root, input, now) {
 +  const cmd = input.tool_input?.command;
 +  if (typeof cmd !== "string") return null;
 +  const trimmed = cmd.trim();
-+  const norm = cmd.toLowerCase().replace(/['"\\]/g, "");
++  const norm = cmd.toLowerCase().replace(/['"\\]/g, "").replace(HARMLESS_REDIRECT_RE, " ");
 +  // Collect every ask, run every deny check, then decide: any deny beats any ask.
 +  const asks = [];
 +  if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
@@ -965,9 +965,12 @@ index 0000000..bfba48a
 +  const target = stripExemptDocs(norm, root);
 +  for (const area of safeguards.areas) {
 +    if (isCovered(approval, [area.id], now)) continue;
++    const globs = area.paths.filter((g) => /[*?]/.test(g));
++    const files = area.paths.filter((g) => !/[*?]/.test(g));
 +    const hit =
-+      area.paths.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
-+      area.paths.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
++      files.map((f) => fileInCommand(target, f)).find(Boolean) ??
++      globs.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
++      globs.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
 +    if (hit) return areaReason(hit, [area.id]);
 +  }
 +  return null;
@@ -1728,22 +1731,16 @@ index 0000000..f678ee1
 +}
 diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
 new file mode 100644
-index 0000000..77e5e90
+index 0000000..581a63e
 --- /dev/null
 +++ b/.clean-claude/checks.json
-@@ -0,0 +1,12 @@
-+{
-+  "checks": [
-+    {
-+      "name": "ruff",
-+      "cmd": ["uv", "run", "ruff", "check", "--no-fix", "--extend-select", "SIM,RET,FAST", "--output-format", "concise", "."],
-+      "baseline": ".clean-claude/baselines/ruff.json"
-+    },
-+    { "name": "import-linter", "cmd": ["uv", "run", "lint-imports"] },
-+    { "name": "mypy", "cmd": ["uv", "run", "mypy", "backend/app"] },
-+    { "name": "ty", "cmd": ["uv", "run", "ty", "check", "backend/app"] }
-+  ]
-+}
+@@ -0,0 +1,6 @@
++{"checks": [
++  {"name": "ruff", "cmd": ["uv", "run", "ruff", "check", "--output-format", "concise", "."], "baseline": ".clean-claude/baselines/ruff.json"},
++  {"name": "mypy", "cmd": ["uv", "run", "mypy", "backend/app"]},
++  {"name": "ty", "cmd": ["uv", "run", "ty", "check", "backend/app"]},
++  {"name": "import-linter", "cmd": ["uv", "run", "lint-imports", "backend/pyproject.toml"]}
++]}
 diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
 new file mode 100644
 index 0000000..5472bf9
@@ -2287,10 +2284,10 @@ index 0000000..e198010
 +If mypy is already configured, add `plugins = ["pydantic.mypy"]` to its config.
 diff --git a/.clean-claude/packs/python.md b/.clean-claude/packs/python.md
 new file mode 100644
-index 0000000..d5c5ad1
+index 0000000..61b07b2
 --- /dev/null
 +++ b/.clean-claude/packs/python.md
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,69 @@
 +---
 +id: python
 +layer: technology
@@ -2344,9 +2341,11 @@ index 0000000..d5c5ad1
 +Ruff, via clean-claude's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.clean-claude/baselines/ruff.json` and only new ones fail.
 +
 +```toml
-+# pyproject.toml. Merge into an existing [tool.ruff.lint] with extend-select. Keep the project's ignores.
++# pyproject.toml, for a project with no ruff config yet. In an existing config keep its selection and
++# extend-select only "B" (bug patterns), plus the framework pack's codes. No SIM/RET/C4: style families
++# the project didn't choose make agents rewrite working code to satisfy the linter.
 +[tool.ruff.lint]
-+select = ["E", "F", "B", "SIM", "UP", "C4", "RET"]
++select = ["E", "F", "B", "UP"]
 +# If the project uses `ruff format` or black, the formatter owns line length:
 +ignore = ["E501"]
 +```
@@ -2456,10 +2455,10 @@ index 0000000..0ede75b
 +- Index keys aren't covered by `react-hooks`. `eslint-plugin-react` (`react/no-array-index-key`) and `eslint-plugin-jsx-a11y` declare peer support only up to ESLint 9 (7.37.5, 6.10.2). Add them only on ESLint 9, and only if the project doesn't already have them.
 diff --git a/.clean-claude/packs/sqlmodel.md b/.clean-claude/packs/sqlmodel.md
 new file mode 100644
-index 0000000..0e02155
+index 0000000..9f4c1c5
 --- /dev/null
 +++ b/.clean-claude/packs/sqlmodel.md
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,38 @@
 +---
 +id: sqlmodel
 +layer: technology
@@ -2468,41 +2467,36 @@ index 0000000..0e02155
 +upstream: pypi:sqlmodel
 +checked: 2026-12-20
 +extends: [python]
-+applies: ["**/*.py"]
-+summary: SQLModel 0.0.x sessions, queries, schemas, datetime storage and cascades
++summary: SQLModel table and data models, partial updates, queries and UTC datetimes
 +detect:
 +  files: ["**/pyproject.toml", "**/requirements*.txt"]
 +  contains: [sqlmodel]
 +---
 +## Idioms
 +
-+- Import from `sqlmodel` (`Field`, `Relationship`, `Session`, `SQLModel`, `select`, `col`), not SQLAlchemy declarative (`Mapped`, `mapped_column`, `declarative_base`, `sessionmaker`). ([bundled skill](.agents/skills/sqlmodel/SKILL.md))
-+- Query with `session.exec(select(Model).where(Model.field == value))`; use `session.get(Model, id)` for primary keys. ([select](https://sqlmodel.tiangolo.com/tutorial/select/))
-+- Wrap a column in `col()` for column methods such as `col(Model.name).in_(names)`. ([where](https://sqlmodel.tiangolo.com/tutorial/where/))
-+- Split schemas: a data-only `XBase`, `X(XBase, table=True)`, then `XCreate`, `XUpdate`, `XPublic`. Inherit only from data models, never from table models. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
-+- Build a row from input with `X.model_validate(data, update={...})`. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/), [release notes 0.0.16](https://sqlmodel.tiangolo.com/release-notes/))
-+- PATCH: `row.sqlmodel_update(body.model_dump(exclude_unset=True))`. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
-+- Cascades: `Relationship(cascade_delete=True)` on the parent and `Field(foreign_key=..., ondelete="CASCADE")` on the child. `ondelete="SET NULL"` needs a nullable key. ([cascade delete](https://sqlmodel.tiangolo.com/tutorial/relationship-attributes/cascade-delete-relationships/))
-+- Timestamps: annotate `datetime` and generate aware values (`datetime.now(UTC)`). Since 0.0.45 the column type is `UTCDateTime`, timezone-aware. ([release notes 0.0.45](https://sqlmodel.tiangolo.com/release-notes/))
++- Only `table=True` classes are tables. Request and response schemas are separate data models sharing a `Base` class. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
++- Inherit from data models only, never from a table model. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
++- Build a row from input with `Model.model_validate(data)`. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/))
++- Partial update: a model with all fields optional, then `row.sqlmodel_update(data.model_dump(exclude_unset=True))`. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Query with `session.exec(select(...))`, and by primary key with `session.get`. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Since 0.0.45 a `datetime` field is stored as UTC (`UTCDateTime`). Default it with `default_factory=lambda: datetime.now(UTC)` or a named function. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
 +
 +## LLM anti-patterns
 +
-+- `session.query(...)` or `session.execute(select(...)).scalars()` instead of `session.exec(...)`. ([select](https://sqlmodel.tiangolo.com/tutorial/select/))
-+- `.where(name="x")` keyword filters, which are not supported. ([where](https://sqlmodel.tiangolo.com/tutorial/where/))
-+- `.from_orm()` and `.dict()`; use `.model_validate()` and `.model_dump()`. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
-+- Expecting `X(**untrusted)` on a `table=True` model to validate. Direct construction skips Pydantic validation. ([bundled skill](.agents/skills/sqlmodel/SKILL.md))
-+- `sa_type=DateTime(timezone=True)` or `sa_column` added only for timezones. It bypasses the UTC processing. ([bundled skill](.agents/skills/sqlmodel/SKILL.md))
-+- Naive datetimes (`datetime.now()`, `utcnow()`) in writes or filters: they are rejected. ([release notes 0.0.45](https://sqlmodel.tiangolo.com/release-notes/))
-+- Changing a datetime field and assuming existing columns or data follow. Write a migration. ([datetime upgrade](https://sqlmodel.tiangolo.com/advanced/datetime/#upgrade-existing-applications))
++- `from_orm()` (deprecated) and `.dict()`. Use `model_validate` and `model_dump`. ([multiple models](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/), [update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Dumping an update without `exclude_unset=True`, which overwrites unsent fields. ([update](https://sqlmodel.tiangolo.com/tutorial/fastapi/update/))
++- Expecting `Table(...)` construction to validate. It doesn't; use `model_validate`. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++- Naive `datetime.now()` in writes, updates or query filters. It fails at flush. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
++- `Field(min_items=..., max_items=...)`, deprecated in 0.0.41. ([release notes](https://sqlmodel.tiangolo.com/release-notes/))
++- Changing a column's datetime type in the model only. Existing columns aren't altered; write a migration and convert existing values with a known source timezone. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
 +
 +## When not to
 +
-+- Use `sa_column`, `sa_type` or `sa_relationship_kwargs` only when `Field()` or `Relationship()` cannot express the need; don't convert a model to declarative style for one column. ([bundled skill](.agents/skills/sqlmodel/SKILL.md))
-+- Direct construction is fine for trusted internal values. ([bundled skill](.agents/skills/sqlmodel/SKILL.md))
++- Keep naive storage where it is intentional: `NaiveDatetime`, or `Field(sa_type=DateTime(timezone=False))`. ([datetime](https://sqlmodel.tiangolo.com/advanced/datetime/))
 +
 +## Checks
 +
-+No SQLModel-specific lint or format tool appears in these sources; review enforces this pack. ([bundled skill](.agents/skills/sqlmodel/SKILL.md))
++None mechanical: the SQLModel docs name no linter for these rules, so review applies them. ([release notes](https://sqlmodel.tiangolo.com/release-notes/))
 diff --git a/.clean-claude/packs/typescript.md b/.clean-claude/packs/typescript.md
 new file mode 100644
 index 0000000..3dc0922
@@ -2633,10 +2627,10 @@ index 0000000..3dc0922
 +- `**/prisma` also matches a `prisma/` folder: in transport files, any value import from it counts as persistence and fails; type imports pass.
 diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
 new file mode 100644
-index 0000000..a7b608c
+index 0000000..9906bae
 --- /dev/null
 +++ b/.clean-claude/profile.md
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,83 @@
 +# Project profile
 +
 +Written by `clean-init`, approved by the team. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
@@ -2655,89 +2649,81 @@ index 0000000..a7b608c
 +| `principles` | n/a | n/a | everywhere |
 +| `backend-service` | n/a | n/a | `backend/app/**` |
 +| `frontend-app` | n/a | n/a | `frontend/src/**` |
-+| `python` | `>=3.10` | `3.14` | `backend/**/*.py`, `scripts/**/*.py` |
-+| `fastapi` | `>=0.100 <1.0` | `0.165.0` | `backend/app/**/*.py` |
-+| `pydantic` | `>=2.0 <3.0` | `2.14.4` | `backend/app/**/*.py` |
++| `python` | `>=3.10` | `3.14` | `**/*.py` |
++| `fastapi` | `>=0.100 <1.0` | `0.165.0` | `backend/**/*.py` |
++| `pydantic` | `>=2.0 <3.0` | `2.14.4` | `backend/**/*.py` |
 +| `sqlmodel` | `>=0.0.45 <0.1` | `0.0.50` | `backend/**/*.py` |
 +| `postgresql` | `>=13` | `18` | `backend/app/models.py`, `backend/app/alembic/**` |
-+| `typescript` | `>=5.0 <8` | `^6.0.3` | `frontend/**/*.{ts,tsx}`, `packages/**/*.{ts,tsx}` |
-+| `react` | `>=18.2 <20` | `^19.3.1` | `frontend/src/**/*.tsx`, `packages/**/*.tsx` |
-+| `auth` | n/a | n/a | the `auth` sensitive area |
-+| `migrations` | n/a | n/a | `backend/app/alembic/**` |
++| `typescript` | `>=5.0 <8` | `6.0` | `frontend/**/*.{ts,tsx}`, `packages/react-email/**/*.{ts,tsx}` |
++| `react` | `>=18.2 <20` | `19.3` | `frontend/src/**/*.tsx`, `packages/react-email/**/*.tsx` |
 +
++Area packs (`auth`, `migrations`) are review briefs for sensitive areas.
 +
 +## Layers
 +
 +| Layer | Path | Holds | May import |
 +|---|---|---|---|
-+| transport | `backend/app/api/routes/` | HTTP handlers | deps, crud or services, models |
-+| wiring | `backend/app/api/deps.py` | session and current-user injection | core, models |
-+| data access | `backend/app/crud.py` | queries and writes | core, models |
-+| core | `backend/app/core/`, `backend/app/models.py` | config, engine, security, tables and schemas | not `api` |
-+| UI | `frontend/src/routes/`, `frontend/src/components/` | screens and components | hooks, client, utils |
-+| API client | `frontend/src/client/` | generated; never hand-edit | n/a |
++| transport | `backend/app/api/routes/` | HTTP handlers | deps, crud, models, core, utils |
++| injection | `backend/app/api/deps.py` | session and current user | core, models |
++| persistence | `backend/app/crud.py` | user and item persistence | models, core.security |
++| models | `backend/app/models.py` | tables and schemas | nothing from the app |
++| core | `backend/app/core/` | config, engine, security | models, crud (`db.py` only) |
++| UI | `frontend/src/routes/`, `frontend/src/components/` | pages and components | hooks, client, utils |
++| API client | `frontend/src/client/` | generated, don't edit by hand | |
 +
 +## Conventions (project overrides)
 +
-+- Lint and types: Ruff, mypy, ty, Biome. No ESLint (overrides `typescript`, `react`: `## Checks`), so their layering and hooks rules are review-only.
-+- Schemas sit with tables in `backend/app/models.py`, named `*Create`, `*Update`, `*Public` (overrides `fastapi`: `*Read` naming).
-+- Routes use `response_model=` with `-> Any`.
-+- `utils.py` and `crud.py` are single modules.
++- Schemas live in `models.py`, named `XBase`, `XCreate`, `XUpdate`, `XPublic` (overrides `fastapi`: `*Read` schemas).
++- Dependencies are `Annotated` aliases in `deps.py`; endpoints are sync `def`; `settings` is imported from `app.core.config`.
++- Errors are raised as `HTTPException` in routes and deps.
++- Ruff keeps its existing rule selection (plus `FAST`). Biome is the only frontend linter; no ESLint.
 +
-+## Existing debt (not conventions)
++## Debt
 +
-+New code follows the pack. Existing code waits for `clean-audit`.
++New code follows the pack. Existing code stays until cleaned up (`clean-audit`).
 +
-+- Queries, rules and `commit()` in `items.py`, `users.py`, `private.py` routes (`fastapi`, `backend-service`).
-+- `crud.py` commits in every write function (`backend-service`: commit-per-repository-call).
-+- Module-level `settings` and `engine` instead of injection.
-+- Handlers return ORM objects, filtered only by `response_model`.
++- Queries, commits and ownership rules in `api/routes/items.py` and `users.py` (`backend-service`: transport → service → repository).
++- `crud.py` functions commit (`backend-service`: repositories never commit).
++- `utils.py` mixes email and token code (`python`: growing `utils.py`).
++- `as any` in `frontend/src/utils.ts` (`typescript`: no `any` to silence errors).
++
++## Sensitive functions in mixed files
++
++These files are not in a sensitive area, but changes to these parts still follow the `auth` brief:
++
++- `backend/app/crud.py`: `authenticate`, `create_user`, `update_user`
++- `backend/app/utils.py`: password reset tokens
++- `backend/app/api/routes/users.py`: password and superuser checks
++- `backend/app/core/config.py`: secret checks
++- `frontend/src/main.tsx`: token handling
 +
 +## Reuse map
 +
 +| Path | Provides |
 +|---|---|
 +| `backend/app/api/deps.py` | `SessionDep`, `CurrentUser`, `get_current_active_superuser` |
++| `backend/app/crud.py` | user create, update, lookup, authentication; `create_item` |
 +| `backend/app/core/security.py` | password hashing, access tokens |
-+| `backend/app/crud.py` | user lookup, create, update, authenticate |
-+| `backend/app/utils.py` | email sending, password-reset tokens |
-+| `backend/app/models.py` | `Message`, shared base schemas |
-+| `frontend/src/components/ui/`, `components/Common/DataTable.tsx` | UI primitives, tables |
-+| `frontend/src/hooks/useAuth.ts`, `useCustomToast.ts`, `frontend/src/utils.ts` | auth state, toasts, `handleError` |
++| `backend/app/models.py` | `Message`, `get_datetime_utc` |
++| `backend/app/utils.py` | email sending, reset tokens |
++| `frontend/src/utils.ts` | `handleError`, `getInitials` |
++| `frontend/src/hooks/` | `useAuth`, `useCustomToast` |
++| `frontend/src/components/` | `Common/DataTable`, `ui/*` |
 +
 +## Research notes
 +
-+- `sqlmodel` (`>=0.0.45 <0.1`): https://sqlmodel.tiangolo.com/release-notes/ , https://sqlmodel.tiangolo.com/tutorial/ , `.agents/skills/sqlmodel/SKILL.md`
-+- TanStack Query/Router, Zod, Tailwind, Alembic: not researched (skipped by choice).
++- `sqlmodel` (`>=0.0.45 <0.1`): https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/, https://sqlmodel.tiangolo.com/tutorial/fastapi/update/, https://sqlmodel.tiangolo.com/advanced/datetime/, https://sqlmodel.tiangolo.com/release-notes/
++- TanStack Query and Router: not researched (skipped by choice).
 diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
 new file mode 100644
-index 0000000..fe5ae94
+index 0000000..4c74f3f
 --- /dev/null
 +++ b/.clean-claude/safeguards.json
-@@ -0,0 +1,23 @@
-+{
-+  "areas": [
-+    {
-+      "id": "auth",
-+      "paths": [
-+        "backend/app/core/security.py",
-+        "backend/app/core/config.py",
-+        "backend/app/api/deps.py",
-+        "backend/app/api/routes/login.py",
-+        "backend/app/api/routes/users.py",
-+        "backend/app/api/routes/private.py",
-+        "frontend/src/hooks/useAuth.ts",
-+        "frontend/src/main.tsx"
-+      ],
-+      "brief": ".clean-claude/packs/auth.md"
-+    },
-+    {
-+      "id": "migrations",
-+      "paths": ["backend/app/alembic/**"],
-+      "brief": ".clean-claude/packs/migrations.md"
-+    }
-+  ]
-+}
+@@ -0,0 +1,4 @@
++{"areas": [
++  {"id": "auth", "brief": ".clean-claude/packs/auth.md", "paths": ["backend/app/core/security.py", "backend/app/api/deps.py", "backend/app/api/routes/login.py", "backend/app/api/routes/private.py", "frontend/src/hooks/useAuth.ts"]},
++  {"id": "migrations", "brief": ".clean-claude/packs/migrations.md", "paths": ["backend/app/alembic/versions/*.py", "backend/app/alembic/env.py", "backend/alembic.ini"]}
++]}
 diff --git a/.gitignore b/.gitignore
 index 3c697eb..b8ad483 100644
 --- a/.gitignore
@@ -2750,7 +2736,7 @@ index 3c697eb..b8ad483 100644
 +.clean-claude/.tmp/
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 0000000..3e03bb0
+index 0000000..d6c80b9
 --- /dev/null
 +++ b/AGENTS.md
 @@ -0,0 +1,47 @@
@@ -2762,16 +2748,16 @@ index 0000000..3e03bb0
 +### Before coding
 +
 +- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
-+- Read `.clean-claude/profile.md`: layers, conventions, reuse map, and the packs to load for the paths you touch.
++- Read `.clean-claude/profile.md`: layers, conventions, debt, reuse map, and the packs to load for the paths you touch.
 +- The project's conventions beat pack defaults.
 +
 +### Layers
 +
-+- `backend/app/api/routes/`: transport. New code keeps queries, rules and `commit()` out of handlers.
-+- `backend/app/api/deps.py`: session and current-user injection.
-+- `backend/app/crud.py`: data access. New functions don't commit.
-+- `backend/app/core/`, `backend/app/models.py`: config, security, tables and schemas. Never import `api`.
-+- `frontend/src/routes/`, `frontend/src/components/`: UI. `frontend/src/client/` is generated.
++- `backend/app/api/routes/`: transport. New rules and queries don't go here.
++- `backend/app/crud.py`: persistence. New functions don't commit.
++- `backend/app/models.py`: tables and schemas.
++- `backend/app/core/`: config, engine, security.
++- `frontend/src/`: UI. `frontend/src/client/` is generated; don't edit it.
 +
 +### Reuse first
 +
@@ -2781,15 +2767,15 @@ index 0000000..3e03bb0
 +
 +### Top idioms
 +
-+- Inject with `SessionDep` and `CurrentUser` from `backend/app/api/deps.py`.
-+- Query with `session.exec(select(...))`; build rows with `Model.model_validate(data)`.
-+- Separate `*Create`, `*Update`, `*Public` schemas from table models.
-+- Server data goes through TanStack Query and the generated client.
++- Inject with the `Annotated` aliases in `backend/app/api/deps.py`.
++- Separate `XCreate`, `XUpdate`, `XPublic` schemas; never inherit from a table model.
++- Build rows with `model_validate`; update with `model_dump(exclude_unset=True)` and `sqlmodel_update`.
++- Datetimes are timezone-aware UTC.
 +
 +### Sensitive areas
 +
-+- `auth`: `backend/app/core/{security,config}.py`, `backend/app/api/deps.py`, `backend/app/api/routes/{login,users,private}.py`, `frontend/src/hooks/useAuth.ts`, `frontend/src/main.tsx`
-+- `migrations`: `backend/app/alembic/**`
++- `auth`: `core/security.py`, `api/deps.py`, `routes/login.py`, `routes/private.py` (all under `backend/app/`), `frontend/src/hooks/useAuth.ts`
++- `migrations`: `backend/app/alembic/versions/`, `backend/app/alembic/env.py`, `backend/alembic.ini`
 +
 +Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
 +
@@ -2808,60 +2794,67 @@ index 0000000..43c994c
 +++ b/CLAUDE.md
 @@ -0,0 +1 @@
 +@AGENTS.md
-diff --git a/GEMINI.md b/GEMINI.md
-new file mode 100644
-index 0000000..43c994c
---- /dev/null
-+++ b/GEMINI.md
-@@ -0,0 +1 @@
-+@AGENTS.md
-diff --git a/pyproject.toml b/pyproject.toml
-index a47a3f7..1878ef3 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -1,5 +1,6 @@
- [dependency-groups]
- dev = [
+diff --git a/backend/pyproject.toml b/backend/pyproject.toml
+index 7892d50..2bd3e37 100644
+--- a/backend/pyproject.toml
++++ b/backend/pyproject.toml
+@@ -27,6 +27,7 @@ dev = [
+     "ty>=0.0.25",
+     "ruff<1.0.0,>=0.16.0",
+     "coverage<8.0.0,>=7.4.3",
 +    "import-linter>=2.18",
-     "prek>=0.5.3,<1.0.0",
-     "typer>=0.27.2,<1.0.0",
-     "zizmor>=1.32.0",
-@@ -8,6 +9,22 @@ dev = [
- [tool.uv.workspace]
- members = ["backend"]
+ ]
  
+ [build-system]
+@@ -42,6 +43,7 @@ target-version = "py314"
+ exclude = ["alembic"]
+ 
+ [tool.ruff.lint]
++extend-select = ["FAST"]
+ select = [
+     "E",  # pycodestyle errors
+     "W",  # pycodestyle warnings
+@@ -80,3 +82,19 @@ error-on-warning = true
+ 
+ [tool.fastapi]
+ entrypoint = "app.main:app"
++
 +[tool.importlinter]
 +root_package = "app"
 +include_external_packages = true
 +
 +[[tool.importlinter.contracts]]
-+name = "Routes don't touch the database"
++name = "Routes don't query the database"
 +type = "forbidden"
 +source_modules = ["app.api.routes"]
 +forbidden_modules = ["sqlalchemy", "sqlmodel", "app.core.db"]
 +allow_indirect_imports = true
 +ignored_imports = [
-+    # existing debt, delete each line as it is fixed
++    # existing violations, delete each line once fixed
 +    "app.api.routes.items -> sqlmodel",
 +    "app.api.routes.users -> sqlmodel",
 +]
-+
- [tool.typos.files]
- extend-exclude = [
-     "img/",
 diff --git a/uv.lock b/uv.lock
-index fe2adf1..15c7213 100644
+index fe2adf1..eb8d488 100644
 --- a/uv.lock
 +++ b/uv.lock
-@@ -13,6 +13,7 @@ members = [
- 
- [manifest.dependency-groups]
+@@ -86,6 +86,7 @@ dependencies = [
+ [package.dev-dependencies]
  dev = [
+     { name = "coverage" },
++    { name = "import-linter" },
+     { name = "mypy" },
+     { name = "pytest" },
+     { name = "ruff" },
+@@ -113,6 +114,7 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "coverage", specifier = ">=7.4.3,<8.0.0" },
 +    { name = "import-linter", specifier = ">=2.18" },
-     { name = "prek", specifier = ">=0.5.3,<1.0.0" },
-     { name = "typer", specifier = ">=0.27.2,<1.0.0" },
-     { name = "zizmor", specifier = ">=1.32.0" },
-@@ -730,6 +731,60 @@ wheels = [
+     { name = "mypy", specifier = ">=1.8.0,<3.0.0" },
+     { name = "pytest", specifier = ">=7.4.3,<10.0.0" },
+     { name = "ruff", specifier = ">=0.16.0,<1.0.0" },
+@@ -730,6 +732,60 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/37/45/f794a81c91e9942c61f9110bd1f9a38a0ea565eab57f8b08cd53d3131e48/greenlet-3.5.2-cp315-cp315t-win_arm64.whl", hash = "sha256:db548d5ab6c2a8ead82c013f875090d79b5d7d2b67fc513934ce6cf66492ad7f", size = 242062, upload-time = "2026-06-17T17:35:39.814Z" },
  ]
  
@@ -2922,7 +2915,7 @@ index fe2adf1..15c7213 100644
  [[package]]
  name = "h11"
  version = "0.16.0"
-@@ -836,6 +891,20 @@ wheels = [
+@@ -836,6 +892,20 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/1e/5e/d4e9f1a599fb8e573b7b87160658329fbf28d19eac2718f51fc3def3aa5a/idna-3.18-py3-none-any.whl", hash = "sha256:7f952cbe720b688055e3f87de14f5c3e5fdaa8bc3928985c4077ca689de849a2", size = 65455, upload-time = "2026-06-02T14:34:06.319Z" },
  ]
  

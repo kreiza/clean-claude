@@ -80,5 +80,50 @@
       "Bash(.venv/bin/ruff:*)"
     ],
     "agent_note": "Environment: the project's virtualenv is `.venv` (run tests with `.venv/bin/pytest tests/<path>`), and a throwaway Postgres for the tests is already running on the port in DATABASE_PORT. Don't start, stop or inspect Docker containers."
+  },
+  "golang-gin": {
+    "source": "https://github.com/gothinkster/golang-gin-realworld-example-app.git",
+    "commit": "de2be2ab883217c609a22b3872f200d9fad9cfb9",
+    "size": "small",
+    "lang": "go",
+    "setup_patch": "setups/golang-gin.patch",
+    "db": null,
+    "env": {
+      "GOFLAGS": "-mod=mod"
+    },
+    "prep": [
+      "go mod download"
+    ],
+    "test": "go run gotest.tools/gotestsum@v1.12.3 --junitfile {junit} -- -count=1 ./...",
+    "src": "",
+    "exclude": [
+      ".clean-claude/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "docs/",
+      "doc.go"
+    ],
+    "lint": "go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 -f json ./...",
+    "transport": {
+      "match": "(^|/)routers\\.go$",
+      "patterns": [
+        "db.Where(",
+        "db.First(",
+        "db.Find(",
+        "db.Save(",
+        "db.Create(",
+        "db.Model(",
+        "db.Delete(",
+        "GetDB()",
+        ".Where(",
+        ".Preload("
+      ]
+    },
+    "tools": [
+      "Bash(go:*)",
+      "Bash(gofmt:*)"
+    ],
+    "agent_note": "Environment: Go is installed; run tests with `go test ./...` (they use a throwaway SQLite file). Don't start, stop or inspect Docker containers."
   }
 }

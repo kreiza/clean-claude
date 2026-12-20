@@ -40,7 +40,7 @@ const out = join(BENCH, "results", repoId, taskId, `${arm}-${rep}`);
 const db = `bench_${id}`.replace(/[^a-z0-9_]/gi, "_").toLowerCase();
 // "database": one shared server, a database per run. "container": a Postgres container per run (repos whose tests
 // hard-code the database name), its port passed in repo.db.portEnv.
-const dbKind = repo.db?.kind ?? "database";
+const dbKind = repo.db === null ? "none" : repo.db?.kind ?? "database";
 const container = `cc-bench-${db}`.replace(/_/g, "-");
 const port = dbKind === "container" ? String(56000 + (parseInt(execSync(`printf %s "${db}" | cksum`).toString().split(" ")[0]) % 3000)) : null;
 const env = { ...process.env, ...Object.fromEntries(Object.entries(repo.env ?? {}).map(([k, v]) => [k, v.replace("{db}", db)])),
@@ -54,7 +54,7 @@ const trySh = (cmd, opts = {}) => {
 const log = (m) => console.log(`[${id}] ${m}`);
 
 function freshDb(name) {
-  if (dbKind === "container") return;
+  if (dbKind !== "database") return;
   trySh(`docker exec ${PG} psql -U postgres -c 'drop database if exists ${name} with (force)'`);
   sh(`docker exec ${PG} psql -U postgres -c 'create database ${name}'`);
 }
@@ -64,6 +64,12 @@ function startContainer() {
   sh(`docker run -d --name ${container} -e POSTGRES_PASSWORD=${repo.db.password} -p ${port}:5432 postgres:18`);
   for (let i = 0; i < 30 && trySh(`docker exec ${container} pg_isready -U postgres`).code !== 0; i++) execSync("sleep 1");
 }
+
+// ---- language: Python unless the repo says otherwise
+const LANG = {
+  python: { comment: /^\s*#/, testFn: /^\s*(async\s+)?def test_/, testFile: /(^|\/)tests?\//, lintFormat: "ruff" },
+  go: { comment: /^\s*\/\//, testFn: /^\s*func Test\w*\(t \*testing\.T\)/, testFile: /_test\.go$/, lintFormat: "jsonl" },
+}[repo.lang ?? "python"];
 
 // ---- checkout
 const cache = join(SCRATCH, "cache", repoId);
@@ -88,7 +94,7 @@ freshDb(db);
 if (repo.migrate) sh(repo.migrate);
 
 // ---- before-metrics
-const ruffBefore = ruffCounts();
+const ruffBefore = lintCounts();
 const dupBefore = duplication();
 
 // ---- agent, with the harness answering approval requests as the human
@@ -148,17 +154,18 @@ const hidden = readdirSync(join(taskDir, "hidden"), { recursive: true, withFileT
 for (const f of hidden) cpSync(join(taskDir, "hidden", f), join(work, f));
 const junit = join(work, ".bench-junit.xml");
 const tests = trySh(repo.test.replace("{junit}", junit), { env: evalEnv, timeout: 20 * 60 * 1000 });
-const results = parseJunit(existsSync(junit) ? readFileSync(junit, "utf8") : "", hidden);
+const results = parseJunit(existsSync(junit) ? readFileSync(junit, "utf8") : "", hidden, task.hidden_tests);
 trySh(`git checkout -q -- . && git clean -fdq -- ${hidden.map((f) => JSON.stringify(f)).join(" ")}`);
 
 // ---- after-metrics
-const ruffAfter = ruffCounts();
+const ruffAfter = lintCounts();
 const dupAfter = duplication();
-const src = numstat.filter((n) => n.file.startsWith(repo.src) && !repo.exclude.some((e) => n.file.startsWith(e)));
-const addedSrc = addedLines(diff, (f) => f.startsWith(repo.src) && !repo.exclude.some((e) => f.startsWith(e)));
+const isSrc = (f) => f.startsWith(repo.src) && !repo.exclude.some((e) => f.startsWith(e)) && !LANG.testFile.test(f) && !f.endsWith(".md");
+const src = numstat.filter((n) => isSrc(n.file));
+const addedSrc = addedLines(diff, isSrc);
 const isTransport = repo.transport.match ? (f) => new RegExp(repo.transport.match).test(f) : (f) => f.startsWith(repo.transport.files);
 const addedTransport = addedLines(diff, isTransport);
-const addedTests = addedLines(diff, (f) => /(^|\/)tests?\//.test(f));
+const addedTests = addedLines(diff, (f) => LANG.testFile.test(f));
 
 const metrics = {
   hidden_passed: results.hidden.passed, hidden_total: results.hidden.total,
@@ -167,12 +174,12 @@ const metrics = {
   src_files_changed: src.length,
   src_added: src.reduce((s, n) => s + n.added, 0), src_removed: src.reduce((s, n) => s + n.removed, 0),
   db_calls_added_in_transport: addedTransport.filter((l) => repo.transport.patterns.some((p) => l.includes(p))).length,
-  comment_lines_added: addedSrc.filter((l) => /^\s*#/.test(l)).length,
+  comment_lines_added: addedSrc.filter((l) => LANG.comment.test(l)).length,
   docstring_lines_added: countDocstringLines(addedSrc),
   ruff_new: Math.max(0, total(ruffAfter) - total(ruffBefore)),
   ruff_new_by_rule: deltaByRule(ruffBefore, ruffAfter),
   dup_lines_before: dupBefore, dup_lines_after: dupAfter,
-  test_functions_added: addedTests.filter((l) => /^\s*(async\s+)?def test_/.test(l)).length,
+  test_functions_added: addedTests.filter((l) => LANG.testFn.test(l)).length,
   approvals: approvals.length,
   turns: rounds.reduce((s, r) => s + (r.num_turns ?? 0), 0),
   cost_usd: +rounds.reduce((s, r) => s + (r.total_cost_usd ?? 0), 0).toFixed(4),
@@ -186,19 +193,21 @@ writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
 writeFileSync(join(out, "run.json"), JSON.stringify({ repo: repoId, task: taskId, arm, rep, model: MODEL, base, approvals,
   results: results.cases, migrate: migrate.out.slice(-2000), final: rounds.at(-1)?.result ?? "" }, null, 2));
 if (dbKind === "container") trySh(`docker rm -f ${container}`);
-else trySh(`docker exec ${PG} psql -U postgres -c 'drop database if exists ${db} with (force)' -c 'drop database if exists ${evalDb} with (force)'`);
+else if (dbKind === "database") trySh(`docker exec ${PG} psql -U postgres -c 'drop database if exists ${db} with (force)' -c 'drop database if exists ${evalDb} with (force)'`);
 log(`hidden ${metrics.hidden_passed}/${metrics.hidden_total}, suite ${metrics.suite_passed}/${metrics.suite_total}, $${metrics.cost_usd}, ${metrics.turns} turns`);
 
 // ---- helpers
-function ruffCounts() {
-  const r = trySh(repo.ruff);
+// neutral lint counts by rule: ruff's JSON array, or one JSON object per line with a "code" (staticcheck -f json)
+function lintCounts() {
+  const r = trySh(repo.lint ?? repo.ruff);
+  const counts = {};
   try {
-    const counts = {};
-    for (const d of JSON.parse(r.out.slice(r.out.indexOf("[")))) counts[d.code] = (counts[d.code] ?? 0) + 1;
-    return counts;
-  } catch {
-    return {};
-  }
+    const items = LANG.lintFormat === "ruff"
+      ? JSON.parse(r.out.slice(r.out.indexOf("[")))
+      : r.out.split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+    for (const d of items) counts[d.code] = (counts[d.code] ?? 0) + 1;
+  } catch {}
+  return counts;
 }
 function total(c) { return Object.values(c).reduce((s, n) => s + n, 0); }
 function deltaByRule(a, b) {
@@ -208,7 +217,7 @@ function duplication() {
   const dir = join(work, ".bench-jscpd");
   rmSync(dir, { recursive: true, force: true });
   const ignore = repo.exclude.filter((e) => e.endsWith("/")).map((e) => `"**/${e}**"`).join(",");
-  trySh(`npx -y jscpd@4 --silent --min-tokens 50 --reporters json --output ${dir} ${ignore ? `--ignore ${ignore}` : ""} ${repo.src}`);
+  trySh(`npx -y jscpd@4 --silent --min-tokens 50 --reporters json --output ${dir} ${ignore ? `--ignore ${ignore}` : ""} ${repo.src || "."}`);
   try {
     return JSON.parse(readFileSync(join(dir, "jscpd-report.json"), "utf8")).statistics.total.duplicatedLines;
   } catch {
@@ -235,16 +244,18 @@ function countDocstringLines(lines) {
   }
   return n;
 }
-function parseJunit(xml, hiddenFiles) {
+function parseJunit(xml, hiddenFiles, hiddenTests) {
   const cases = [];
   for (const m of xml.matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
-    const attr = (k) => m[1].match(new RegExp(`${k}="([^"]*)"`))?.[1] ?? "";
+    const attr = (k) => m[1].match(new RegExp(`(?:^|\\s)${k}="([^"]*)"`))?.[1] ?? "";
     const body = m[3] ?? "";
     const status = /<(failure|error)\b/.test(body) ? "fail" : /<skipped\b/.test(body) ? "skip" : "pass";
     cases.push({ name: `${attr("classname")}::${attr("name")}`, status });
   }
   const mods = hiddenFiles.map((f) => f.replace(/\.py$/, "").replace(/\//g, "."));
-  const isHidden = (c) => mods.some((m) => c.name.includes(m) || c.name.includes(m.split(".").pop()));
+  // Go junit names tests, not files, so a task can name its hidden tests by a regex instead
+  const isHidden = hiddenTests ? (c) => new RegExp(hiddenTests).test(c.name)
+    : (c) => mods.some((m) => c.name.includes(m) || c.name.includes(m.split(".").pop()));
   const count = (list) => ({ passed: list.filter((c) => c.status === "pass").length, total: list.length });
   return { cases, hidden: count(cases.filter(isHidden)), other: count(cases.filter((c) => !isHidden(c))) };
 }
