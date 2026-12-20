@@ -30,7 +30,7 @@ detect:
 - **Rules about one model go on the model** (`invoice.mark_paid()`), rules spanning models or apps, or with side effects (payments, emails, other apps' data), go in a `services.py` function. Read-only queries reused across apps can go in `selectors.py`. Follow whichever of these the project already uses.
 - **Transactions where the unit of work is.** `@transaction.atomic` (or `with transaction.atomic():`) wraps the service function that does the multi-row write, not each `save()`. Side effects that must only happen after commit (emails, tasks, webhooks) go in `transaction.on_commit(...)`. If `ATOMIC_REQUESTS = True` is set, every view is already one transaction: don't nest atomics for the same purpose.
 - **Concurrent updates.** Counters and balances use `F()` (`Account.objects.filter(pk=pk).update(balance=F("balance") - amount)`) or `select_for_update()` inside `atomic` for read-check-write. `select_for_update()` evaluated outside a transaction raises `TransactionManagementError`.
-- **Load relations up front.** `select_related` for FK and one-to-one, `prefetch_related` (with `Prefetch(queryset=...)` to filter or order) for reverse FK and M2M. On 6.1+, `QuerySet.fetch_mode(models.FETCH_PEERS)` turns lazy loads into one query per relation, and `FETCH_RAISE` in tests or hot paths makes a missed `select_related` fail loudly.
+- **Load relations up front.** `select_related` for FK and one-to-one, `prefetch_related` (with `Prefetch("lines", queryset=...)` to filter or order) for reverse FK and M2M. On 6.1+, `.fetch_mode(models.FETCH_PEERS)` batches lazy loads and `.fetch_mode(models.FETCH_RAISE)` makes them raise. Both cover only forward FKs, one-to-ones (both directions), deferred fields and generic relations, not reverse-FK or M2M loops, and are set per queryset or as a manager default, not project-wide. Catch reverse-FK/M2M loops with `assertNumQueries`.
 - **Constraints in the database.** `Meta.constraints` (`UniqueConstraint`, `CheckConstraint`) and `db_default` (5.0+) instead of `clean()`-only checks; `TextChoices`/`IntegerChoices` for enumerated fields.
 - **Settings split:** `settings/base.py`, `dev.py`, `production.py` (or one module reading env vars via the project's library, e.g. django-environ). Secrets and `DEBUG` come from the environment. Code reads `from django.conf import settings`, never `from <project_pkg> import settings`.
 - **Async views (4.1+ ORM):** use the `a`-prefixed methods (`await Invoice.objects.aget(pk=pk)`, `async for x in qs`). Sync ORM calls in an async view raise `SynchronousOnlyOperation`; wrap unavoidable sync code in `sync_to_async`.
@@ -50,7 +50,7 @@ detect:
 - **`transaction.atomic` misplaced:** around a single `save()`, around the whole view "to be safe", or missing around a multi-model write. Or an email sent inside the atomic block, which goes out even if the transaction rolls back.
 - **A repository layer over the ORM** (`InvoiceRepository.get_by_id()` wrapping `Invoice.objects.get`). In Django, managers are the repository.
 - **`Model.objects.get()` without handling `DoesNotExist`** in views. Use `get_object_or_404` in views; raise a domain error in services.
-- `len(qs)` to count (`.count()`), `if qs:` to test existence when the rows aren't used (`.exists()`), and `[x.id for x in qs]` (`values_list("id", flat=True)`).
+- When the rows themselves aren't used: `len(qs)` to count (`.count()`), `if qs:` to test existence (`.exists()`), and `[x.id for x in qs]` (`values_list("id", flat=True)`).
 - `on_delete=models.CASCADE` by reflex, including on financial or audit records that must survive their parent (`PROTECT`).
 - Hardcoded `SECRET_KEY`, `DEBUG = True` or `ALLOWED_HOSTS = ["*"]` in the settings that production uses.
 - Editing an applied migration, or `RunPython` importing models directly instead of `apps.get_model()`.
@@ -81,7 +81,7 @@ System checks, **plain**, against the production settings module. Security findi
 
 Point `--settings` at whatever module production loads (one `settings.py` reading env vars works too).
 
-import-linter, **only where the project uses service modules**. Views may use their own app's models and managers, but reach other apps through those apps' `services`/`selectors`. **Native baseline:** existing violations go in `ignored_imports`; `allowed_imports` holds the intended same-app access, one line per app.
+import-linter, **only where the project uses service modules**. Views may use their own app's models and managers, but reach other apps through those apps' `services`/`selectors`. **Native baseline:** existing violations go in `ignored_imports`; `allowed_imports` holds the intended same-app access, one line per app: add a line when you add an app.
 
 ```toml
 [tool.importlinter]
@@ -106,7 +106,7 @@ ignored_imports = [
 { "name": "import-linter", "cmd": ["lint-imports"] }
 ```
 
-- `allowed_imports` and the `ignored_imports` name need import-linter ≥ 2.18. On older versions, put both lists in `ignore_imports`.
+- `ignored_imports` and `allowed_imports` need import-linter ≥ 2.18. On older versions, use `ignore_imports` for both lists and set `unmatched_ignore_imports_alerting = "none"`.
 - Apps at the repo root instead of under one package: `root_packages = ["billing", "accounts"]` and patterns like `"*.views"`, `"billing.** -> billing.**"`.
 - Add DRF modules to `source_modules` if they're separate (`"<project_pkg>.*.api"`, `"<project_pkg>.*.viewsets"`).
-- Query-free templates and serializers have no import-level check; review them, and use `FETCH_RAISE` (6.1+) or `assertNumQueries` in tests.
+- Query-free templates and serializers have no import-level check; review them, and use `assertNumQueries` in tests (`FETCH_RAISE` on 6.1+ misses reverse-FK and M2M loops).

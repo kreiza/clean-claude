@@ -93,7 +93,7 @@ extend-immutable-calls = [
 
 `FAST` requires ruff ≥ 0.10. FAST001 and FAST002 have been stable since 0.8.0, and FAST003 since 0.10.0.
 
-import-linter. This is a **native baseline** mechanism: existing violations go in `ignore_imports` (one line each, delete as they're fixed), so it runs as a plain check without the ratchet.
+import-linter. This is a **native baseline** mechanism: existing violations go in `ignored_imports` (one line each, delete as they're fixed), so it runs as a plain check without the ratchet.
 
 ```toml
 [tool.importlinter]
@@ -106,7 +106,7 @@ type = "forbidden"
 source_modules = ["<project_pkg>.routers"]
 forbidden_modules = ["sqlalchemy", "<project_pkg>.<db_module>", "<project_pkg>.repositories"]
 allow_indirect_imports = true  # routers -> services -> repositories -> sqlalchemy is the intended path
-ignore_imports = [
+ignored_imports = [
   # existing violations, e.g. "<project_pkg>.routers.billing -> <project_pkg>.<db_module>",
   # thin-CRUD exceptions (backend-service Relax), each also recorded in the profile:
   # "<project_pkg>.routers.tags -> <project_pkg>.repositories.tags",
@@ -118,4 +118,5 @@ ignore_imports = [
 ```
 
 - Keep `get_session` and the other providers in `<project_pkg>.deps`, outside `routers`, so routers depend on aliases rather than on `sqlalchemy`.
+- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports` and set `unmatched_ignore_imports_alerting = "none"`.
 - `lint-imports` must run where the package is importable (the project venv, `uv run lint-imports`).

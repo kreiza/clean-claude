@@ -83,7 +83,7 @@ detect:
 
 ## Checks
 
-import-linter `layers` contract: a native baseline via `ignore_imports`, run as a plain check (it shares the `import-linter` entry from the fastapi pack).
+import-linter `layers` contract: a native baseline via `ignored_imports`, run as a plain check (it shares the `import-linter` entry from the fastapi pack).
 
 ```toml
 [[tool.importlinter.contracts]]
@@ -94,11 +94,12 @@ layers = [
   "<project_pkg>.services",
   "<project_pkg>.repositories",
 ]
-ignore_imports = [
+ignored_imports = [
   # existing violations, e.g. "<project_pkg>.repositories.invoices -> <project_pkg>.services.billing",
 ]
 ```
 
-- `layers` stops lower layers importing higher ones. It does **not** stop routers importing repositories directly. The fastapi pack's `forbidden` contract does, because it lists `<project_pkg>.repositories`. Thin-CRUD exceptions (backend-service `Relax`) go in that contract's `ignore_imports` and are recorded in the profile.
+- `layers` stops lower layers importing higher ones. It does **not** stop routers importing repositories directly. The fastapi pack's `forbidden` contract does, because it lists `<project_pkg>.repositories`. Thin-CRUD exceptions (backend-service `Relax`) go in that contract's `ignored_imports` and are recorded in the profile.
 - Feature-package layouts (`<project_pkg>/billing/{router,service,repository}.py`) use `containers = ["<project_pkg>.billing", ...]` with `layers = ["router", "service", "repository"]`.
+- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports` and set `unmatched_ignore_imports_alerting = "none"`.
 - Models and schemas modules sit outside the layers and may be imported by any of them.

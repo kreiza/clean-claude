@@ -76,7 +76,7 @@ Apply the human's edits. Re-send only the parts that changed.
   - Add a `## Research notes` line per researched pack: `<id> (<range>): <source links>`.
 - `.clean-claude/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id, `paths` holds root-relative globs, and `brief` is `.clean-claude/packs/<id>.md`. With no areas, write `{"areas": []}`.
 - `.clean-claude/checks.json`, shaped like [templates/checks.json](templates/checks.json). Each check has `name` and `cmd` (an argv array, no shell), plus `baseline` (`.clean-claude/baselines/<name>.json`) for ratchet checks. With no checks, write `{"checks": []}`. `run-checks` exits 2 if the file is missing.
-- **Ratchet** suits tools that print `file:line[:col]: CODE message` (`format: lines`, e.g. `ruff check --output-format concise`), SARIF 2.1.0 (`format: sarif`, read from stdout or from a `report` file under `.clean-claude/.tmp/`) or ESLint JSON (`format: eslint-json`). Other tools run as plain checks, using their native baseline for existing violations (import-linter `ignore_imports`).
+- **Ratchet** suits tools that print `file:line[:col]: CODE message` (`format: lines`, e.g. `ruff check --output-format concise`), SARIF 2.1.0 (`format: sarif`, read from stdout or from a `report` file under `.clean-claude/.tmp/`) or ESLint JSON (`format: eslint-json`). Other tools run as plain checks, using their native baseline for existing violations (import-linter `ignored_imports`; `ignore_imports` before 2.18).
 
 ### 6. Native tool config
 
@@ -91,7 +91,7 @@ Apply the human's edits. Re-send only the parts that changed.
    `node .clean-claude/bin/cli.mjs ratchet --baseline .clean-claude/baselines/<name>.json --update -- <cmd...>`
    On Claude Code each one raises a permission prompt. It prints `baseline written: <path> (N keys)`.
    - Exit 2 with "tool failed and produced no parseable violations" means the tool isn't installed, or its output isn't `file:line: CODE`. Fix the command, or make it a plain check.
-2. For native-baseline checks, run the tool and add each existing violation to its ignore list (import-linter `ignore_imports`, one line each).
+2. For native-baseline checks, run the tool and add each existing violation to its ignore list (import-linter `ignored_imports`, one line each; `ignore_imports` before 2.18).
 3. Run `node .clean-claude/bin/cli.mjs run-checks`. It must exit 0, with every line `PASS`. If a plain check fails on existing code, give it a native baseline or a ratchet, or drop it with the human's agreement. Never silently delete rules to get green.
 
 ### 8. Agent instruction files

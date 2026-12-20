@@ -36,7 +36,7 @@ detect:
 - **Extensions initialised in the factory.** Create them at module level with no app (`db = SQLAlchemy()`, `login_manager = LoginManager()`), call `ext.init_app(app)` in `create_app`. Keep `db` in its own module rather than a shared `extensions.py`, so the layering check can forbid it without forbidding `limiter` or `login_manager`.
 - **One blueprint per feature,** with `url_prefix` set on the `Blueprint` or at `register_blueprint`. Route modules import `current_app`, never the app object.
 - **Validation at the edge.** The view turns `request.get_json()` / `request.args` into a typed object before calling the service: with marshmallow (`Schema().load`) or pydantic (`Model.model_validate`) **only if the project already uses one**, otherwise a small explicit parse function. Services receive typed values, never `request`.
-- **Domain errors mapped once:** `app.register_error_handler(DomainError, handler)` (or `@bp.app_errorhandler`) with one status table. Services don't call `abort()`.
+- **Domain errors mapped once:** services raise `InvoiceNotFound` (a `NotFound` domain error), and `app.register_error_handler(DomainError, handler)` (or `@bp.app_errorhandler`) maps it to 404 through one status table. Views use `abort()` only, for transport failures; services never call it. `db.get_or_404` is a query (a view calling it imports `db`/models), so it belongs only to the thin-CRUD exception below.
 - **Return dicts or lists** for JSON (lists since 2.2), with `(body, 201)` for creates. `jsonify` is only needed for other top-level types.
 - **Flask-SQLAlchemy 3.x:** `db.session.execute(db.select(Invoice).where(...))`, `db.session.get(Invoice, id)`. `Invoice.query` is the legacy interface. The session is removed at app-context teardown; the service commits.
 - **`g` holds per-request resources only** (the current user, a lazily opened connection), set in `before_request` or a loader and cleaned up in `teardown_appcontext`.
@@ -48,7 +48,6 @@ detect:
 - **`g` or module globals as a parameter bag.** Stashing `g.invoice`, `g.amount` to pass data between functions, or a module-level dict of per-user state (shared across threads). Pass arguments.
 - **Queries and commits in view functions:** `Invoice.query.filter_by(...)`, `db.session.add(...)`, `db.session.commit()` inside `@bp.post`. Move them to a service and a repository.
 - **Unvalidated input:** `request.json["amount"]`, `float(request.form["amount"])` for money, `request.args.get("page")` used as a string. Parse at the edge into typed values (`Decimal` for money).
-- **`abort(404)` or `get_or_404` inside services.** Both raise HTTP exceptions. Keep them in views.
 - **Removed APIs:** `@app.before_first_request` and `app.json_encoder` (removed in 2.3; do setup in the factory, customise `app.json`), `FLASK_ENV` (removed in 2.3; use `flask run --debug`), `from flask import Markup, escape` (removed in 3.0; import from `markupsafe`).
 - **`app.run(debug=True)`** in committed code, and a hardcoded `SECRET_KEY`. Debug mode comes from `--debug` locally; secrets come from the environment.
 - `jsonify({...})` around every dict, and a hand-written `try/except` in every view returning error JSON.
@@ -58,7 +57,7 @@ detect:
 - A single-file app with a few routes (a webhook receiver, an internal tool) can keep a module-level `app` and no blueprints. Move to the factory when tests need different config or a second feature arrives.
 - Don't add marshmallow, pydantic, Flask-RESTX or flask-smorest just for validation if the project doesn't use them. Don't add a second validation library next to the existing one.
 - Don't add a DI container (Flask-Injector, dependency-injector). Construct services in the view or in a small factory function.
-- Thin CRUD may call a repository directly from the view (backend-service Relax); record it in `ignored_imports` below.
+- Thin CRUD may call a repository (or `db.get_or_404`) directly from the view (backend-service Relax); record each such import in `ignored_imports` below.
 - Don't make views `async def` for performance. Flask still runs each request in a worker thread; async views only help when they await several I/O calls concurrently.
 
 ## Checks
@@ -99,5 +98,5 @@ ignored_imports = [
 
 - `<project_pkg>.models` is forbidden because with Flask-SQLAlchemy a model import is a query handle (`Invoice.query`, `db.session` via the model).
 - Feature-package layouts (`<project_pkg>/invoices/routes.py`) use `source_modules = ["<project_pkg>.*.routes"]` instead.
-- `ignored_imports` needs import-linter ≥ 2.18; older versions call it `ignore_imports`.
+- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports` and set `unmatched_ignore_imports_alerting = "none"`.
 - `lint-imports` must run where the package is importable (the project venv, `uv run lint-imports`).
