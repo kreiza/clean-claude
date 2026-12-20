@@ -1,10 +1,10 @@
-From 7331886c3005a5cbc2674bc33889ae7ad24607a3 Mon Sep 17 00:00:00 2001
+From 0008807873f0e97e364af57f4666df5ef81d1dfa Mon Sep 17 00:00:00 2001
 From: bench <bench@example.invalid>
-Date: Sun, 20 Dec 2026 14:53:54 -0500
+Date: Sun, 20 Dec 2026 15:54:19 -0500
 Subject: [PATCH] clean-claude setup
 
 ---
- .clean-claude/baselines/eslint.json    |  29 +++
+ .clean-claude/baselines/eslint.json    |  26 +++
  .clean-claude/bin/approval.mjs         |  38 ++++
  .clean-claude/bin/checks.mjs           |  76 +++++++
  .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
@@ -18,22 +18,22 @@ Subject: [PATCH] clean-claude setup
  .clean-claude/bin/safeguards.mjs       |  88 ++++++++
  .clean-claude/bin/skills-check.mjs     |  44 ++++
  .clean-claude/bin/vendor.mjs           |  45 ++++
- .clean-claude/checks.json              |   7 +
+ .clean-claude/checks.json              |  12 ++
  .clean-claude/packs/auth.md            |  49 +++++
- .clean-claude/packs/backend-service.md |  57 +++++
+ .clean-claude/packs/backend-service.md |  58 ++++++
  .clean-claude/packs/express.md         |  87 ++++++++
  .clean-claude/packs/migrations.md      |  46 +++++
  .clean-claude/packs/principles.md      |  48 +++++
- .clean-claude/packs/prisma-4-16.md     |  47 +++++
+ .clean-claude/packs/prisma-4-16.md     |  55 +++++
  .clean-claude/packs/typescript.md      | 122 +++++++++++
- .clean-claude/profile.md               |  63 ++++++
- .clean-claude/safeguards.json          |   6 +
- .eslintrc.json                         |  26 +++
+ .clean-claude/profile.md               |  64 ++++++
+ .clean-claude/safeguards.json          |  18 ++
+ .eslintrc.json                         |  18 ++
  .gitignore                             |   2 +
  AGENTS.md                              |  47 +++++
  CLAUDE.md                              |   1 +
  GEMINI.md                              |   1 +
- 29 files changed, 2196 insertions(+)
+ 29 files changed, 2212 insertions(+)
  create mode 100644 .clean-claude/baselines/eslint.json
  create mode 100644 .clean-claude/bin/approval.mjs
  create mode 100644 .clean-claude/bin/checks.mjs
@@ -64,18 +64,16 @@ Subject: [PATCH] clean-claude setup
 
 diff --git a/.clean-claude/baselines/eslint.json b/.clean-claude/baselines/eslint.json
 new file mode 100644
-index 0000000..fe9bf39
+index 0000000..c154ef7
 --- /dev/null
 +++ b/.clean-claude/baselines/eslint.json
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,26 @@
 +{
 +  "cmd": [
 +    "npx",
 +    "eslint",
 +    "--format",
 +    "json",
-+    "--ext",
-+    ".ts",
 +    "src",
 +    "e2e"
 +  ],
@@ -91,7 +89,6 @@ index 0000000..fe9bf39
 +    "src/app/routes/profile/profile.utils.ts|@typescript-eslint/no-explicit-any": 1,
 +    "src/prisma/prisma-client.ts|@typescript-eslint/no-namespace": 1,
 +    "src/tests/services/article.service.test.ts|@typescript-eslint/ban-ts-comment": 3,
-+    "src/tests/services/article.service.test.ts|@typescript-eslint/no-floating-promises": 1,
 +    "src/tests/services/article.service.test.ts|@typescript-eslint/no-unused-vars": 4,
 +    "src/tests/services/auth.service.test.ts|@typescript-eslint/ban-ts-comment": 1,
 +    "src/tests/services/profile.service.test.ts|@typescript-eslint/ban-ts-comment": 1
@@ -1735,17 +1732,22 @@ index 0000000..f678ee1
 +}
 diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
 new file mode 100644
-index 0000000..bb12f4d
+index 0000000..50d2d17
 --- /dev/null
 +++ b/.clean-claude/checks.json
-@@ -0,0 +1,7 @@
-+{"checks": [
-+  {"name": "eslint", "cmd": ["npx","eslint","--format","json","--ext",".ts","src","e2e"],
-+   "baseline": ".clean-claude/baselines/eslint.json", "format": "eslint-json"},
-+  {"name": "tsc-app", "cmd": ["npx","tsc","-p","tsconfig.app.json","--noEmit"]},
-+  {"name": "tsc-spec", "cmd": ["npx","tsc","-p","tsconfig.spec.json","--noEmit"]},
-+  {"name": "prisma-validate", "cmd": ["npx","prisma","validate"]}
-+]}
+@@ -0,0 +1,12 @@
++{
++  "checks": [
++    {
++      "name": "eslint",
++      "cmd": ["npx", "eslint", "--format", "json", "src", "e2e"],
++      "baseline": ".clean-claude/baselines/eslint.json",
++      "format": "eslint-json"
++    },
++    { "name": "tsc", "cmd": ["npx", "tsc", "--noEmit", "-p", "tsconfig.app.json"] },
++    { "name": "prisma-validate", "cmd": ["npx", "prisma", "validate"] }
++  ]
++}
 diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
 new file mode 100644
 index 0000000..5472bf9
@@ -1803,10 +1805,10 @@ index 0000000..5472bf9
 +- `**/security*`
 diff --git a/.clean-claude/packs/backend-service.md b/.clean-claude/packs/backend-service.md
 new file mode 100644
-index 0000000..dd22933
+index 0000000..43afe26
 --- /dev/null
 +++ b/.clean-claude/packs/backend-service.md
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,58 @@
 +---
 +id: backend-service
 +layer: domain
@@ -1833,6 +1835,7 @@ index 0000000..dd22933
 +## Relax
 +
 +- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.clean-claude/`) so reviewers don't flag it, and add the service when the first rule shows up.
++- **Services may own data access** when the project has no repository layer and its services consistently query the ORM. Keep the queries in the service (never in transport), and don't add a repository module for one feature: a single repository next to services that don't use one is less consistent, not cleaner. Introduce the layer project-wide, through `clean-audit`, if it's wanted.
 +- **No ports and adapters for a single database.** The repository *is* the abstraction. Don't add a `Repository` interface plus `SqlRepository` implementation, or a hexagonal `ports/` tree, unless there are really two backends.
 +- **No generic `BaseRepository[T]`** with ten methods when each repository needs two. Write the queries the service calls.
 +- **No CQRS, event bus or mediator** in a service with one database and one deployable.
@@ -2065,53 +2068,61 @@ index 0000000..118727b
 +```
 diff --git a/.clean-claude/packs/prisma-4-16.md b/.clean-claude/packs/prisma-4-16.md
 new file mode 100644
-index 0000000..58776d9
+index 0000000..96f191c
 --- /dev/null
 +++ b/.clean-claude/packs/prisma-4-16.md
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,55 @@
 +---
 +id: prisma-4-16
 +layer: technology
 +kind: library
-+versions: "4.x"
++versions: ">=4.16 <4.17"
 +upstream: npm:@prisma/client
 +checked: 2026-12-20
 +extends: [typescript]
 +replaces: prisma
-+summary: Prisma ORM 4.16 client lifetime, transactions, raw SQL, errors and the newer APIs that do not exist yet
++applies: ["**/*.ts", "**/*.js", "**/*.prisma"]
++summary: Prisma ORM 4.16 client lifetime, transactions, middleware deprecation in favour of client extensions, safe raw SQL and migrations
 +detect:
 +  files: ["**/package.json", "**/schema.prisma"]
 +  contains: ["@prisma/client", "prisma"]
 +---
 +## Idioms
 +
-+- **One `PrismaClient` per process**, reused everywhere; cache it on a global in development only, and do not `$disconnect()` per request. ([connections](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections))
-+- **Data-access modules translate known errors:** `PrismaClientKnownRequestError` with `P2002` (unique violation) and `P2025` (required record not found). `P2034` is a write conflict or deadlock and can be retried. ([error reference](https://www.prisma.io/docs/orm/v6/reference/error-reference))
-+- **Interactive `$transaction(async (tx) => ...)`** is GA since 4.7.0, no preview flag. Use `tx` for every query inside and keep it short; defaults are `maxWait` 2 s and `timeout` 5 s. ([transactions](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
-+- **Client extensions** (`$extends`) are GA since 4.16.0 and need no flag. Prefer `query` extensions to the deprecated `$use` middleware. Call `$on` before `$extends`. ([4.16.0 release](https://github.com/prisma/prisma/releases/tag/4.16.0))
-+- **Missing rows:** use `findUniqueOrThrow` / `findFirstOrThrow` (4.0.0+); `rejectOnNotFound` is deprecated. ([rejectOnNotFound changes](https://prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-5/rejectonnotfound-changes))
-+- **Raw SQL as tagged templates** (`$queryRaw`, `$executeRaw`, composed with `Prisma.sql`). Variables cannot be identifiers or keywords. ([raw queries](https://www.prisma.io/docs/orm/v6/prisma-client/using-raw-sql/raw-queries))
-+- **Bytes fields are `Buffer`** in this major, not `Uint8Array`. ([raw queries](https://www.prisma.io/docs/orm/v6/prisma-client/using-raw-sql/raw-queries))
++- **One `PrismaClient` per process**, created in one module (here `src/prisma/prisma-client.ts`) and imported by services. It owns a connection pool and connects lazily. ([4.16.0 release notes](https://github.com/prisma/orm/releases/4.16.0))
++- **Generator is `prisma-client-js`**, importing from `@prisma/client`. The `prisma` key in `package.json` holds `schema` and `seed`. Do not use Prisma 5+ or 7 constructs (driver adapters, `prisma.config.ts`, `prisma-client` generator). ([4.16.0 release notes](https://github.com/prisma/orm/releases/4.16.0))
++- **Client extensions are GA since 4.16.0** (no `clientExtensions` preview flag). Use `$extends` for new cross-cutting behaviour. `$use` middleware still works but is deprecated. ([4.16.0 release notes](https://github.com/prisma/orm/releases/4.16.0))
++- **Transactions:** nested writes are already atomic. Use `$transaction([a, b])` for independent writes, and `$transaction(async (tx) => ...)` when a later step depends on an earlier read; every query inside uses `tx`. Defaults: `timeout` 5 s, `maxWait` 2 s. ([transactions docs](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- **Atomic updates** (`increment`) instead of read-modify-write. ([transactions docs](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- **Fetch what the caller needs:** `select` for read endpoints, never return password fields. Use `createMany` and `where: { id: { in } }` instead of loops. ([Prisma docs](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- **Raw SQL only as tagged templates** (`$queryRaw`) so values are bound parameters. ([Prisma docs](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- **Generated types** (`User`, `Prisma.UserCreateInput`) are the reuse map; derive DTOs from them.
++- **Migrations:** `prisma migrate dev --name <change>` locally, commit `prisma/migrations/**`, `prisma migrate deploy` in release.
 +
 +## LLM anti-patterns
 +
-+- **`omit` in queries:** added after 4.x. Use `select`. ([changelog](https://www.prisma.io/changelog))
-+- **Non-unique filters in `update`/`findUnique` `where`:** needs the `extendedWhereUnique` preview flag in 4.5 to 4.16; default only from 5.0. ([transactions](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
-+- **TypedSQL (`prisma/sql/*.sql`)** starts at 5.19. ([raw queries](https://www.prisma.io/docs/orm/v6/prisma-client/using-raw-sql/raw-queries))
-+- **Prisma 7 setup** (`prisma-client` generator, `prisma.config.ts`, driver adapters). Keep `prisma-client-js` and import from `@prisma/client`. ([connections](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections))
-+- **`$queryRawUnsafe` with concatenated input, or `Prisma.raw(userInput)`:** SQL injection. ([raw queries](https://www.prisma.io/docs/orm/v6/prisma-client/using-raw-sql/raw-queries))
-+- **A new `PrismaClient` per file or request:** each opens its own pool. ([connections](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections))
++- **`new PrismaClient()` per request or per file.** Each opens its own pool.
++- **`prisma` instead of `tx`** inside an interactive transaction. ([transactions docs](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- **HTTP calls or emails inside `$transaction(async ...)`**; the 5 s timeout rolls it back. ([transactions docs](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- **`$queryRawUnsafe` / `$executeRawUnsafe` with interpolated values.**
++- **New `$use` middleware** where a client extension fits (deprecated in 4.16.0). ([4.16.0 release notes](https://github.com/prisma/orm/releases/4.16.0))
++- **Prisma 5+/6/7 APIs:** driver adapters, `omit`, `prisma-client` generator, `prisma.config.ts`. They don't exist in 4.16.
++- **`db push` in deploy scripts**, and editing an applied migration file.
++- **`await prisma.x.findUnique` in a loop.**
++- **Prisma calls in controllers.** Keep them in services (this project has no repository layer; don't add one).
 +
 +## When not to
 +
-+- Don't upgrade to Prisma 5 inside an unrelated change; 5 removes array shortcuts, `rejectOnNotFound` and `@prisma/client/runtime` imports. ([upgrade to 5](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v5))
-+- Seeds and one-off scripts may call the client directly. A single `create` with nested writes needs no explicit transaction. ([transactions](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions))
++- Don't wrap Prisma in a generic `BaseRepository<T>`.
++- `db push` is fine for throwaway local and test databases.
++- Seeds and one-off scripts may call the client directly.
++- Don't upgrade Prisma inside an unrelated change.
 +
 +## Checks
 +
-+Layering comes from the typescript pack's lint entry: transport files must not import `**/prisma-client` or `@prisma/client` at runtime. ([connections](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections))
++Layering comes from the typescript pack's ESLint entry (ratchet, `eslint-json`); add no second entry. Merge the Prisma client module (`**/prisma/prisma-client*`, `@prisma/client`) into the transport forbidden list for `*.controller.ts` files.
 +
-+Schema validation, **plain** (needs `DATABASE_URL` set). ([Prisma CLI](https://www.prisma.io/docs/orm/reference/prisma-cli-reference))
++Schema validation, plain:
 +
 +```json
 +{ "name": "prisma-validate", "cmd": ["npx", "prisma", "validate"] }
@@ -2246,10 +2257,10 @@ index 0000000..3dc0922
 +- `**/prisma` also matches a `prisma/` folder: in transport files, any value import from it counts as persistence and fails; type imports pass.
 diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
 new file mode 100644
-index 0000000..7e7dc38
+index 0000000..4ea498f
 --- /dev/null
 +++ b/.clean-claude/profile.md
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,64 @@
 +# Project profile
 +
 +Written by `clean-init`, approved by the team. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
@@ -2265,103 +2276,108 @@ index 0000000..7e7dc38
 +| Pack | Pack `versions` | Project version | Applies to |
 +|---|---|---|---|
 +| `principles` | n/a | n/a | everywhere |
-+| `backend-service` | n/a | n/a | `src/**` |
-+| `typescript` | `>=5.0 <8` | `5.2.2` | `src/**/*.ts`, `e2e/**/*.ts`, `*.ts`, `*.js` |
-+| `express` | `>=4.17 <6` | `4.18.2` | `src/main.ts`, `src/app/**/*.ts` |
-+| `prisma-4-16` | `4.x` | `4.16.2` | `src/**/*.ts`, `src/prisma/schema.prisma` |
-+
-+The `auth` and `migrations` packs are review briefs for the areas in `safeguards.json`.
++| `typescript` | `>=5.0 <8` | `5.2` | `src/**/*.ts`, `e2e/**/*.ts` |
++| `express` | `>=4.17 <6` | `4.18` | `src/app/**/*.ts`, `src/main.ts` |
++| `prisma-4-16` | `>=4.16 <4.17` | `4.16.1` | `src/app/**/*.ts`, `src/prisma/**` |
++| `auth` | n/a | n/a | area: see Sensitive areas |
++| `migrations` | n/a | n/a | area: see Sensitive areas |
 +
 +## Layers
 +
 +| Layer | Path | Holds | May import |
 +|---|---|---|---|
-+| transport | `src/app/routes/*/*.controller.ts`, `src/app/routes/routes.ts` | Express routers | services, `auth/auth` |
-+| service | `src/app/routes/*/*.service.ts` | business rules and, in existing code, queries | Prisma client, mappers, errors |
-+| shaping | `src/app/routes/*/*.mapper.ts`, `*.utils.ts`, `*.model.ts` | response mapping and types | types |
-+| persistence | `src/prisma/` | client, schema, migrations, seed | Prisma |
++| transport | `src/app/routes/<feature>/*.controller.ts`, `routes.ts`, `auth/auth.ts` | routers, parsing, one service call, response | services, models, `auth` |
++| service | `src/app/routes/<feature>/*.service.ts` | business rules, Prisma calls | Prisma client, mappers, models, utils |
++| mappers, models, utils | `*.mapper.ts`, `*.model.ts`, `*.utils.ts` | DTOs, response mapping, helpers | any layer may import them |
++| data | `src/prisma/` | client, schema, migrations, seed | n/a |
++| tests | `src/tests/`, `e2e/` | Jest unit tests (mocked Prisma), e2e | anything |
 +
 +## Conventions (project overrides)
 +
-+- Feature folders under `src/app/routes/`; `*.controller.ts` files are Express routers.
-+- Express 4: each async handler uses `try/catch` with `next(error)`.
-+- Tests live in `src/tests/` and mock Prisma with `jest-mock-extended`. Import `../prisma-mock` before the code under test, or the real client loads and tests reach the database in `DATABASE_URL`.
-+- Changes to these functions outside the `auth` area follow the auth brief: ownership checks in `src/app/routes/article/article.service.ts` (`updateArticle`, `deleteArticle`, `deleteComment`) and the 401 handling in the error middleware in `src/main.ts`.
++- No repository layer: services call Prisma directly (consistent with `prisma-4-16`: no repository layer, don't add one). Controllers must not import the Prisma client.
++- Controllers wrap handlers in `try/catch` → `next(err)`, because Express is 4.x (`express` pack, 4.x idiom).
++- Feature folders live under `src/app/routes/<feature>/`; tests live in `src/tests/`.
++- Lint config stays Nx's `plugin:@nx/typescript`.
++- Functions to treat as auth-sensitive but kept out of the `auth` area files: none outside `src/app/routes/auth/`.
 +
-+## Debt (new code follows the pack)
++### Debt (new code follows the pack; existing code is baselined)
 +
-+Existing code stays until changed on purpose.
-+
-+- Services query Prisma directly. New queries go in a repository module (`backend-service`, `prisma-4-16`).
-+- Services throw `HttpException`. New code raises domain errors, mapped in the error middleware (`express`).
-+- Request bodies are not validated and `any` is common. New code validates at the edge and types its values (`express`, `typescript`).
-+- `process.env` is read ad hoc with fallbacks. New config is loaded once and injected, with no secret fallbacks (`backend-service`).
++- `src/app/routes/auth/auth.ts`: `process.env.JWT_SECRET || 'superSecret'` fails open. New code must fail at startup without a secret.
++- Services throw the HTTP-flavoured `HttpException` (`src/app/models/http-exception.model.ts`). New code raises domain errors; HTTP mapping stays in transport (`express` pack).
++- Controllers spread `req.body` into services without edge validation. New endpoints validate body, params and query at the edge.
 +
 +## Reuse map
 +
 +| Path | Provides |
 +|---|---|
 +| `src/prisma/prisma-client.ts` | shared `PrismaClient` |
-+| `src/app/models/http-exception.model.ts` | `HttpException(status, body)`, used by existing code |
-+| `src/app/routes/auth/auth.ts` | `auth.required`, `auth.optional` |
-+| `src/app/routes/auth/token.utils.ts` | `generateToken` |
-+| `src/app/routes/profile/profile.utils.ts` | profile mapper (`article/author.mapper.ts` duplicates it) |
-+| `src/app/routes/article/article.mapper.ts` | article response |
-+| `src/tests/prisma-mock.ts` | Prisma mock |
++| `src/app/models/http-exception.model.ts` | `HttpException` |
++| `src/app/routes/auth/auth.ts` | `auth.required`, `auth.optional` JWT middleware |
++| `src/app/routes/auth/token.utils.ts` | JWT signing |
++| `src/app/routes/*/*.mapper.ts`, `profile/profile.utils.ts` | response mapping helpers |
++| `src/tests/prisma-mock.ts` | mocked Prisma client for service tests |
++
++## Sensitive areas
++
++- `auth`: `src/app/routes/auth/auth.ts`, `token.utils.ts`, `auth.service.ts`. Brief: `.clean-claude/packs/auth.md`.
++- `migrations`: `src/prisma/migrations/**`. Brief: `.clean-claude/packs/migrations.md`.
 +
 +## Research notes
 +
-+- `prisma-4-16` (`4.x`): [transactions](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions), [connections](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections), [raw queries](https://www.prisma.io/docs/orm/v6/prisma-client/using-raw-sql/raw-queries), [errors](https://www.prisma.io/docs/orm/v6/reference/error-reference), [4.16.0](https://github.com/prisma/prisma/releases/tag/4.16.0), [upgrade to 5](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v5)
-+- Jest, Nx: not researched.
++- `prisma-4-16` (`>=4.16 <4.17`, replaces `prisma`): https://github.com/prisma/orm/releases/4.16.0, https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions
 diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
 new file mode 100644
-index 0000000..d45a43d
+index 0000000..8f287a7
 --- /dev/null
 +++ b/.clean-claude/safeguards.json
-@@ -0,0 +1,6 @@
-+{"areas": [
-+  {"id": "auth", "brief": ".clean-claude/packs/auth.md", "paths": [
-+    "src/app/routes/auth/auth.ts", "src/app/routes/auth/token.utils.ts",
-+    "src/app/routes/auth/auth.service.ts", "src/app/routes/auth/auth.controller.ts"]},
-+  {"id": "migrations", "brief": ".clean-claude/packs/migrations.md", "paths": ["src/prisma/migrations/**"]}
-+]}
-diff --git a/.eslintrc.json b/.eslintrc.json
-index 04e28f7..b3daded 100644
---- a/.eslintrc.json
-+++ b/.eslintrc.json
-@@ -19,6 +19,32 @@
-         "jest": true
-       },
-       "rules": {}
+@@ -0,0 +1,18 @@
++{
++  "areas": [
++    {
++      "id": "auth",
++      "paths": [
++        "src/app/routes/auth/auth.ts",
++        "src/app/routes/auth/token.utils.ts",
++        "src/app/routes/auth/auth.service.ts"
++      ],
++      "brief": ".clean-claude/packs/auth.md"
 +    },
 +    {
-+      "files": ["src/**/*.ts"],
-+      "parserOptions": {
-+        "project": ["./tsconfig.app.json", "./tsconfig.spec.json"]
-+      },
-+      "rules": {
-+        "@typescript-eslint/no-floating-promises": "error"
-+      }
-+    },
++      "id": "migrations",
++      "paths": ["src/prisma/migrations/**"],
++      "brief": ".clean-claude/packs/migrations.md"
++    }
++  ]
++}
+diff --git a/.eslintrc.json b/.eslintrc.json
+index 04e28f7..591ed17 100644
+--- a/.eslintrc.json
++++ b/.eslintrc.json
+@@ -8,6 +8,24 @@
+       "extends": ["plugin:@nx/typescript"],
+       "rules": {}
+     },
 +    {
 +      "files": ["src/app/routes/**/*.controller.ts", "src/app/routes/routes.ts"],
 +      "rules": {
++        "no-restricted-imports": "off",
 +        "@typescript-eslint/no-restricted-imports": [
 +          "error",
 +          {
 +            "patterns": [
 +              {
-+                "group": ["**/prisma-client", "@prisma/client", "@prisma/client/*"],
++                "group": ["@prisma/client", "@prisma/client/*", "**/prisma/prisma-client", "**/prisma-client"],
 +                "allowTypeImports": true,
-+                "message": "Transport calls services; it does not touch persistence."
++                "message": "Controllers call services; only services use the Prisma client."
 +              }
 +            ]
 +          }
 +        ]
 +      }
-     }
-   ]
- }
++    },
+     {
+       "files": ["*.js", "*.jsx"],
+       "extends": ["plugin:@nx/javascript"],
 diff --git a/.gitignore b/.gitignore
 index dd0dbd6..4d5895a 100644
 --- a/.gitignore
@@ -2374,7 +2390,7 @@ index dd0dbd6..4d5895a 100644
 +.clean-claude/.tmp/
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 0000000..be8a687
+index 0000000..9386a81
 --- /dev/null
 +++ b/AGENTS.md
 @@ -0,0 +1,47 @@
@@ -2391,10 +2407,10 @@ index 0000000..be8a687
 +
 +### Layers
 +
-+- `src/app/routes/*/*.controller.ts`: Express routers. Parse, call one service, respond. No Prisma.
-+- `src/app/routes/*/*.service.ts`: business rules. New queries go in a repository module; new code raises domain errors.
-+- `src/app/routes/*/*.mapper.ts`, `*.utils.ts`, `*.model.ts`: response shaping and types.
-+- `src/prisma/`: client, schema, migrations, seed.
++- `src/app/routes/<feature>/*.controller.ts`, `routes.ts`: transport only. Parse input, call one service, send the response. No Prisma, no business rules.
++- `src/app/routes/<feature>/*.service.ts`: business rules and Prisma calls (there is no repository layer; don't add one).
++- `*.mapper.ts`, `*.model.ts`, `*.utils.ts`: DTOs and helpers. Any layer may import them.
++- `src/prisma/`: client, schema, migrations, seed. `src/tests/`, `e2e/`: tests.
 +
 +### Reuse first
 +
@@ -2404,16 +2420,16 @@ index 0000000..be8a687
 +
 +### Top idioms
 +
-+- Express 4: async handlers use `try/catch` with `next(error)`.
-+- Validate request input at the edge; no new `any`.
-+- Use the shared client in `src/prisma/prisma-client.ts`. Prisma is 4.16: no `omit`, TypedSQL or Prisma 7 setup.
-+- Load config once; no secret fallbacks.
-+- Tests: import `../prisma-mock` before the code under test, or they hit the real database.
++- Express 4.x: handlers use `try/catch` → `next(err)`; never a bare `async` handler.
++- Validate `req.body`, params and query at the edge; services take typed values, never `req`.
++- New code raises domain errors, not `HttpException`; HTTP mapping stays in transport.
++- Prisma 4.16: one shared client (`src/prisma/prisma-client.ts`), `tx` inside interactive transactions, no `$use` in new code, tagged-template raw SQL only.
++- Never fall back to a default JWT secret; fail at startup if it is missing.
 +
 +### Sensitive areas
 +
-+- `auth`: `src/app/routes/auth/{auth.ts,token.utils.ts,auth.service.ts,auth.controller.ts}`. The same brief covers ownership checks in `article.service.ts` and 401 handling in `src/main.ts`.
-+- `migrations`: `src/prisma/migrations/**`
++- `auth`: `src/app/routes/auth/auth.ts`, `token.utils.ts`, `auth.service.ts`.
++- `migrations`: `src/prisma/migrations/**`. Never edit an applied migration; add a new one.
 +
 +Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
 +
