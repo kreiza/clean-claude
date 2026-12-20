@@ -28,6 +28,8 @@ Then state the result in one or two lines, in exactly this form:
 
 Extend an existing helper over adding a near-duplicate. If two existing ones overlap, say so rather than adding a third.
 
+Check your own plan too: if the same new definition (a validated parameter, a constant, a query, a check) would go into two or more places, define it once, where the project keeps that kind of shared piece (e.g. annotated parameter types next to the existing ones in `deps.py`), and use it from each place.
+
 ## 3. Sensitive check (at planning time)
 
 Run, for every file you plan to create or edit:
@@ -46,6 +48,7 @@ If a clean-claude hook denies an edit, don't retry and don't look for another wa
 - Use the idioms from the loaded packs. Apply their `When not to` and `Relax` sections. Don't add interfaces, factories, base classes, wrappers or layers the change doesn't need.
 - Comments explain *why*: constraints, trade-offs, non-obvious decisions. Never restate what the code does. No section-banner or changelog comments.
 - Keep the change to what the task needs.
+- **Existing debt isn't a pattern to follow.** If the file you're editing already breaks the profile (queries in a route, a baselined lint violation, an import-linter exception), your new code still follows the profile: put the new query in the data layer even when its neighbours sit in the route. A recorded exception or baseline covers the old code only. If your change removes the last violation an exception covers, remove the exception too.
 
 ## 5. Verify
 
@@ -57,7 +60,7 @@ If a clean-claude hook denies an edit, don't retry and don't look for another wa
    - `run-checks` prints a check's details only when it fails. To see whether you removed baseline violations, run that check's ratchet directly, with the values from its `checks.json` entry: `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] -- <cmd...>`. If it says `improved`, you may lock that in by re-running it with `--update` before `--`. That command asks the human (a permission prompt on Claude Code; elsewhere, ask in chat first).
 2. Self-review your diff (`git diff`) against the profile:
    - **Layer placement**: no queries or business rules in the transport layer, no HTTP types below it.
-   - **Duplication**: nothing you added already existed (repeat step 2 for each new symbol).
+   - **Duplication**: nothing you added already existed (repeat step 2 for each new symbol), and nothing you added appears twice in the diff.
    - **Comment noise**: delete comments that restate the code.
    - **Idiom use**: the packs' idioms were used, and none of their LLM anti-patterns appear.
 3. Fix what you found, then re-run `run-checks`.
