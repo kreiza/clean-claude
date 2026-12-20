@@ -1,10 +1,9 @@
-From 8602a543fcdc8ecafd1c2b6363921e45123169aa Mon Sep 17 00:00:00 2001
+From 721edba9f1e5bf815c64bad3def42d5a38a6e15c Mon Sep 17 00:00:00 2001
 From: bench <bench@example.invalid>
-Date: Sun, 20 Dec 2026 13:44:15 -0500
-Subject: [PATCH] clean-claude setup (bench)
+Date: Sun, 20 Dec 2026 14:16:36 -0500
+Subject: [PATCH] clean-claude setup
 
 ---
- .clean-claude/baselines/ruff.json      | 235 +++++++++++++++++++++
  .clean-claude/bin/approval.mjs         |  38 ++++
  .clean-claude/bin/checks.mjs           |  76 +++++++
  .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
@@ -18,7 +17,7 @@ Subject: [PATCH] clean-claude setup (bench)
  .clean-claude/bin/safeguards.mjs       |  88 ++++++++
  .clean-claude/bin/skills-check.mjs     |  44 ++++
  .clean-claude/bin/vendor.mjs           |  45 ++++
- .clean-claude/checks.json              |   3 +
+ .clean-claude/checks.json              |   5 +
  .clean-claude/packs/auth.md            |  49 +++++
  .clean-claude/packs/backend-service.md |  57 +++++
  .clean-claude/packs/fastapi.md         | 122 +++++++++++
@@ -27,17 +26,17 @@ Subject: [PATCH] clean-claude setup (bench)
  .clean-claude/packs/postgresql.md      |  54 +++++
  .clean-claude/packs/principles.md      |  48 +++++
  .clean-claude/packs/pydantic.md        |  75 +++++++
- .clean-claude/packs/python.md          |  67 ++++++
+ .clean-claude/packs/python.md          |  69 +++++++
  .clean-claude/packs/sqlalchemy.md      | 106 ++++++++++
  .clean-claude/packs/typescript.md      | 122 +++++++++++
  .clean-claude/packs/vue.md             |  98 +++++++++
- .clean-claude/profile.md               |  79 +++++++
- .clean-claude/safeguards.json          |   8 +
+ .clean-claude/profile.md               |  76 +++++++
+ .clean-claude/safeguards.json          |  21 ++
  .gitignore                             |   2 +
- AGENTS.md                              |  51 +++++
+ AGENTS.md                              |  48 +++++
  CLAUDE.md                              |   1 +
- 32 files changed, 2823 insertions(+)
- create mode 100644 .clean-claude/baselines/ruff.json
+ GEMINI.md                              |   1 +
+ 32 files changed, 2600 insertions(+)
  create mode 100644 .clean-claude/bin/approval.mjs
  create mode 100644 .clean-claude/bin/checks.mjs
  create mode 100644 .clean-claude/bin/cli.mjs
@@ -68,248 +67,8 @@ Subject: [PATCH] clean-claude setup (bench)
  create mode 100644 .clean-claude/safeguards.json
  create mode 100644 AGENTS.md
  create mode 100644 CLAUDE.md
+ create mode 100644 GEMINI.md
 
-diff --git a/.clean-claude/baselines/ruff.json b/.clean-claude/baselines/ruff.json
-new file mode 100644
-index 000000000..6f3405fad
---- /dev/null
-+++ b/.clean-claude/baselines/ruff.json
-@@ -0,0 +1,235 @@
-+{
-+  "cmd": [
-+    ".venv/bin/ruff",
-+    "check",
-+    "--output-format",
-+    "concise",
-+    "--extend-select",
-+    "SIM,UP,RET,FAST",
-+    "src",
-+    "tests"
-+  ],
-+  "format": "lines",
-+  "counts": {
-+    "src/dispatch/ai/service.py|RET504": 1,
-+    "src/dispatch/auth/models.py|RET503": 1,
-+    "src/dispatch/auth/permissions.py|UP004": 1,
-+    "src/dispatch/auth/permissions.py|SIM102": 5,
-+    "src/dispatch/auth/permissions.py|SIM103": 1,
-+    "src/dispatch/auth/views.py|RET504": 2,
-+    "src/dispatch/auth/views.py|SIM102": 1,
-+    "src/dispatch/case/flows.py|RET502": 1,
-+    "src/dispatch/case/flows.py|SIM102": 2,
-+    "src/dispatch/case/models.py|SIM210": 2,
-+    "src/dispatch/case/priority/views.py|RET504": 2,
-+    "src/dispatch/case/service.py|RET503": 1,
-+    "src/dispatch/case/service.py|SIM102": 4,
-+    "src/dispatch/case/service.py|SIM118": 1,
-+    "src/dispatch/case/severity/views.py|RET504": 2,
-+    "src/dispatch/case/type/models.py|RET502": 1,
-+    "src/dispatch/case/type/models.py|RET503": 1,
-+    "src/dispatch/case/views.py|FAST002": 3,
-+    "src/dispatch/case/views.py|RET505": 1,
-+    "src/dispatch/case/views.py|SIM102": 2,
-+    "src/dispatch/case_cost/scheduled.py|SIM102": 4,
-+    "src/dispatch/case_cost/service.py|RET502": 5,
-+    "src/dispatch/case_cost/service.py|UP017": 4,
-+    "src/dispatch/case_cost/service.py|SIM102": 1,
-+    "src/dispatch/case_cost/service.py|RET504": 1,
-+    "src/dispatch/case_cost/views.py|RET504": 2,
-+    "src/dispatch/case_cost_type/service.py|UP017": 1,
-+    "src/dispatch/case_cost_type/views.py|RET504": 2,
-+    "src/dispatch/cli.py|RET503": 1,
-+    "src/dispatch/cli.py|SIM115": 1,
-+    "src/dispatch/common/managers.py|UP004": 1,
-+    "src/dispatch/conference/flows.py|RET502": 3,
-+    "src/dispatch/config.py|SIM102": 2,
-+    "src/dispatch/conversation/flows.py|RET502": 9,
-+    "src/dispatch/conversation/flows.py|RET503": 1,
-+    "src/dispatch/conversation/flows.py|SIM102": 1,
-+    "src/dispatch/conversation/service.py|SIM102": 1,
-+    "src/dispatch/database/core.py|RET505": 1,
-+    "src/dispatch/database/core.py|UP032": 3,
-+    "src/dispatch/database/core.py|RET503": 1,
-+    "src/dispatch/database/core.py|SIM102": 2,
-+    "src/dispatch/database/manage.py|SIM115": 1,
-+    "src/dispatch/database/revisions/tenant/env.py|SIM102": 2,
-+    "src/dispatch/database/revisions/tenant/versions/2021-09-16_3820a792d88a.py|RET505": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2021-10-27_d1dc160533c7.py|RET505": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2021-11-18_ce5c4ac967d8.py|RET503": 3,
-+    "src/dispatch/database/revisions/tenant/versions/2021-11-18_ce5c4ac967d8.py|SIM102": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2022-05-23_748744207122.py|RET503": 2,
-+    "src/dispatch/database/revisions/tenant/versions/2022-05-23_748744207122.py|SIM102": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2023-01-30_e4b4991dddcd.py|UP004": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2023-01-30_e4b4991dddcd.py|SIM210": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2024-09-23_32652e0360dd.py|RET505": 1,
-+    "src/dispatch/database/revisions/tenant/versions/2024-10-25_24322617ce9a.py|RET505": 1,
-+    "src/dispatch/database/service.py|UP004": 3,
-+    "src/dispatch/database/service.py|UP032": 5,
-+    "src/dispatch/database/service.py|SIM210": 1,
-+    "src/dispatch/database/service.py|RET505": 1,
-+    "src/dispatch/database/service.py|RET503": 2,
-+    "src/dispatch/database/service.py|UP038": 1,
-+    "src/dispatch/database/service.py|SIM102": 1,
-+    "src/dispatch/database/service.py|SIM211": 1,
-+    "src/dispatch/document/flows.py|RET502": 3,
-+    "src/dispatch/document/service.py|SIM102": 1,
-+    "src/dispatch/document/views.py|RET504": 1,
-+    "src/dispatch/entity/service.py|RET504": 5,
-+    "src/dispatch/entity/service.py|UP014": 1,
-+    "src/dispatch/event/service.py|RET505": 1,
-+    "src/dispatch/event/service.py|RET504": 2,
-+    "src/dispatch/event/service.py|SIM113": 2,
-+    "src/dispatch/feedback/incident/views.py|RET504": 1,
-+    "src/dispatch/forms/scoring.py|SIM102": 1,
-+    "src/dispatch/group/flows.py|RET502": 3,
-+    "src/dispatch/incident/flows.py|RET502": 2,
-+    "src/dispatch/incident/flows.py|SIM102": 1,
-+    "src/dispatch/incident/metrics.py|RET504": 1,
-+    "src/dispatch/incident/metrics.py|RET505": 1,
-+    "src/dispatch/incident/models.py|RET503": 4,
-+    "src/dispatch/incident/models.py|RET504": 2,
-+    "src/dispatch/incident/priority/views.py|RET504": 2,
-+    "src/dispatch/incident/service.py|RET503": 1,
-+    "src/dispatch/incident/service.py|SIM118": 1,
-+    "src/dispatch/incident/severity/views.py|RET504": 2,
-+    "src/dispatch/incident/type/models.py|RET502": 2,
-+    "src/dispatch/incident/type/models.py|RET503": 2,
-+    "src/dispatch/incident/type/views.py|RET504": 2,
-+    "src/dispatch/incident/views.py|FAST002": 2,
-+    "src/dispatch/incident_cost/scheduled.py|SIM102": 2,
-+    "src/dispatch/incident_cost/service.py|UP017": 5,
-+    "src/dispatch/incident_cost/service.py|SIM102": 1,
-+    "src/dispatch/incident_cost/service.py|RET505": 1,
-+    "src/dispatch/incident_cost/views.py|RET504": 2,
-+    "src/dispatch/incident_cost_type/views.py|RET504": 2,
-+    "src/dispatch/incident_role/service.py|RET503": 1,
-+    "src/dispatch/incident_role/views.py|FAST002": 2,
-+    "src/dispatch/main.py|SIM102": 1,
-+    "src/dispatch/messaging/strings.py|RET505": 1,
-+    "src/dispatch/messaging/strings.py|SIM118": 1,
-+    "src/dispatch/metrics.py|UP004": 1,
-+    "src/dispatch/models.py|UP004": 4,
-+    "src/dispatch/models.py|UP017": 5,
-+    "src/dispatch/notification/views.py|RET504": 2,
-+    "src/dispatch/organization/service.py|RET504": 1,
-+    "src/dispatch/participant_activity/service.py|RET503": 1,
-+    "src/dispatch/participant_role/flows.py|SIM102": 1,
-+    "src/dispatch/plugin/models.py|RET505": 1,
-+    "src/dispatch/plugin/service.py|SIM102": 2,
-+    "src/dispatch/plugin/views.py|RET504": 1,
-+    "src/dispatch/plugins/base/__init__.py|UP010": 1,
-+    "src/dispatch/plugins/base/manager.py|UP008": 1,
-+    "src/dispatch/plugins/base/manager.py|SIM201": 1,
-+    "src/dispatch/plugins/base/manager.py|RET503": 1,
-+    "src/dispatch/plugins/base/v1.py|RET503": 1,
-+    "src/dispatch/plugins/dispatch_atlassian_confluence/docs/plugin.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_atlassian_confluence/plugin.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_aws/plugin.py|SIM102": 1,
-+    "src/dispatch/plugins/dispatch_core/plugin.py|RET502": 1,
-+    "src/dispatch/plugins/dispatch_core/plugin.py|UP032": 1,
-+    "src/dispatch/plugins/dispatch_core/plugin.py|RET505": 2,
-+    "src/dispatch/plugins/dispatch_core/service.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_duo/plugin.py|RET505": 1,
-+    "src/dispatch/plugins/dispatch_github/plugin.py|UP030": 2,
-+    "src/dispatch/plugins/dispatch_github/plugin.py|UP032": 3,
-+    "src/dispatch/plugins/dispatch_github/plugin.py|RET502": 1,
-+    "src/dispatch/plugins/dispatch_github/plugin.py|RET503": 1,
-+    "src/dispatch/plugins/dispatch_github/plugin.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_google/calendar/plugin.py|SIM108": 1,
-+    "src/dispatch/plugins/dispatch_google/docs/plugin.py|RET502": 1,
-+    "src/dispatch/plugins/dispatch_google/drive/drive.py|UP017": 1,
-+    "src/dispatch/plugins/dispatch_google/drive/plugin.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_google/drive/task.py|SIM114": 1,
-+    "src/dispatch/plugins/dispatch_google/gmail/plugin.py|SIM110": 1,
-+    "src/dispatch/plugins/dispatch_google/groups/plugin.py|RET506": 1,
-+    "src/dispatch/plugins/dispatch_google/groups/plugin.py|RET502": 3,
-+    "src/dispatch/plugins/dispatch_google/groups/plugin.py|RET505": 2,
-+    "src/dispatch/plugins/dispatch_jira/plugin.py|RET503": 1,
-+    "src/dispatch/plugins/dispatch_jira/plugin.py|UP034": 1,
-+    "src/dispatch/plugins/dispatch_pagerduty/service.py|RET506": 4,
-+    "src/dispatch/plugins/dispatch_pagerduty/service.py|RET503": 1,
-+    "src/dispatch/plugins/dispatch_slack/bolt.py|RET502": 2,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|SIM210": 5,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|RET503": 6,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|UP017": 1,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|SIM102": 2,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|RET505": 2,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|SIM118": 1,
-+    "src/dispatch/plugins/dispatch_slack/case/interactive.py|RET502": 2,
-+    "src/dispatch/plugins/dispatch_slack/case/messages.py|SIM102": 1,
-+    "src/dispatch/plugins/dispatch_slack/case/messages.py|SIM108": 1,
-+    "src/dispatch/plugins/dispatch_slack/decorators.py|SIM108": 1,
-+    "src/dispatch/plugins/dispatch_slack/decorators.py|SIM102": 3,
-+    "src/dispatch/plugins/dispatch_slack/endpoints.py|FAST002": 4,
-+    "src/dispatch/plugins/dispatch_slack/feedback/interactive.py|SIM108": 1,
-+    "src/dispatch/plugins/dispatch_slack/fields.py|RET502": 10,
-+    "src/dispatch/plugins/dispatch_slack/handler.py|RET505": 1,
-+    "src/dispatch/plugins/dispatch_slack/incident/interactive.py|SIM102": 2,
-+    "src/dispatch/plugins/dispatch_slack/incident/interactive.py|UP034": 1,
-+    "src/dispatch/plugins/dispatch_slack/incident/interactive.py|SIM210": 1,
-+    "src/dispatch/plugins/dispatch_slack/messaging.py|RET504": 5,
-+    "src/dispatch/plugins/dispatch_slack/messaging.py|SIM102": 1,
-+    "src/dispatch/plugins/dispatch_slack/middleware.py|UP035": 1,
-+    "src/dispatch/plugins/dispatch_slack/middleware.py|UP014": 1,
-+    "src/dispatch/plugins/dispatch_slack/middleware.py|RET503": 4,
-+    "src/dispatch/plugins/dispatch_slack/middleware.py|SIM118": 1,
-+    "src/dispatch/plugins/dispatch_slack/middleware.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_slack/modals/common.py|SIM212": 1,
-+    "src/dispatch/plugins/dispatch_slack/plugin.py|RET503": 3,
-+    "src/dispatch/plugins/dispatch_slack/plugin.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_slack/service.py|RET507": 1,
-+    "src/dispatch/plugins/dispatch_slack/service.py|UP011": 6,
-+    "src/dispatch/plugins/dispatch_slack/service.py|RET505": 3,
-+    "src/dispatch/plugins/dispatch_slack/service.py|SIM114": 1,
-+    "src/dispatch/plugins/dispatch_slack/workflow.py|SIM118": 1,
-+    "src/dispatch/plugins/dispatch_zoom/client.py|UP032": 3,
-+    "src/dispatch/plugins/dispatch_zoom/client.py|RET504": 1,
-+    "src/dispatch/plugins/dispatch_zoom/plugin.py|UP032": 2,
-+    "src/dispatch/project/views.py|RET504": 1,
-+    "src/dispatch/report/scheduled.py|SIM103": 1,
-+    "src/dispatch/report/scheduled.py|SIM102": 2,
-+    "src/dispatch/scheduler.py|SIM108": 1,
-+    "src/dispatch/search/fulltext/__init__.py|UP004": 2,
-+    "src/dispatch/search/fulltext/__init__.py|UP031": 5,
-+    "src/dispatch/search/fulltext/__init__.py|RET505": 1,
-+    "src/dispatch/search/fulltext/__init__.py|UP032": 3,
-+    "src/dispatch/search/fulltext/composite_search.py|UP004": 1,
-+    "src/dispatch/search/fulltext/composite_search.py|SIM108": 1,
-+    "src/dispatch/search/fulltext/vectorizers.py|UP004": 1,
-+    "src/dispatch/search_filter/service.py|RET502": 1,
-+    "src/dispatch/service/flows.py|RET502": 2,
-+    "src/dispatch/service/service.py|RET504": 1,
-+    "src/dispatch/service/views.py|FAST002": 2,
-+    "src/dispatch/service/views.py|RET504": 1,
-+    "src/dispatch/signal/flows.py|RET504": 1,
-+    "src/dispatch/signal/flows.py|RET505": 1,
-+    "src/dispatch/signal/service.py|SIM102": 2,
-+    "src/dispatch/signal/service.py|UP017": 4,
-+    "src/dispatch/signal/views.py|FAST002": 6,
-+    "src/dispatch/signal/views.py|RET504": 2,
-+    "src/dispatch/storage/flows.py|RET502": 3,
-+    "src/dispatch/tag/recommender.py|RET504": 3,
-+    "src/dispatch/task/flows.py|SIM102": 2,
-+    "src/dispatch/task/service.py|SIM102": 3,
-+    "src/dispatch/task/service.py|SIM118": 1,
-+    "src/dispatch/task/views.py|FAST002": 1,
-+    "src/dispatch/task/views.py|SIM102": 1,
-+    "src/dispatch/term/views.py|RET504": 2,
-+    "src/dispatch/ticket/flows.py|RET502": 12,
-+    "src/dispatch/workflow/scheduled.py|SIM102": 1,
-+    "tests/case_cost/test_case_cost_service.py|UP017": 3,
-+    "tests/case_cost_type/test_case_cost_type_service.py|UP017": 1,
-+    "tests/case_type/test_case_type_service.py|UP017": 1,
-+    "tests/conftest.py|UP030": 1,
-+    "tests/conftest.py|UP032": 1,
-+    "tests/conftest.py|SIM102": 1,
-+    "tests/feedback/test_feedback_oncall.py|UP017": 5,
-+    "tests/incident_type/test_incident_type_service.py|UP017": 1,
-+    "tests/participant_activity/test_participant_activity_service.py|UP017": 2,
-+    "tests/plugins/dispatch_slack/case/test_interactive.py|UP017": 1,
-+    "tests/signal/test_signal_service.py|UP017": 3,
-+    "tests/signal/test_signal_stats_service.py|UP017": 2,
-+    "tests/task/test_task_service.py|UP017": 4
-+  }
-+}
 diff --git a/.clean-claude/bin/approval.mjs b/.clean-claude/bin/approval.mjs
 new file mode 100644
 index 000000000..83e2f1f62
@@ -1948,13 +1707,15 @@ index 000000000..f678ee195
 +}
 diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
 new file mode 100644
-index 000000000..d31a44a56
+index 000000000..18714749c
 --- /dev/null
 +++ b/.clean-claude/checks.json
-@@ -0,0 +1,3 @@
-+{"checks": [{"name": "ruff",
-+  "cmd": [".venv/bin/ruff", "check", "--output-format", "concise", "--extend-select", "SIM,UP,RET,FAST", "src", "tests"],
-+  "baseline": ".clean-claude/baselines/ruff.json"}]}
+@@ -0,0 +1,5 @@
++{
++  "checks": [
++    { "name": "ruff", "cmd": [".venv/bin/ruff", "check", "--output-format", "concise", "src", "tests"] }
++  ]
++}
 diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
 new file mode 100644
 index 000000000..5472bf9be
@@ -2498,10 +2259,10 @@ index 000000000..e19801067
 +If mypy is already configured, add `plugins = ["pydantic.mypy"]` to its config.
 diff --git a/.clean-claude/packs/python.md b/.clean-claude/packs/python.md
 new file mode 100644
-index 000000000..d5c5ad131
+index 000000000..61b07b2e7
 --- /dev/null
 +++ b/.clean-claude/packs/python.md
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,69 @@
 +---
 +id: python
 +layer: technology
@@ -2555,9 +2316,11 @@ index 000000000..d5c5ad131
 +Ruff, via clean-claude's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.clean-claude/baselines/ruff.json` and only new ones fail.
 +
 +```toml
-+# pyproject.toml. Merge into an existing [tool.ruff.lint] with extend-select. Keep the project's ignores.
++# pyproject.toml, for a project with no ruff config yet. In an existing config keep its selection and
++# extend-select only "B" (bug patterns), plus the framework pack's codes. No SIM/RET/C4: style families
++# the project didn't choose make agents rewrite working code to satisfy the linter.
 +[tool.ruff.lint]
-+select = ["E", "F", "B", "SIM", "UP", "C4", "RET"]
++select = ["E", "F", "B", "UP"]
 +# If the project uses `ruff format` or black, the formatter owns line length:
 +ignore = ["E501"]
 +```
@@ -2915,10 +2678,10 @@ index 000000000..704695aeb
 +```
 diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
 new file mode 100644
-index 000000000..95b106fca
+index 000000000..305809587
 --- /dev/null
 +++ b/.clean-claude/profile.md
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,76 @@
 +# Project profile
 +
 +Written by `clean-init`, approved by the team. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
@@ -2938,80 +2701,90 @@ index 000000000..95b106fca
 +| `backend-service` | n/a | n/a | `src/dispatch/**/*.py` |
 +| `frontend-app` | n/a | n/a | `src/dispatch/static/dispatch/src/**` |
 +| `python` | `>=3.10` | `3.11` | `**/*.py` |
-+| `fastapi` | `>=0.100 <1.0` | `0.115.12` | `src/dispatch/**/*.py`, `tests/**/*.py` |
++| `fastapi` | `>=0.100 <1.0` | `0.115.12` | `src/dispatch/**/*.py` |
 +| `pydantic` | `>=2.0 <3.0` | `2.11.4` | `src/dispatch/**/*.py` |
-+| `sqlalchemy` | `>=2.0 <3.0` | `2.0.8` | `src/dispatch/**/*.py`, `tests/**/*.py` |
++| `sqlalchemy` | `>=2.0 <3.0` | `2.0.8` | `src/dispatch/**/*.py` |
 +| `postgresql` | `>=13` | not pinned | `src/dispatch/**/models.py`, `src/dispatch/database/**` |
-+| `typescript` | `>=5.0 <8` | `5.3.3` (mostly plain JS) | `src/dispatch/static/dispatch/**/*.{js,ts,vue}` |
-+| `vue` | `>=3.4 <4` | `3.5.15` | `src/dispatch/static/dispatch/src/**/*.{vue,js,ts}` |
-+| `auth` | n/a | n/a | the `auth` sensitive area |
-+| `migrations` | n/a | n/a | the `migrations` sensitive area |
++| `vue` | `>=3.4 <4` | `3.5.15` | `src/dispatch/static/dispatch/src/**/*.vue`, `src/dispatch/static/dispatch/src/**/*.js` |
++| `typescript` | `>=5.0 <8` | mostly plain JS | `src/dispatch/static/dispatch/src/**/*.js`, `tests/static/e2e/**/*.ts` |
 +
 +## Layers
 +
-+What the code does today. Paths are under `src/dispatch/`.
++Backend, per feature under `src/dispatch/<feature>/`:
 +
 +| Layer | Path | Holds | May import |
 +|---|---|---|---|
-+| transport | `<feature>/views.py` | routes | flows, services, models |
-+| orchestration | `<feature>/flows.py` | multi-step flows | services, plugins |
-+| service | `<feature>/service.py` | business logic and queries | models, other services |
-+| models | `<feature>/models.py` | SQLAlchemy and Pydantic models | shared base classes |
-+| plugins | `plugins/` | external integrations | plugin base classes, services |
-+| frontend | `static/dispatch/src/<feature>/` | components, `store.js`, `api.js` | `@/api`, shared code |
++| transport | `views.py` | routes, dependencies, HTTP errors | flows, services, models |
++| orchestration | `flows.py` | multi-step flows, background work | services, plugins, models |
++| service | `service.py` | queries and business rules | models, other services |
++| model | `models.py` | SQLAlchemy and Pydantic models | shared model bases |
++| integration | `src/dispatch/plugins/` | external systems | services, models |
++
++Frontend, under `src/dispatch/static/dispatch/src/<feature>/`:
++
++| Layer | Path | Holds | May import |
++|---|---|---|---|
++| UI | `*.vue` | components | store, shared components, `util/` |
++| state | `store.js` | Vuex module | feature `api.js` |
++| transport | `api.js` | HTTP calls | `@/api` |
 +
 +## Conventions (project overrides)
 +
-+- Code is grouped by feature, with no repository layer: services hold the queries (overrides `backend-service`: "The repository is the only layer that builds queries", and the repository idiom in `sqlalchemy`).
-+- Service functions take keyword arguments, including `db_session`.
-+- Error responses use `detail=[{"msg": ...}]`.
-+- The frontend is JavaScript with Vuex and one `api.js` per feature.
++- One `models.py` per feature holds both ORM and API models (overrides any pack that splits models and schemas).
++- Service functions take keyword-only `db_session` and may commit (overrides the transaction placement in `backend-service` and `sqlalchemy`).
++- Errors are `HTTPException(detail=[{"msg": ...}])`.
++- State is Vuex (overrides `vue`: Pinia). UI library is Vuetify 3.
++- Black and Ruff at line length 100. ESLint keeps `src/dispatch/static/dispatch/.eslintrc.js`.
 +
-+## Debt: new code follows the pack
++## Debt (new code follows the pack; don't copy these)
 +
-+Existing code is not a model for new code. Don't rewrite it in unrelated changes.
-+
-+| Existing pattern | New code does |
-+|---|---|
-+| `session.query(...)` | `select()` with `session.scalars` / `execute` |
-+| Pydantic v1 calls (`.dict()`, `.json()`, `.from_orm()`) | `model_dump()`, `model_dump_json()`, `model_validate()` |
-+| `datetime.utcnow()` | `datetime.now(timezone.utc)` |
-+| Each service function commits | one commit per unit of work |
-+| Queries or commits in routes | call a service |
-+| `HTTPException` raised in services | raise domain errors, map them at the edge |
++- Pydantic v1 calls (`.json()`, `.from_orm()`), e.g. `incident/views.py`. New code uses `model_dump*` and `model_validate` (`pydantic`).
++- Legacy `db_session.query(...)`, e.g. `incident/service.py`, `auth/service.py`. New code uses `select()` (`sqlalchemy`).
++- Queries or commits in routes, e.g. `auth/views.py`, `signal/views.py`, `tag/views.py`. New routes call a service (`backend-service`).
 +
 +## Reuse map
 +
 +| Path | Provides |
 +|---|---|
-+| `src/dispatch/database/core.py` | `Base`, `DbSession` |
++| `src/dispatch/database/core.py` | `Base`, `DbSession`, `get_session`, `get_organization_session` |
 +| `src/dispatch/database/service.py` | `CommonParameters`, `search_filter_sort_paginate` |
-+| `src/dispatch/models.py` | `DispatchBase`, `Pagination`, `PrimaryKey`, mixins |
++| `src/dispatch/models.py` | `DispatchBase`, `Pagination`, `PrimaryKey`, timestamp, project and resource mixins |
 +| `src/dispatch/auth/service.py` | `CurrentUser` |
-+| `src/dispatch/auth/permissions.py` | `PermissionsDependency` |
-+| `src/dispatch/exceptions.py`, `src/dispatch/enums.py` | error types, `DispatchEnum` |
-+| `tests/factories.py` | test factories |
-+| `src/dispatch/static/dispatch/src/api.js` | shared axios client |
-+| `src/dispatch/static/dispatch/src/composables/`, `util/` | shared composables and helpers |
++| `src/dispatch/auth/permissions.py` | `PermissionsDependency` and permission classes |
++| `src/dispatch/plugin/service.py` | `get_active_instance` |
++| `src/dispatch/static/dispatch/src/api.js` (imported as `@/api`) | HTTP client |
++| `src/dispatch/static/dispatch/src/util/` | frontend helpers |
 +
 +## Research notes
 +
-+
-+- Vuetify 3.8, Vuex 4.1, Slack Bolt 1.22: not researched (web fetch not permitted).
++- Vuetify `3.8.7` and Vuex `4.1.0`: not researched, no pack. Follow the existing code.
 diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
 new file mode 100644
-index 000000000..2a0ada1e8
+index 000000000..9aaff3c17
 --- /dev/null
 +++ b/.clean-claude/safeguards.json
-@@ -0,0 +1,8 @@
-+{"areas": [
-+  {"id": "auth", "brief": ".clean-claude/packs/auth.md", "paths": [
-+    "src/dispatch/auth/**", "src/dispatch/static/dispatch/src/auth/**",
-+    "src/dispatch/plugins/dispatch_core/**", "src/dispatch/plugins/dispatch_duo/**",
-+    "src/dispatch/database/service.py"]},
-+  {"id": "migrations", "brief": ".clean-claude/packs/migrations.md",
-+   "paths": ["src/dispatch/database/revisions/**"]}
-+]}
+@@ -0,0 +1,21 @@
++{
++  "areas": [
++    {
++      "id": "auth",
++      "paths": [
++        "src/dispatch/auth/*.py",
++        "src/dispatch/plugins/dispatch_core/plugin.py",
++        "src/dispatch/plugins/dispatch_duo/plugin.py",
++        "src/dispatch/plugins/bases/auth_mfa.py",
++        "src/dispatch/plugins/dispatch_slack/endpoints.py",
++        "src/dispatch/plugin/models.py"
++      ],
++      "brief": ".clean-claude/packs/auth.md"
++    },
++    {
++      "id": "migrations",
++      "paths": ["src/dispatch/database/revisions/**"],
++      "brief": ".clean-claude/packs/migrations.md"
++    }
++  ]
++}
 diff --git a/.gitignore b/.gitignore
 index a0bd6b71b..4d7d5a4a4 100644
 --- a/.gitignore
@@ -3024,10 +2797,10 @@ index a0bd6b71b..4d7d5a4a4 100644
 +.clean-claude/.tmp/
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 000000000..29443917e
+index 000000000..b54a2f32e
 --- /dev/null
 +++ b/AGENTS.md
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,48 @@
 +<!-- clean-claude:start -->
 +## clean-claude
 +
@@ -3037,17 +2810,15 @@ index 000000000..29443917e
 +
 +- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
 +- Read `.clean-claude/profile.md`: layers, conventions, debt, reuse map, and the packs to load for the paths you touch.
-+- The project's conventions beat pack defaults. Debt listed in the profile is not a convention: new code follows the pack.
++- The project's conventions beat pack defaults.
 +
 +### Layers
 +
-+Paths are under `src/dispatch/`.
-+
-+- `<feature>/views.py`: routes. Call flows or services; no queries or business rules in new code.
-+- `<feature>/flows.py`: multi-step orchestration over services and plugins.
-+- `<feature>/service.py`: business logic and queries (no repository layer). Raise domain errors, never HTTP errors.
-+- `<feature>/models.py`: SQLAlchemy and Pydantic models.
-+- `static/dispatch/src/<feature>/`: components, Vuex `store.js`, `api.js` on top of `@/api`.
++- `src/dispatch/<feature>/views.py`: routes. Call flows or services; no new queries or commits here.
++- `src/dispatch/<feature>/flows.py`: multi-step orchestration across services and plugins.
++- `src/dispatch/<feature>/service.py`: queries and business rules. Keyword-only `db_session`.
++- `src/dispatch/<feature>/models.py`: SQLAlchemy and Pydantic models.
++- `src/dispatch/static/dispatch/src/<feature>/`: components → `store.js` (Vuex) → `api.js` → `@/api`.
 +
 +### Reuse first
 +
@@ -3057,23 +2828,22 @@ index 000000000..29443917e
 +
 +### Top idioms
 +
-+- Inject `DbSession`, `CurrentUser` and `CommonParameters`; check access with `PermissionsDependency`.
-+- Query with `select()`, not `session.query`; commit once per unit of work.
-+- Pydantic v2: `model_dump()`, `model_validate()`; schemas build on `DispatchBase`.
-+- `datetime.now(timezone.utc)`, never `utcnow()`.
-+- Service functions take keyword arguments.
-+- Vue: composables over mixins; watch getters, not values.
++- Inject with `DbSession`, `CurrentUser` and `CommonParameters`.
++- API models extend `DispatchBase`; new code uses Pydantic v2 methods (`model_dump`, `model_validate`).
++- New queries use SQLAlchemy 2.0 `select()`, not `query()`.
++- Protect routes with `PermissionsDependency`.
++- Errors are `HTTPException(detail=[{"msg": ...}])`.
 +
 +### Sensitive areas
 +
-+- `auth`: `src/dispatch/auth/**`, `src/dispatch/static/dispatch/src/auth/**`, `src/dispatch/plugins/dispatch_core/**`, `src/dispatch/plugins/dispatch_duo/**`, `src/dispatch/database/service.py`
-+- `migrations`: `src/dispatch/database/revisions/**`
++- `auth`: `src/dispatch/auth/`, `plugins/dispatch_core/plugin.py`, `plugins/dispatch_duo/plugin.py`, `plugins/bases/auth_mfa.py`, `plugins/dispatch_slack/endpoints.py`, `plugin/models.py` (all under `src/dispatch/`)
++- `migrations`: `src/dispatch/database/revisions/`
 +
 +Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
 +
 +### Checks
 +
-+Run before saying a change is done (with the project venv active, so `ruff` is on PATH), and fix what fails:
++Run before saying a change is done, and fix what fails:
 +
 +```
 +node .clean-claude/bin/cli.mjs run-checks
@@ -3084,6 +2854,13 @@ new file mode 100644
 index 000000000..43c994c2d
 --- /dev/null
 +++ b/CLAUDE.md
+@@ -0,0 +1 @@
++@AGENTS.md
+diff --git a/GEMINI.md b/GEMINI.md
+new file mode 100644
+index 000000000..43c994c2d
+--- /dev/null
++++ b/GEMINI.md
 @@ -0,0 +1 @@
 +@AGENTS.md
 -- 
