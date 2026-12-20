@@ -104,3 +104,19 @@ test("a Django project applies django and python but not flask or fastapi", () =
 test("a Flask project applies flask", () => {
   assert.ok(detectIds({ "requirements.txt": "flask==3.1\n" }).includes("flask"));
 });
+
+test("a Kotlin Spring Boot Gradle build applies kotlin, java and spring-boot, and java stays on .java files", () => {
+  const found = detect({
+    "build.gradle.kts": 'plugins { kotlin("jvm") version "2.5.0"; id("org.springframework.boot") version "4.2.1" }\n',
+    "src/main/kotlin/App.kt": "",
+  });
+  const ids = found.map((d) => d.id);
+  for (const id of ["kotlin", "java", "spring-boot"]) assert.ok(ids.includes(id), id);
+  assert.deepEqual(found.find((d) => d.id === "java")?.applies, ["**/*.java"]);
+});
+
+test("a Maven build with spring-boot-starter-data-jpa applies java and jpa-hibernate but not kotlin", () => {
+  const ids = detectIds({ "pom.xml": "<project><artifactId>spring-boot-starter-data-jpa</artifactId></project>" });
+  for (const id of ["java", "jpa-hibernate"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("kotlin"));
+});
