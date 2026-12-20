@@ -1,0 +1,113 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index acfddc1b98..c2cd96d65c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -54,6 +54,7 @@ All notable, unreleased changes to this project will be documented in this file.
+ 
+ ### GraphQL API
+ 
++- Added `externalReference` filter (`eq`, `oneOf`) to the `productVariants` query `where` input, allowing variants to be filtered by their external reference.
+ - Added `stockAvailability` and `stocks` filters to the `productVariants` query `where` input, allowing variants to be filtered by their stock status and stock quantity for a given channel - #17689 by @ayesha-waris
+ - `lines` input on the `checkoutCreate` mutation is no longer required. When omitted, a checkout with no lines is created.
+ - Removed the deprecated `availableShippingMethods` field from the `Order` type. Use `shippingMethods` instead.
+diff --git a/saleor/graphql/product/filters/product_variant.py b/saleor/graphql/product/filters/product_variant.py
+index 64c93c83da..d2c1199624 100644
+--- a/saleor/graphql/product/filters/product_variant.py
++++ b/saleor/graphql/product/filters/product_variant.py
+@@ -30,6 +30,7 @@ from ...core.filters import (
+     MetadataWhereFilterBase,
+     ObjectTypeFilter,
+     ObjectTypeWhereFilter,
++    OperationObjectTypeWhereFilter,
+ )
+ from ...core.filters.where_input import StringFilterInput, WhereInputObjectType
+ from ...core.types import DateTimeRangeInput
+@@ -108,6 +109,11 @@ class ProductVariantWhere(MetadataWhereFilterBase):
+         method="filter_product_sku",
+         help_text="Filter by product SKU.",
+     )
++    external_reference = OperationObjectTypeWhereFilter(
++        input_class=StringFilterInput,
++        method="filter_external_reference",
++        help_text="Filter by external reference." + ADDED_IN_324,
++    )
+     updated_at = ObjectTypeWhereFilter(
+         input_class=DateTimeRangeInput,
+         method="filter_updated_at",
+@@ -140,6 +146,10 @@ class ProductVariantWhere(MetadataWhereFilterBase):
+     def filter_product_sku(qs, _, value):
+         return filter_where_by_value_field(qs, "sku", value)
+ 
++    @staticmethod
++    def filter_external_reference(qs, _, value):
++        return filter_where_by_value_field(qs, "external_reference", value)
++
+     @staticmethod
+     def filter_updated_at(qs, _, value):
+         return filter_where_by_range_field(qs, "updated_at", value)
+diff --git a/saleor/graphql/product/tests/queries/variants_where/test_over_external_reference.py b/saleor/graphql/product/tests/queries/variants_where/test_over_external_reference.py
+new file mode 100644
+index 0000000000..23908468aa
+--- /dev/null
++++ b/saleor/graphql/product/tests/queries/variants_where/test_over_external_reference.py
+@@ -0,0 +1,42 @@
++import graphene
++import pytest
++
++from .....tests.utils import get_graphql_content
++from .shared import PRODUCT_VARIANTS_WHERE_QUERY
++
++
++@pytest.mark.parametrize(
++    ("_case", "where_factory", "indexes"),
++    [
++        ("eq", lambda refs: {"eq": refs[0]}, [0]),
++        ("eq_no_match", lambda refs: {"eq": "missing-reference"}, []),
++        ("one_of", lambda refs: {"oneOf": [refs[0], refs[2]]}, [0, 2]),
++        ("one_of_empty", lambda refs: {"oneOf": []}, []),
++    ],
++)
++def test_variants_filter_by_external_reference(
++    _case, where_factory, indexes, api_client, product_list, channel_USD
++):
++    # given
++    variants = [product.variants.get() for product in product_list]
++    references = [f"variant-ref-{variant.pk}" for variant in variants]
++    for variant, reference in zip(variants, references, strict=True):
++        variant.external_reference = reference
++        variant.save(update_fields=["external_reference"])
++    variables = {
++        "channel": channel_USD.slug,
++        "where": {"externalReference": where_factory(references)},
++    }
++
++    # when
++    response = api_client.post_graphql(PRODUCT_VARIANTS_WHERE_QUERY, variables)
++    content = get_graphql_content(response)
++
++    # then
++    nodes = content["data"]["productVariants"]["edges"]
++    expected_ids = {
++        graphene.Node.to_global_id("ProductVariant", variants[index].pk)
++        for index in indexes
++    }
++    assert {node["node"]["id"] for node in nodes} == expected_ids
++    assert len(nodes) == len(indexes)
+diff --git a/saleor/graphql/schema.graphql b/saleor/graphql/schema.graphql
+index 5ed1eaff7e..991d9446cf 100644
+--- a/saleor/graphql/schema.graphql
++++ b/saleor/graphql/schema.graphql
+@@ -10151,6 +10151,13 @@ input ProductVariantWhereInput @doc(category: "Products") {
+   """Filter by product SKU."""
+   sku: StringFilterInput
+ 
++  """
++  Filter by external reference.
++
++  Added in Saleor 3.24.
++  """
++  externalReference: StringFilterInput
++
+   """Filter by when was the most recent update."""
+   updatedAt: DateTimeRangeInput
+ 

@@ -1,0 +1,110 @@
+diff --git a/backend/app/api/pagination.py b/backend/app/api/pagination.py
+new file mode 100644
+index 0000000..4c065bf
+--- /dev/null
++++ b/backend/app/api/pagination.py
+@@ -0,0 +1,6 @@
++from typing import Annotated
++
++from fastapi import Query
++
++SkipParam = Annotated[int, Query(ge=0)]
++LimitParam = Annotated[int, Query(ge=1, le=100)]
+diff --git a/backend/app/api/routes/items.py b/backend/app/api/routes/items.py
+index f0eb30e..0ba2a23 100644
+--- a/backend/app/api/routes/items.py
++++ b/backend/app/api/routes/items.py
+@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
+ from sqlmodel import col, func, select
+ 
+ from app.api.deps import CurrentUser, SessionDep
++from app.api.pagination import LimitParam, SkipParam
+ from app.models import Item, ItemCreate, ItemPublic, ItemsPublic, ItemUpdate, Message
+ 
+ router = APIRouter(prefix="/items", tags=["items"])
+@@ -12,7 +13,10 @@ router = APIRouter(prefix="/items", tags=["items"])
+ 
+ @router.get("/", response_model=ItemsPublic)
+ def read_items(
+-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
++    session: SessionDep,
++    current_user: CurrentUser,
++    skip: SkipParam = 0,
++    limit: LimitParam = 100,
+ ) -> Any:
+     """
+     Retrieve items.
+diff --git a/backend/app/api/routes/users.py b/backend/app/api/routes/users.py
+index 1748f58..c22802f 100644
+--- a/backend/app/api/routes/users.py
++++ b/backend/app/api/routes/users.py
+@@ -10,6 +10,7 @@ from app.api.deps import (
+     SessionDep,
+     get_current_active_superuser,
+ )
++from app.api.pagination import LimitParam, SkipParam
+ from app.core.config import settings
+ from app.core.security import get_password_hash, verify_password
+ from app.models import (
+@@ -34,7 +35,9 @@ router = APIRouter(prefix="/users", tags=["users"])
+     dependencies=[Depends(get_current_active_superuser)],
+     response_model=UsersPublic,
+ )
+-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
++def read_users(
++    session: SessionDep, skip: SkipParam = 0, limit: LimitParam = 100
++) -> Any:
+     """
+     Retrieve users.
+     """
+diff --git a/backend/tests/api/routes/test_items.py b/backend/tests/api/routes/test_items.py
+index 3e82cd0..1d41701 100644
+--- a/backend/tests/api/routes/test_items.py
++++ b/backend/tests/api/routes/test_items.py
+@@ -1,5 +1,6 @@
+ import uuid
+ 
++import pytest
+ from fastapi.testclient import TestClient
+ from sqlmodel import Session
+ 
+@@ -162,3 +163,13 @@ def test_delete_item_not_enough_permissions(
+     assert response.status_code == 403
+     content = response.json()
+     assert content["detail"] == "Not enough permissions"
++
++
++@pytest.mark.parametrize("params", ["skip=-1", "limit=0", "limit=101", "limit=100000"])
++def test_read_items_invalid_pagination(
++    client: TestClient, normal_user_token_headers: dict[str, str], params: str
++) -> None:
++    response = client.get(
++        f"{settings.API_V1_STR}/items/?{params}", headers=normal_user_token_headers
++    )
++    assert response.status_code == 422
+diff --git a/backend/tests/api/routes/test_users.py b/backend/tests/api/routes/test_users.py
+index 9c4cdd5..ab36954 100644
+--- a/backend/tests/api/routes/test_users.py
++++ b/backend/tests/api/routes/test_users.py
+@@ -1,6 +1,7 @@
+ import uuid
+ from unittest.mock import patch
+ 
++import pytest
+ from fastapi.testclient import TestClient
+ from sqlmodel import Session, select
+ 
+@@ -519,3 +520,13 @@ def test_delete_user_without_privileges(
+     )
+     assert r.status_code == 403
+     assert r.json()["detail"] == "The user doesn't have enough privileges"
++
++
++@pytest.mark.parametrize("params", ["skip=-1", "limit=0", "limit=101", "limit=100000"])
++def test_read_users_invalid_pagination(
++    client: TestClient, superuser_token_headers: dict[str, str], params: str
++) -> None:
++    response = client.get(
++        f"{settings.API_V1_STR}/users/?{params}", headers=superuser_token_headers
++    )
++    assert response.status_code == 422

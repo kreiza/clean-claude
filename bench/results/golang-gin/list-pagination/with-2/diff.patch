@@ -1,0 +1,257 @@
+diff --git a/articles/models.go b/articles/models.go
+index 590d6c3..7ca56f3 100644
+--- a/articles/models.go
++++ b/articles/models.go
+@@ -2,7 +2,6 @@ package articles
+ 
+ import (
+ 	"fmt"
+-	"strconv"
+ 
+ 	"github.com/gothinkster/golang-gin-realworld-example-app/common"
+ 	"github.com/gothinkster/golang-gin-realworld-example-app/users"
+@@ -175,20 +174,10 @@ func getAllTags() ([]TagModel, error) {
+ 	return models, err
+ }
+ 
+-func FindManyArticle(tag, author, limit, offset, favorited string) ([]ArticleModel, int, error) {
++func FindManyArticle(tag, author string, limit, offset int, favorited string) ([]ArticleModel, int, error) {
+ 	db := common.GetDB()
+ 	models := make([]ArticleModel, 0)
+ 
+-	offset_int, errOffset := strconv.Atoi(offset)
+-	if errOffset != nil {
+-		offset_int = 0
+-	}
+-
+-	limit_int, errLimit := strconv.Atoi(limit)
+-	if errLimit != nil {
+-		limit_int = 20
+-	}
+-
+ 	// buildQuery returns a fresh filtered query so it can be used once for the
+ 	// total count and once for the paginated fetch. The bool is false when the
+ 	// filter target (tag or user) does not exist, meaning an empty result.
+@@ -244,25 +233,16 @@ func FindManyArticle(tag, author, limit, offset, favorited string) ([]ArticleMod
+ 	err := fetchQuery.
+ 		Preload("Author.UserModel").Preload("Tags").
+ 		Order("article_models.created_at DESC").
+-		Offset(offset_int).Limit(limit_int).
++		Offset(offset).Limit(limit).
+ 		Find(&models).Error
+ 	return models, int(count64), err
+ }
+ 
+-func (self *ArticleUserModel) GetArticleFeed(limit, offset string) ([]ArticleModel, int, error) {
++func (self *ArticleUserModel) GetArticleFeed(limit, offset int) ([]ArticleModel, int, error) {
+ 	db := common.GetDB()
+ 	models := make([]ArticleModel, 0)
+ 	var count int
+ 
+-	offset_int, errOffset := strconv.Atoi(offset)
+-	if errOffset != nil {
+-		offset_int = 0
+-	}
+-	limit_int, errLimit := strconv.Atoi(limit)
+-	if errLimit != nil {
+-		limit_int = 20
+-	}
+-
+ 	tx := db.Begin()
+ 	followings := self.UserModel.GetFollowings()
+ 
+@@ -285,7 +265,7 @@ func (self *ArticleUserModel) GetArticleFeed(limit, offset string) ([]ArticleMod
+ 			var count64 int64
+ 			tx.Model(&ArticleModel{}).Where("author_id IN ?", authorIDs).Count(&count64)
+ 			count = int(count64)
+-			tx.Preload("Author.UserModel").Preload("Tags").Where("author_id IN ?", authorIDs).Order("created_at desc").Offset(offset_int).Limit(limit_int).Find(&models)
++			tx.Preload("Author.UserModel").Preload("Tags").Where("author_id IN ?", authorIDs).Order("created_at desc").Offset(offset).Limit(limit).Find(&models)
+ 		}
+ 	}
+ 
+diff --git a/articles/routers.go b/articles/routers.go
+index 5a4c860..997da1d 100644
+--- a/articles/routers.go
++++ b/articles/routers.go
+@@ -62,13 +62,42 @@ func ArticleCreate(c *gin.Context) {
+ 	c.JSON(http.StatusCreated, gin.H{"article": serializer.Response()})
+ }
+ 
++const (
++	defaultLimit = 20
++	maxLimit     = 100
++)
++
++// parsePagination reads limit/offset from the query string. On invalid input
++// it writes a 422 naming the parameter and returns ok=false.
++func parsePagination(c *gin.Context) (limit, offset int, ok bool) {
++	limit, offset = defaultLimit, 0
++	if v, present := c.GetQuery("limit"); present {
++		n, err := strconv.Atoi(v)
++		if err != nil || n < 1 || n > maxLimit {
++			c.JSON(http.StatusUnprocessableEntity, common.NewErrorMessage("limit", "must be an integer between 1 and 100"))
++			return 0, 0, false
++		}
++		limit = n
++	}
++	if v, present := c.GetQuery("offset"); present {
++		n, err := strconv.Atoi(v)
++		if err != nil || n < 0 {
++			c.JSON(http.StatusUnprocessableEntity, common.NewErrorMessage("offset", "must be an integer of 0 or more"))
++			return 0, 0, false
++		}
++		offset = n
++	}
++	return limit, offset, true
++}
++
+ func ArticleList(c *gin.Context) {
+-	//condition := ArticleModel{}
+ 	tag := c.Query("tag")
+ 	author := c.Query("author")
+ 	favorited := c.Query("favorited")
+-	limit := c.Query("limit")
+-	offset := c.Query("offset")
++	limit, offset, ok := parsePagination(c)
++	if !ok {
++		return
++	}
+ 	articleModels, modelCount, err := FindManyArticle(tag, author, limit, offset, favorited)
+ 	if err != nil {
+ 		c.JSON(http.StatusNotFound, common.NewError("articles", errors.New("Invalid param")))
+@@ -79,13 +108,15 @@ func ArticleList(c *gin.Context) {
+ }
+ 
+ func ArticleFeed(c *gin.Context) {
+-	limit := c.Query("limit")
+-	offset := c.Query("offset")
+ 	myUserModel := c.MustGet("my_user_model").(users.UserModel)
+ 	if myUserModel.ID == 0 {
+ 		c.AbortWithError(http.StatusUnauthorized, errors.New("{error : \"Require auth!\"}"))
+ 		return
+ 	}
++	limit, offset, ok := parsePagination(c)
++	if !ok {
++		return
++	}
+ 	articleUserModel := GetArticleUserModel(myUserModel)
+ 	articleModels, modelCount, err := articleUserModel.GetArticleFeed(limit, offset)
+ 	if err != nil {
+diff --git a/articles/unit_test.go b/articles/unit_test.go
+index f386ef0..cbad5a1 100644
+--- a/articles/unit_test.go
++++ b/articles/unit_test.go
+@@ -221,41 +221,37 @@ func TestFindManyArticle(t *testing.T) {
+ 	article.favoriteBy(articleUserModel)
+ 
+ 	// Test FindManyArticle with default params
+-	articles, count, err := FindManyArticle("", "", "10", "0", "")
++	articles, count, err := FindManyArticle("", "", 10, 0, "")
+ 	asserts.NoError(err, "FindManyArticle should succeed")
+ 	asserts.GreaterOrEqual(count, 1, "Count should be at least 1")
+ 	asserts.NotNil(articles, "Articles should not be nil")
+ 
+-	// Test with invalid limit/offset
+-	_, _, err = FindManyArticle("", "", "invalid", "invalid", "")
+-	asserts.NoError(err, "FindManyArticle with invalid params should succeed")
+-
+ 	// Test filter by tag
+-	_, count, err = FindManyArticle("findmanytag", "", "10", "0", "")
++	_, count, err = FindManyArticle("findmanytag", "", 10, 0, "")
+ 	asserts.NoError(err, "FindManyArticle by tag should succeed")
+ 	asserts.GreaterOrEqual(count, 1, "Count should be at least 1 for tag filter")
+ 
+ 	// Test filter by non-existent tag
+-	_, count, err = FindManyArticle("nonexistenttag", "", "10", "0", "")
++	_, count, err = FindManyArticle("nonexistenttag", "", 10, 0, "")
+ 	asserts.NoError(err, "FindManyArticle by non-existent tag should succeed")
+ 	asserts.Equal(0, count, "Count should be 0 for non-existent tag")
+ 
+ 	// Test filter by author
+-	_, count, err = FindManyArticle("", userModel.Username, "10", "0", "")
++	_, count, err = FindManyArticle("", userModel.Username, 10, 0, "")
+ 	asserts.NoError(err, "FindManyArticle by author should succeed")
+ 	asserts.GreaterOrEqual(count, 1, "Count should be at least 1 for author filter")
+ 
+ 	// Test filter by non-existent author
+-	_, _, err = FindManyArticle("", "nonexistentauthor", "10", "0", "")
++	_, _, err = FindManyArticle("", "nonexistentauthor", 10, 0, "")
+ 	asserts.NoError(err, "FindManyArticle by non-existent author should succeed")
+ 
+ 	// Test filter by favorited
+-	_, count, err = FindManyArticle("", "", "10", "0", userModel.Username)
++	_, count, err = FindManyArticle("", "", 10, 0, userModel.Username)
+ 	asserts.NoError(err, "FindManyArticle by favorited should succeed")
+ 	asserts.GreaterOrEqual(count, 1, "Count should be at least 1 for favorited filter")
+ 
+ 	// Test filter by non-existent favorited user
+-	_, _, err = FindManyArticle("", "", "10", "0", "nonexistentuser")
++	_, _, err = FindManyArticle("", "", 10, 0, "nonexistentuser")
+ 	asserts.NoError(err, "FindManyArticle by non-existent favorited should succeed")
+ }
+ 
+@@ -273,7 +269,7 @@ func TestGetArticleFeed(t *testing.T) {
+ 	articleUserModel := GetArticleUserModel(userModel)
+ 
+ 	// Test GetArticleFeed
+-	articles, count, err := articleUserModel.GetArticleFeed("10", "0")
++	articles, count, err := articleUserModel.GetArticleFeed(10, 0)
+ 	asserts.NoError(err, "GetArticleFeed should succeed")
+ 	asserts.GreaterOrEqual(count, 0, "Count should be non-negative")
+ 	asserts.NotNil(articles, "Articles should not be nil")
+@@ -785,7 +781,7 @@ func TestArticleFeedCount(t *testing.T) {
+ 
+ 	// Get feed for User1
+ 	articleUserModel1 := GetArticleUserModel(user1)
+-	articles, count, err := articleUserModel1.GetArticleFeed("10", "0")
++	articles, count, err := articleUserModel1.GetArticleFeed(10, 0)
+ 	asserts.NoError(err, "GetArticleFeed should succeed")
+ 	asserts.Equal(1, count, "Count should be 1 after following user with 1 article")
+ 	asserts.Equal(1, len(articles), "Should have 1 article in feed")
+@@ -1359,7 +1355,7 @@ func TestArticleFeedWithEmptyFollowings(t *testing.T) {
+ 	articleUserModel := GetArticleUserModel(user)
+ 
+ 	// Get feed with no followings
+-	articles, count, err := articleUserModel.GetArticleFeed("10", "0")
++	articles, count, err := articleUserModel.GetArticleFeed(10, 0)
+ 	asserts.NoError(err, "GetArticleFeed should succeed even with no followings")
+ 	asserts.Equal(0, count, "Count should be 0 with no followings")
+ 	asserts.NotNil(articles, "Articles should not be nil")
+@@ -1428,8 +1424,24 @@ func TestArticleListErrorHandling(t *testing.T) {
+ 	w := httptest.NewRecorder()
+ 	r.ServeHTTP(w, req)
+ 
+-	asserts.Equal(http.StatusOK, w.Code, "List with invalid params should still return 200")
+-	asserts.Contains(w.Body.String(), `"articles"`, "Response should contain articles array")
++	asserts.Equal(http.StatusUnprocessableEntity, w.Code)
++	asserts.Contains(w.Body.String(), `"limit"`)
++
++	for q, key := range map[string]string{
++		"limit=0": "limit", "limit=-5": "limit", "limit=101": "limit", "limit=100000": "limit",
++		"limit=": "limit", "offset=-1": "offset", "offset=x": "offset",
++	} {
++		req, _ = http.NewRequest("GET", "/api/articles?"+q, nil)
++		w = httptest.NewRecorder()
++		r.ServeHTTP(w, req)
++		asserts.Equal(http.StatusUnprocessableEntity, w.Code, q)
++		asserts.Contains(w.Body.String(), `"`+key+`"`, q)
++	}
++
++	req, _ = http.NewRequest("GET", "/api/articles?limit=100&offset=0", nil)
++	w = httptest.NewRecorder()
++	r.ServeHTTP(w, req)
++	asserts.Equal(http.StatusOK, w.Code)
+ }
+ 
+ func TestArticleFeedErrorPath(t *testing.T) {
+@@ -1444,8 +1456,8 @@ func TestArticleFeedErrorPath(t *testing.T) {
+ 	w := httptest.NewRecorder()
+ 	r.ServeHTTP(w, req)
+ 
+-	asserts.Equal(http.StatusOK, w.Code, "Feed with invalid params should return 200")
+-	asserts.Contains(w.Body.String(), `"articles"`, "Response should contain articles")
++	asserts.Equal(http.StatusUnprocessableEntity, w.Code)
++	asserts.Contains(w.Body.String(), `"limit"`)
+ }
+ 
+ func TestArticleCreateValidation(t *testing.T) {

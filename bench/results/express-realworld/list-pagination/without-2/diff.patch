@@ -1,0 +1,87 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..ed3b59c 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -10,6 +10,7 @@ import {
+   getArticles,
+   getCommentsByArticle,
+   getFeed,
++  parsePagination,
+   unfavoriteArticle,
+   updateArticle,
+ } from './article.service';
+@@ -47,11 +48,8 @@ router.get(
+   auth.required,
+   async (req: Request, res: Response, next: NextFunction) => {
+     try {
+-      const result = await getFeed(
+-        Number(req.query.offset),
+-        Number(req.query.limit),
+-        req.auth?.user?.id,
+-      );
++      const { offset, limit } = parsePagination(req.query);
++      const result = await getFeed(offset, limit, req.auth?.user?.id);
+       res.json(result);
+     } catch (error) {
+       next(error);
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..3955e8a 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -66,7 +66,34 @@ const buildFindAllQuery = (query: any, id: number | undefined) => {
+   return queries;
+ };
+ 
++const parseIntParam = (
++  name: string,
++  value: unknown,
++  def: number,
++  min: number,
++  max: number,
++): number => {
++  if (value === undefined) {
++    return def;
++  }
++  if (typeof value !== 'string' || !/^[+-]?\d+$/.test(value.trim())) {
++    throw new HttpException(422, { errors: { [name]: ['must be an integer'] } });
++  }
++  const n = Number(value);
++  if (!Number.isSafeInteger(n) || n < min || n > max) {
++    const range = max === Infinity ? `at least ${min}` : `between ${min} and ${max}`;
++    throw new HttpException(422, { errors: { [name]: [`must be ${range}`] } });
++  }
++  return n;
++};
++
++export const parsePagination = (query: any) => ({
++  offset: parseIntParam('offset', query.offset, 0, 0, Infinity),
++  limit: parseIntParam('limit', query.limit, 10, 1, 100),
++});
++
+ export const getArticles = async (query: any, id?: number) => {
++  const { offset, limit } = parsePagination(query);
+   const andQueries = buildFindAllQuery(query, id);
+   const articlesCount = await prisma.article.count({
+     where: {
+@@ -79,8 +106,8 @@ export const getArticles = async (query: any, id?: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: Number(query.offset) || 0,
+-    take: Number(query.limit) || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+@@ -128,8 +155,8 @@ export const getFeed = async (offset: number, limit: number, id: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: offset || 0,
+-    take: limit || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {

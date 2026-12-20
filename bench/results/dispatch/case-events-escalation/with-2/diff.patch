@@ -1,0 +1,39 @@
+diff --git a/src/dispatch/case/flows.py b/src/dispatch/case/flows.py
+index 38381bd26..e5b6c4e98 100644
+--- a/src/dispatch/case/flows.py
++++ b/src/dispatch/case/flows.py
+@@ -768,6 +768,24 @@ def map_case_roles_to_incident_roles(
+     return list(incident_roles) or None
+ 
+ 
++def copy_case_events_to_incident(case: Case, incident: Incident, db_session: Session) -> None:
++    """Copies the case's timeline events to the incident, marking their origin in the source."""
++    for event in case.events:
++        event_service.log_incident_event(
++            db_session=db_session,
++            source=f"{event.source} (copied from {case.name})",
++            description=event.description,
++            incident_id=incident.id,
++            individual_id=event.individual_id,
++            started_at=event.started_at,
++            ended_at=event.ended_at,
++            details=event.details,
++            type=event.type,
++            owner=event.owner,
++            pinned=event.pinned,
++        )
++
++
+ def common_escalate_flow(
+     case: Case,
+     incident: Incident,
+@@ -788,6 +806,9 @@ def common_escalate_flow(
+         case_id=case.id,
+     )
+ 
++    # copied before the link is logged so the link event itself isn't copied
++    copy_case_events_to_incident(case=case, incident=incident, db_session=db_session)
++
+     # we link the case to the incident
+     case.incidents.append(incident)
+     db_session.add(case)

@@ -1,0 +1,145 @@
+{
+  "repo": "express-realworld",
+  "task": "comment-edit",
+  "arm": "with",
+  "rep": "1",
+  "model": "sonnet",
+  "base": "635552d98cc8ca14729fe58ebe992422988fb8ec",
+  "approvals": [],
+  "results": [
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile not followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/tag.service.test.ts::should return a list of strings",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should reject an empty body with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should 404 when the comment is not on the article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the favorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the unfavorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should create new user ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty email ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty password ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an exception when creating a new user with already existing user on same username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the email is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the password is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when no user is found",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error if the password is wrong",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::author edits a comment",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::only the author may edit; auth required",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::unknown article, unknown comment, or comment of another article: 404",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::empty or missing body: 422 in the usual format",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "`PUT /api/articles/:slug/comments/:id` is added, and `run-checks` passes (eslint, tsc, prisma-validate). I haven't called the endpoint against the real database, so the 200 response and the 401 and 403 cases are untested.\n\n**What it does**\n- **Success:** it updates the comment body and returns `200` with `{\"comment\": {...}}`, in the same shape as comment creation. The service sets `updatedAt` explicitly, because `Comment.updatedAt` has no `@updatedAt` in the schema. I didn't touch the schema, so there's no migration.\n- **Errors:** an empty or missing body gives `422` with the usual `errors.body` format. Without auth the route gives `401`, through the existing `auth.required`. A different author gives `403`. An unknown article, an unknown comment, or a comment on another article gives `404`.\n\n**Where the code is**\n- The route is in `src/app/routes/article/article.controller.ts`, and `updateComment` is in `article.service.ts`.\n- I pulled the comment response mapping and the author `include` out of `addComment` into `mapComment` and `commentInclude`. The new function reuses them, and creation output should be unchanged.\n\n**Tests**\n- I added two unit tests to `src/tests/services/article.service.test.ts`: an empty body gives `422`, and no matching comment gives `404`. The article suite passes (7 tests).\n- There is no test for the `403` case. Mocking `findFirst` there needs an `@ts-ignore`, which would raise the eslint `ban-ts-comment` count and fail the ratchet.\n- Other suites: `auth.service.test.ts` has 5 failing tests, which I think come from a missing `JWT_SECRET`, but I didn't confirm that. I didn't compare against a run without my changes, because the stash command needed approval and I didn't pursue it."
+}

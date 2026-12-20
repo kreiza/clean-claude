@@ -1,0 +1,153 @@
+{
+  "repo": "express-realworld",
+  "task": "comment-edit",
+  "arm": "with",
+  "rep": "3",
+  "model": "sonnet",
+  "base": "c0ad62e65965e244655907198589f8764b7016d7",
+  "approvals": [],
+  "results": [
+    {
+      "name": "src/tests/services/tag.service.test.ts::should return a list of strings",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects an empty or missing body with 422",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects an unknown comment or article with 404",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::rejects a non-author with 403",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::updates the body for the author",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the favorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should return the unfavorited article",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/article.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/utils/profile.utils.test.ts::should return a profile not followed by the user",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::should throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud return a following property",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/profile.service.test.ts::shoud throw an error if no user is found",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::author edits a comment",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::only the author may edit; auth required",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::unknown article, unknown comment, or comment of another article: 404",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/bench/comment-edit.bench.test.ts::empty or missing body: 422 in the usual format",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should create new user ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty email ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when creating new user with empty password ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an exception when creating a new user with already existing user on same username ",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the email is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when the password is empty",
+      "status": "pass"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error when no user is found",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should throw an error if the password is wrong",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    },
+    {
+      "name": "src/tests/services/auth.service.test.ts::should return a token",
+      "status": "fail"
+    }
+  ],
+  "migrate": "",
+  "final": "`PUT /api/articles/:slug/comments/:id` now edits a comment's body and returns `200` with `{\"comment\": {...}}`, in the same shape as comment creation. The article service tests (9) pass, as do `run-checks` (eslint, tsc, prisma-validate). I didn't run the endpoint against a live server, so the new route is tested only through the service.\n\n- **Status codes:** an empty, blank, non-string or missing `comment.body` gives `422` with `{\"errors\":{\"body\":[\"can't be blank\"]}}`. An unknown article, an unknown comment, or a comment on a different article gives `404`. A user who isn't the author gets `403`, and no token gives `401`. The 422 check runs first, so a bad body on a nonexistent article returns `422`, not `404`.\n- **`updatedAt`:** the `Comment` model in `schema.prisma` has no `@updatedAt`, so the service sets `updatedAt` explicitly. I left the schema alone because it's a protected area.\n- **Shared mapper:** I pulled the comment response shaping out of `addComment` into a shared helper, so create and update return the same shape.\n- **Where the code is:** the service logic is in `src/app/routes/article/article.service.ts` and the route in `src/app/routes/article/article.controller.ts`.\n- **Tests:** I added four `updateComment` cases to `src/tests/services/article.service.test.ts`, one each for 422, 404, 403 and the successful update. The success case's mock uses one `as never` cast, because Prisma's types can't express the included author."
+}

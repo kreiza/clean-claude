@@ -1,0 +1,725 @@
+{
+  "repo": "saleor",
+  "task": "variant-external-reference",
+  "arm": "with",
+  "rep": "3",
+  "model": "sonnet",
+  "base": "6dbff8ce52d45cd78bd05444d59c4d62f607423d",
+  "approvals": [],
+  "results": [
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_with_no_description",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_not_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_available_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_invalid_id[']",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_invalid_id[abc]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_as_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_invalid_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_not_existing_in_channel_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_not_available_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_with_invalid_object_type",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_object_with_given_id_does_not_exist",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_not_existing_in_channel_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_as_app_without_channel_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variants_without_sku_query_by_staff",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_only_with_variants_without_sku_query_by_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_only_with_variants_without_sku_query_by_anonymous",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variants_query_by_staff_no_channel_provided",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variants_query_by_app_no_channel_provided",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_thumbnail_with_size_and_format_proxy_url_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_thumbnail_with_size_and_proxy_url_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_thumbnail_with_size_and_thumbnail_url_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_description",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_thumbnail_only_format_provided_default_size_is_used",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_thumbnail_no_product_media",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_get_collections_from_product_as_staff",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_get_collections_from_product_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_as_staff_user_without_channel_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_get_collections_from_product_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_get_collections_from_product_as_anonymous",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_not_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_unpublished_query_by_id_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_weight_is_rounded",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_translated_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_unpublished",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_weight_returned_in_default_unit",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_not_existing_in_channel_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_not_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_as_staff_user_without_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_not_existing_in_channel_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_available_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_not_available_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_not_existing_in_channel_as_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_as_app_without_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_not_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_is_available_for_purchase_true",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_translated_slug_not_available_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_is_available_for_purchase_false_no_available_for_purchase_date",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_is_available_for_purchase_false",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_unpublished_products_by_slug",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_unpublished_products_by_slug_and_anonymous_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_slug_not_existing_in_channel_as_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_id_without_channel_not_available_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_error_when_no_param",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_error_when_id_and_slug_provided",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_is_available_with_one_variant",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_is_available",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_is_available_no_shipping_zones",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_restricted_fields_permissions",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variant_price[200-200]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variant_price[0-0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variant_without_price_as_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variant_without_price_as_staff_without_permission",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_variant_without_price_as_staff_with_permission",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_get_product_with_sorted_attribute_values_for_attributes_field",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_image_by_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_get_product_with_sorted_attribute_values_for_assigned_attributes_field",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_image_by_id_missing_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_with_collections",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_image_by_id_not_media_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_image_by_invalid_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_missing_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_not_media_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_invalid_id",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_with_size_and_format_proxy_url_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_with_size_rounding[UP-2048]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_with_size_proxy_url_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_with_size_rounding[NEAREST-1024]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_size_rounding_defaults_to_up[omitted-size_rounding_variables0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_with_size_thumbnail_url_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_size_rounding_defaults_to_up[null-size_rounding_variables1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_zero_size_custom_format_provided",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_original_format",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_avif_format",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_zero_size_value_original_image_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_without_image_returns_thumbnail_proxy_url",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_by_id_without_image_zero_size_returns_original_image_proxy_url",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_customer_not_existing_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_customer_channel_not_active",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_customer_without_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_staff_user_without_chanel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_staff_user_not_existing_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_for_federation_as_staff_user_channel_not_active",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_for_federation",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_sorting_asc",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_sorting_desc",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_sorting_default",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_media_sorting_default_and_one_sort_order_null",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_attribute_field_filtering",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_attribute_field_filtering_not_found",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_attribute_not_visible_in_storefront_for_customer_is_not_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_attribute_visible_in_storefront_for_customer_is_returned",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_attribute_visible_in_storefront_for_staff_is_always_returned[False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_attribute_visible_in_storefront_for_staff_is_always_returned[True]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_query_by_external_reference",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_tax_class_query_by_app",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_product_tax_class_query_by_staff",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_fetch_all_products_with_availability_data",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_variants_with_where_external_reference",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_applies_limit_on_product_assigned_attributes",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_channel_field_with_default_channel_anonymous",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_query::test_query_product_variants_with_where",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_ids",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_ids_empty_list",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_none_as_ids",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where0-indexes0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where1-indexes1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where2-indexes2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[None-indexes3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where4-indexes4]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where6-indexes6]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where7-indexes7]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where1-indexes1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where0-indexes0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where2-indexes2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_updated_at[where5-indexes5]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where4-indexes4]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where3-indexes3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where5-indexes5]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[where7-indexes7]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_sku[None-indexes6]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[eq_match-where0-indexes0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[eq_no_match-where1-indexes1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[eq_null_matches_variants_without_reference-where3-indexes3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[eq_empty_string-where2-indexes2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[one_of_multiple_matches-where4-indexes4]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[one_of_mixed_existing_and_non_existing-where5-indexes5]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[one_of_no_match-where6-indexes6]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[one_of_empty_list-where7-indexes7]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[one_of_null-where8-indexes8]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[empty_input-where9-indexes9]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference[null_input-None-indexes10]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query_with_where::test_product_variant_filter_by_external_reference_and_sku",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_staff_user_with_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_staff_user_without_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_anonymous_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_without_sku_staff_user",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_without_sku_staff_user_with_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_without_sku_as_customer_with_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_pagination_with_non_unique_default_ordering[no_sort_order_no_sku-None-None]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_fetch_all_variants_without_sku_as_anonymous_user_with_channel",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_pagination_with_non_unique_default_ordering[shared_sort_order_no_sku-0-None]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_by_ids_that_do_not_exist",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_by_ids",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_by_invalid_ids",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_visible_in_listings_by_customer",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_visible_in_listings_by_staff_without_manage_products",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_visible_in_listings_by_staff_with_perm",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_visible_in_listings_by_app_without_manage_products",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_product_variants_by_variant_name_and_sku[SKU1-expected_indexes1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_product_variants_by_variant_name_and_sku[VariantName-expected_indexes0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_product_variants_visible_in_listings_by_app_with_perm",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_product_variants_by_variant_name_and_sku[SKU2-expected_indexes2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_product_variants_by_variant_name_and_sku[Invalid-expected_indexes3]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_products_by_product_name[anotherName-expected_indexes1]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_products_by_product_name[ProductName-expected_indexes0]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_search_products_by_product_name[Invalid-expected_indexes2]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_sorting_by_id[ascending-ASC-False]",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_sorting_by_id_keeps_cursor_stable_when_variant_is_updated",
+      "status": "pass"
+    },
+    {
+      "name": "saleor.graphql.product.tests.queries.test_product_variants_query::test_sorting_by_id[descending-DESC-True]",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "`ProductVariantWhereInput` now has an `externalReference` filter. It takes the same `eq` and `oneOf` input as `sku`. The test file passes (27 tests, including the new one).\n\nI didn't run `node .clean-claude/bin/cli.mjs run-checks`, so the project checks haven't been run.\n\n- **Filter:** the change is in `saleor/graphql/product/filters/product_variant.py`. It reuses `filter_where_by_value_field`, as the product `externalReference` filter does. The description is tagged \"Added in Saleor 3.23\", matching the product filter. The latest git tag is 3.21.0-a.0, so confirm 3.23 is the release this ships in.\n- **Schema:** I edited `saleor/graphql/schema.graphql` by hand to add the field, because the shell blocked the regeneration command. I couldn't confirm it matches the generated output. Please run `python manage.py get_graphql_schema > saleor/graphql/schema.graphql` and check that the diff stays empty.\n- **No migration:** `external_reference` on variants is already `unique=True` and `db_index=True`, so there is no new index to add.\n- **Test:** `test_product_variant_filter_by_external_reference` in `test_product_variants_query_with_where.py` mirrors the SKU test. It covers `eq`, `oneOf`, an empty list, `null` and an empty object."
+}

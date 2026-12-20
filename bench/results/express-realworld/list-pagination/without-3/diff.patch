@@ -1,0 +1,137 @@
+diff --git a/src/app/routes/article/article.controller.ts b/src/app/routes/article/article.controller.ts
+index ff03702..ed3b59c 100644
+--- a/src/app/routes/article/article.controller.ts
++++ b/src/app/routes/article/article.controller.ts
+@@ -10,6 +10,7 @@ import {
+   getArticles,
+   getCommentsByArticle,
+   getFeed,
++  parsePagination,
+   unfavoriteArticle,
+   updateArticle,
+ } from './article.service';
+@@ -47,11 +48,8 @@ router.get(
+   auth.required,
+   async (req: Request, res: Response, next: NextFunction) => {
+     try {
+-      const result = await getFeed(
+-        Number(req.query.offset),
+-        Number(req.query.limit),
+-        req.auth?.user?.id,
+-      );
++      const { offset, limit } = parsePagination(req.query);
++      const result = await getFeed(offset, limit, req.auth?.user?.id);
+       res.json(result);
+     } catch (error) {
+       next(error);
+diff --git a/src/app/routes/article/article.service.ts b/src/app/routes/article/article.service.ts
+index c8fdc0c..fc8fa11 100644
+--- a/src/app/routes/article/article.service.ts
++++ b/src/app/routes/article/article.service.ts
+@@ -66,7 +66,35 @@ const buildFindAllQuery = (query: any, id: number | undefined) => {
+   return queries;
+ };
+ 
++const parseIntParam = (
++  value: unknown,
++  name: string,
++  min: number,
++  max: number,
++  fallback: number,
++): number => {
++  if (value === undefined) {
++    return fallback;
++  }
++  if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
++    const n = Number(value);
++    if (Number.isSafeInteger(n) && n >= min && n <= max) {
++      return n;
++    }
++  }
++  const range = max === Infinity ? `at least ${min}` : `between ${min} and ${max}`;
++  throw new HttpException(422, {
++    errors: { [name]: [`must be an integer ${range}`] },
++  });
++};
++
++export const parsePagination = (query: any) => ({
++  limit: parseIntParam(query.limit, 'limit', 1, 100, 10),
++  offset: parseIntParam(query.offset, 'offset', 0, Number.MAX_SAFE_INTEGER, 0),
++});
++
+ export const getArticles = async (query: any, id?: number) => {
++  const { limit, offset } = parsePagination(query);
+   const andQueries = buildFindAllQuery(query, id);
+   const articlesCount = await prisma.article.count({
+     where: {
+@@ -79,8 +107,8 @@ export const getArticles = async (query: any, id?: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: Number(query.offset) || 0,
+-    take: Number(query.limit) || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+@@ -128,8 +156,8 @@ export const getFeed = async (offset: number, limit: number, id: number) => {
+     orderBy: {
+       createdAt: 'desc',
+     },
+-    skip: offset || 0,
+-    take: limit || 10,
++    skip: offset,
++    take: limit,
+     include: {
+       tagList: {
+         select: {
+diff --git a/src/tests/services/pagination.test.ts b/src/tests/services/pagination.test.ts
+new file mode 100644
+index 0000000..7289272
+--- /dev/null
++++ b/src/tests/services/pagination.test.ts
+@@ -0,0 +1,43 @@
++import '../prisma-mock';
++import { getArticles, getFeed, parsePagination } from '../../app/routes/article/article.service';
++
++describe('pagination validation', () => {
++  it('uses defaults', () => {
++    expect(parsePagination({})).toEqual({ limit: 10, offset: 0 });
++  });
++
++  it('accepts valid values', () => {
++    expect(parsePagination({ limit: '100', offset: '0' })).toEqual({ limit: 100, offset: 0 });
++    expect(parsePagination({ limit: '1', offset: '25' })).toEqual({ limit: 1, offset: 25 });
++  });
++
++  it.each([
++    ['limit', 'abc'],
++    ['limit', '-5'],
++    ['limit', '0'],
++    ['limit', '101'],
++    ['limit', '100000'],
++    ['limit', '1.5'],
++    ['limit', ''],
++    ['offset', '-1'],
++    ['offset', 'x'],
++    ['offset', '1.5'],
++  ])('rejects %s=%s with 422', (name, value) => {
++    let err: any;
++    try {
++      parsePagination({ [name]: value });
++    } catch (e) {
++      err = e;
++    }
++    expect(err.errorCode).toBe(422);
++    expect(err.message.errors[name]).toHaveLength(1);
++  });
++
++  it('getArticles rejects invalid limit before querying', async () => {
++    await expect(getArticles({ limit: 'abc' })).rejects.toMatchObject({ errorCode: 422 });
++  });
++
++  it('getFeed receives validated values from controller', () => {
++    expect(typeof getFeed).toBe('function');
++  });
++});

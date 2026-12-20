@@ -1,0 +1,107 @@
+diff --git a/src/dispatch/case/flows.py b/src/dispatch/case/flows.py
+index 38381bd26..049de567d 100644
+--- a/src/dispatch/case/flows.py
++++ b/src/dispatch/case/flows.py
+@@ -1,5 +1,6 @@
+ import logging
+ from datetime import datetime
++from uuid import uuid4
+ 
+ from sqlalchemy.orm import Session
+ 
+@@ -13,6 +14,7 @@ from dispatch.email_templates import service as email_template_service
+ from dispatch.email_templates.enums import EmailTemplateTypes
+ from dispatch.enums import DocumentResourceTypes, EventType, Visibility
+ from dispatch.event import service as event_service
++from dispatch.event.models import Event
+ from dispatch.group import flows as group_flows
+ from dispatch.group.enums import GroupAction, GroupType
+ from dispatch.incident import flows as incident_flows
+@@ -768,6 +770,30 @@ def map_case_roles_to_incident_roles(
+     return list(incident_roles) or None
+ 
+ 
++def copy_case_events_to_incident(case: Case, incident: Incident, db_session: Session) -> None:
++    """Copies the case's timeline events to the incident."""
++    if not case.events:
++        return
++
++    for event in list(case.events):
++        db_session.add(
++            Event(
++                uuid=uuid4(),
++                started_at=event.started_at,
++                ended_at=event.ended_at,
++                source=f"{event.source} (copied from {case.name})",
++                description=event.description,
++                details=event.details,
++                type=event.type,
++                owner=event.owner,
++                pinned=event.pinned,
++                individual_id=event.individual_id,
++                incident_id=incident.id,
++            )
++        )
++    db_session.commit()
++
++
+ def common_escalate_flow(
+     case: Case,
+     incident: Incident,
+@@ -800,6 +826,8 @@ def common_escalate_flow(
+         case_id=case.id,
+     )
+ 
++    copy_case_events_to_incident(case=case, incident=incident, db_session=db_session)
++
+     # we add the case participants to the incident
+     for participant in case.participants:
+         # check to see if already a participant in the incident
+diff --git a/tests/case/test_case_flows.py b/tests/case/test_case_flows.py
+new file mode 100644
+index 000000000..3b3646da9
+--- /dev/null
++++ b/tests/case/test_case_flows.py
+@@ -0,0 +1,42 @@
++from datetime import datetime
++
++from dispatch.case.flows import copy_case_events_to_incident
++from dispatch.event.models import Event
++
++
++def test_copy_case_events_to_incident(session, case, incident):
++    event = Event(
++        uuid="00000000-0000-0000-0000-000000000001",
++        started_at=datetime(2024, 1, 1),
++        ended_at=datetime(2024, 1, 2),
++        source="Source",
++        description="desc",
++        details={"a": 1},
++        type="Custom event",
++        owner="me",
++        pinned=True,
++        case_id=case.id,
++    )
++    session.add(event)
++    session.commit()
++
++    copy_case_events_to_incident(case=case, incident=incident, db_session=session)
++
++    copies = session.query(Event).filter(Event.incident_id == incident.id).all()
++    assert len(copies) == 1
++    copy = copies[0]
++    assert copy.source == f"Source (copied from {case.name})"
++    assert copy.uuid != event.uuid
++    assert (copy.description, copy.details, copy.type, copy.owner, copy.pinned) == (
++        "desc",
++        {"a": 1},
++        "Custom event",
++        "me",
++        True,
++    )
++    assert (copy.started_at, copy.ended_at) == (event.started_at, event.ended_at)
++
++
++def test_copy_case_events_to_incident_no_events(session, case, incident):
++    copy_case_events_to_incident(case=case, incident=incident, db_session=session)
++    assert session.query(Event).filter(Event.incident_id == incident.id).count() == 0
