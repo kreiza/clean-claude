@@ -1,0 +1,186 @@
+diff --git a/backend/app/api/routes/items.py b/backend/app/api/routes/items.py
+index f0eb30e..97381c9 100644
+--- a/backend/app/api/routes/items.py
++++ b/backend/app/api/routes/items.py
+@@ -1,7 +1,7 @@
+ import uuid
+-from typing import Any
++from typing import Annotated, Any
+ 
+-from fastapi import APIRouter, HTTPException
++from fastapi import APIRouter, HTTPException, Query
+ from sqlmodel import col, func, select
+ 
+ from app.api.deps import CurrentUser, SessionDep
+@@ -12,7 +12,10 @@ router = APIRouter(prefix="/items", tags=["items"])
+ 
+ @router.get("/", response_model=ItemsPublic)
+ def read_items(
+-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
++    session: SessionDep,
++    current_user: CurrentUser,
++    skip: Annotated[int, Query(ge=0)] = 0,
++    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+ ) -> Any:
+     """
+     Retrieve items.
+diff --git a/backend/app/api/routes/users.py b/backend/app/api/routes/users.py
+index 1748f58..db2e8bb 100644
+--- a/backend/app/api/routes/users.py
++++ b/backend/app/api/routes/users.py
+@@ -1,7 +1,7 @@
+ import uuid
+-from typing import Any
++from typing import Annotated, Any
+ 
+-from fastapi import APIRouter, Depends, HTTPException
++from fastapi import APIRouter, Depends, HTTPException, Query
+ from sqlmodel import col, delete, func, select
+ 
+ from app import crud
+@@ -34,7 +34,11 @@ router = APIRouter(prefix="/users", tags=["users"])
+     dependencies=[Depends(get_current_active_superuser)],
+     response_model=UsersPublic,
+ )
+-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
++def read_users(
++    session: SessionDep,
++    skip: Annotated[int, Query(ge=0)] = 0,
++    limit: Annotated[int, Query(ge=1, le=100)] = 100,
++) -> Any:
+     """
+     Retrieve users.
+     """
+diff --git a/backend/tests/api/routes/test_items.py b/backend/tests/api/routes/test_items.py
+index 3e82cd0..5bce98c 100644
+--- a/backend/tests/api/routes/test_items.py
++++ b/backend/tests/api/routes/test_items.py
+@@ -1,5 +1,6 @@
+ import uuid
+ 
++import pytest
+ from fastapi.testclient import TestClient
+ from sqlmodel import Session
+ 
+@@ -79,6 +80,34 @@ def test_read_items(
+     assert len(content["data"]) >= 2
+ 
+ 
++@pytest.mark.parametrize("params", [{"skip": -1}, {"limit": 0}, {"limit": 101}])
++def test_read_items_invalid_pagination(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    params: dict[str, int],
++) -> None:
++    response = client.get(
++        f"{settings.API_V1_STR}/items/",
++        headers=superuser_token_headers,
++        params=params,
++    )
++    assert response.status_code == 422
++
++
++@pytest.mark.parametrize("params", [{"skip": 0, "limit": 1}, {"limit": 100}])
++def test_read_items_pagination_bounds(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    params: dict[str, int],
++) -> None:
++    response = client.get(
++        f"{settings.API_V1_STR}/items/",
++        headers=superuser_token_headers,
++        params=params,
++    )
++    assert response.status_code == 200
++
++
+ def test_update_item(
+     client: TestClient, superuser_token_headers: dict[str, str], db: Session
+ ) -> None:
+diff --git a/backend/tests/api/routes/test_users.py b/backend/tests/api/routes/test_users.py
+index 9c4cdd5..89499a3 100644
+--- a/backend/tests/api/routes/test_users.py
++++ b/backend/tests/api/routes/test_users.py
+@@ -1,6 +1,7 @@
+ import uuid
+ from unittest.mock import patch
+ 
++import pytest
+ from fastapi.testclient import TestClient
+ from sqlmodel import Session, select
+ 
+@@ -198,6 +199,41 @@ def test_retrieve_users(
+         assert "email" in item
+ 
+ 
++def test_retrieve_users_not_enough_permissions(
++    client: TestClient, normal_user_token_headers: dict[str, str]
++) -> None:
++    r = client.get(f"{settings.API_V1_STR}/users/", headers=normal_user_token_headers)
++    assert r.status_code == 403
++
++
++@pytest.mark.parametrize("params", [{"skip": -1}, {"limit": 0}, {"limit": 101}])
++def test_retrieve_users_invalid_pagination(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    params: dict[str, int],
++) -> None:
++    r = client.get(
++        f"{settings.API_V1_STR}/users/",
++        headers=superuser_token_headers,
++        params=params,
++    )
++    assert r.status_code == 422
++
++
++@pytest.mark.parametrize("params", [{"skip": 0, "limit": 1}, {"limit": 100}])
++def test_retrieve_users_pagination_bounds(
++    client: TestClient,
++    superuser_token_headers: dict[str, str],
++    params: dict[str, int],
++) -> None:
++    r = client.get(
++        f"{settings.API_V1_STR}/users/",
++        headers=superuser_token_headers,
++        params=params,
++    )
++    assert r.status_code == 200
++
++
+ def test_update_user_me(
+     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+ ) -> None:
+diff --git a/docs/clean-claude/plans/2026-12-20-pagination-bounds.md b/docs/clean-claude/plans/2026-12-20-pagination-bounds.md
+new file mode 100644
+index 0000000..9ef10e1
+--- /dev/null
++++ b/docs/clean-claude/plans/2026-12-20-pagination-bounds.md
+@@ -0,0 +1,27 @@
++# Bound pagination parameters on list endpoints
++
++`skip=-1` returns 500 and `limit` is unbounded on `GET /items/` and `GET /users/`.
++
++## Change
++
++In both `read_items` and `read_users`, declare the parameters with FastAPI `Query` constraints, so invalid values get FastAPI's standard 422:
++
++```python
++skip: Annotated[int, Query(ge=0)] = 0,
++limit: Annotated[int, Query(ge=1, le=100)] = 100,
++```
++
++No existing pagination type or helper. The annotations are inline in both handlers: a shared alias would add an edit to `deps.py` (also sensitive) for two uses.
++
++## Files
++
++| File | Layer | Sensitive |
++|---|---|---|
++| `backend/app/api/routes/items.py` | transport | none |
++| `backend/app/api/routes/users.py` | transport | `auth` |
++| `backend/tests/api/routes/test_items.py` | tests | none |
++| `backend/tests/api/routes/test_users.py` | tests | none |
++
++Tests: for each endpoint, `skip=-1`, `limit=0` and `limit=101` return 422; `skip=0&limit=1` and `limit=100` return 200. A normal user still gets 403 from `GET /users/` (added after the security review).
++
++The `get_current_active_superuser` dependency on `GET /users/`, the queries and the response models stay as they are. The generated client's types do not change (numeric bounds are not expressed in TypeScript), and the frontend already sends `limit: 100`.

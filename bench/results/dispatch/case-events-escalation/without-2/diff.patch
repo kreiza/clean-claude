@@ -1,0 +1,122 @@
+diff --git a/src/dispatch/case/flows.py b/src/dispatch/case/flows.py
+index 38381bd26..00ad1b562 100644
+--- a/src/dispatch/case/flows.py
++++ b/src/dispatch/case/flows.py
+@@ -768,6 +768,24 @@ def map_case_roles_to_incident_roles(
+     return list(incident_roles) or None
+ 
+ 
++def copy_case_events_to_incident(case: Case, incident: Incident, db_session: Session):
++    """Copies the case timeline events to the incident timeline."""
++    for event in case.events:
++        event_service.log_incident_event(
++            db_session=db_session,
++            source=f"{event.source} (copied from {case.name})",
++            description=event.description,
++            incident_id=incident.id,
++            individual_id=event.individual_id,
++            started_at=event.started_at,
++            ended_at=event.ended_at,
++            details=event.details,
++            type=event.type,
++            owner=event.owner,
++            pinned=event.pinned,
++        )
++
++
+ def common_escalate_flow(
+     case: Case,
+     incident: Incident,
+@@ -866,6 +884,9 @@ def common_escalate_flow(
+             case_id=case.id,
+         )
+ 
++    # we copy the case timeline, including the escalation events logged above, to the incident
++    copy_case_events_to_incident(case=case, incident=incident, db_session=db_session)
++
+ 
+ def case_to_incident_escalate_flow(
+     case: Case,
+diff --git a/tests/case/test_case_flows.py b/tests/case/test_case_flows.py
+new file mode 100644
+index 000000000..59d46945f
+--- /dev/null
++++ b/tests/case/test_case_flows.py
+@@ -0,0 +1,77 @@
++from datetime import datetime
++
++
++def test_copy_case_events_to_incident(session, case, incident, individual_contact):
++    from dispatch.case.flows import copy_case_events_to_incident
++    from dispatch.event import service as event_service
++
++    started_at = datetime(2024, 1, 1, 12, 0)
++    ended_at = datetime(2024, 1, 1, 13, 0)
++    original = event_service.log_case_event(
++        db_session=session,
++        source="Case Participant",
++        description="Something happened",
++        case_id=case.id,
++        started_at=started_at,
++        ended_at=ended_at,
++        details={"key": "value"},
++        type="Custom event",
++        owner="owner@example.com",
++        pinned=True,
++    )
++    original.individual_id = individual_contact.id
++    session.commit()
++
++    copy_case_events_to_incident(case=case, incident=incident, db_session=session)
++
++    copies = event_service.get_by_incident_id(db_session=session, incident_id=incident.id).all()
++    assert len(copies) == 1
++    copy = copies[0]
++    assert copy.id != original.id
++    assert copy.uuid != original.uuid
++    assert copy.source == f"Case Participant (copied from {case.name})"
++    assert copy.description == "Something happened"
++    assert copy.individual_id == individual_contact.id
++    assert copy.started_at == started_at
++    assert copy.ended_at == ended_at
++    assert copy.details == {"key": "value"}
++    assert copy.type == "Custom event"
++    assert copy.owner == "owner@example.com"
++    assert copy.pinned is True
++    # the original stays on the case
++    assert case.events == [original]
++
++
++def test_copy_case_events_to_incident__no_events(session, case, incident):
++    from dispatch.case.flows import copy_case_events_to_incident
++    from dispatch.event import service as event_service
++
++    case.events = []
++    session.commit()
++
++    copy_case_events_to_incident(case=case, incident=incident, db_session=session)
++
++    assert not event_service.get_by_incident_id(db_session=session, incident_id=incident.id).all()
++
++
++def test_common_escalate_flow_copies_case_events(session, case, incident, monkeypatch):
++    from dispatch.case import flows
++    from dispatch.event import service as event_service
++
++    monkeypatch.setattr(flows.incident_flows, "incident_create_flow", lambda **kwargs: incident)
++    event_service.log_case_event(
++        db_session=session,
++        source="Case Participant",
++        description="Before escalation",
++        case_id=case.id,
++    )
++
++    flows.common_escalate_flow(
++        case=case,
++        incident=incident,
++        organization_slug=incident.project.organization.slug,
++        db_session=session,
++    )
++
++    copies = event_service.get_by_incident_id(db_session=session, incident_id=incident.id).all()
++    assert "Before escalation" in [event.description for event in copies]
