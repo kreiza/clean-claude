@@ -23,7 +23,13 @@ Sensitive areas (billing, auth, migrations…) get a focused AI review, then hum
 
 ## 2. Read each area's brief
 
-In `.clean-claude/safeguards.json`, each area has a `brief`. It is usually a pack path such as `.clean-claude/packs/billing.md`: read its `## Review brief` section. If `brief` isn't a file path, the string itself is the brief.
+In `.clean-claude/safeguards.json`, each area has a `brief`: one string, or a list of them.
+
+- **A pack** (a file under `.clean-claude/packs/`): read its `## Review brief` section.
+- **A project doc** (any other file, such as `docs/billing.md` or `security.md`): read the whole file. Every rule, checklist item or "must" in it is a brief item.
+- **Not a file path:** the string itself is the brief.
+
+With a list, the first entry is the project's own doc, and it wins. Review against all of them, and skip any pack item the doc contradicts; report it as `N/A <item>: project doc <path> overrides`. When the doc and a pack say the same thing, report it once.
 
 ## 3. Review
 

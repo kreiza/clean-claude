@@ -3,12 +3,17 @@
     {
       "id": "billing",
       "paths": ["app/billing/**", "app/routers/billing.py", "app/**/payments*.py"],
-      "brief": ".clean-claude/packs/billing.md"
+      "brief": ["docs/billing.md", ".clean-claude/packs/billing.md"]
     },
     {
       "id": "auth",
       "paths": ["app/auth/**", "app/**/permissions*.py"],
       "brief": ".clean-claude/packs/auth.md"
+    },
+    {
+      "id": "security",
+      "paths": ["app/api/**", "app/auth/**"],
+      "brief": "security.md"
     },
     {
       "id": "migrations",

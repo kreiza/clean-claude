@@ -9,6 +9,7 @@ import { runRatchet } from "./ratchet.mjs";
 import { runFreshness } from "./freshness.mjs";
 import { runChecks, checkForBaseline } from "./checks.mjs";
 import { vendor } from "./vendor.mjs";
+import { findReviewDocs } from "./reviewdocs.mjs";
 import { readApproval, writeApproval, clearApproval, isExpired } from "./approval.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +87,11 @@ export const commands = {
     const root = resolve(flag(args, "--root") ?? ".");
     const packsDir = resolve(flag(args, "--packs") ?? resolve(here, "../packs"));
     console.log(JSON.stringify({ packs: detectPacks(root, loadPacks(packsDir)) }, null, 2));
+    return 0;
+  },
+  "review-docs"(args) {
+    const root = resolve(flag(args, "--root") ?? ".");
+    console.log(JSON.stringify({ docs: findReviewDocs(root) }, null, 2));
     return 0;
   },
   sensitive(args) {

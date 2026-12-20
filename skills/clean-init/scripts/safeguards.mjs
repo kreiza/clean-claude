@@ -34,7 +34,8 @@ export function loadSafeguards(root) {
     if (!a || typeof a !== "object" || Array.isArray(a)) throw bad("must be an object");
     if (typeof a.id !== "string" || !a.id) throw bad('needs a non-empty string "id"');
     if (!Array.isArray(a.paths) || !a.paths.every((g) => typeof g === "string")) throw bad('"paths" must be an array of strings');
-    if (typeof a.brief !== "string") throw bad('"brief" must be a string');
+    const briefOk = typeof a.brief === "string" || (Array.isArray(a.brief) && a.brief.length > 0 && a.brief.every((x) => typeof x === "string"));
+    if (!briefOk) throw bad('"brief" must be a string or a non-empty array of strings');
   });
   return data;
 }

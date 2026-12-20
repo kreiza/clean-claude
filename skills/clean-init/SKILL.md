@@ -30,6 +30,7 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
    - It drafts the pack in a temp directory outside the repo and validates it there. Nothing goes into `.clean-claude/packs/` until step 4.
    - A version outside a plugin pack's range gives a replacement pack: id `<plugin-id>-<major>-<minor>` of the project version (e.g. `fastapi-0-75`), with `replaces: fastapi`.
    - A technology with no plugin pack gets a plain id. It must not collide with a plugin pack id (check the `detect` output or `ls <skill>/packs/*/`).
+6. Run `<cli> review-docs --root .`. It prints `{"docs": [{path, area, reason}]}`: the project's own review guides, such as `docs/billing.md` or `security.md`. `area` is the area the file name suggests, or `null` for a generic guide. Also check AGENTS.md, CLAUDE.md and CONTRIBUTING.md for links to review guides the scan missed. Read each doc found.
 
 ### 2. Read the code (existing repos only)
 
@@ -50,7 +51,10 @@ Send a single message with these headings, then stop until the human approves or
 3. **Layers**: path, what it holds, what it may import.
 4. **Conventions**, marking each place where the project differs from a pack ("project wins over `fastapi`: …").
 5. **Reuse map.**
-6. **Sensitive areas**: one per suggested area pack, with the project's real paths (narrower than the pack's defaults where possible). Ask which to keep.
+6. **Sensitive areas**: one per suggested area pack and one per project review doc (step 1.6), with the project's real paths (narrower than the pack's defaults where possible). Ask which to keep.
+   - **The project's doc is the primary brief.** When a review doc and an area pack cover the same area (`docs/billing.md` and the `billing` pack), make one area with both briefs, the doc first. Say which pack items the doc contradicts; the doc wins and those items are dropped.
+   - A review doc with no matching area pack becomes a custom area. Its id comes from the doc's `area` or file name (`security`, `payments-provider`), and its brief is the doc alone.
+   - A doc's `area` is a guess from its file name. For each doc, propose the paths it protects from what the doc describes, and ask. A generic review guide (`area: null`) may cover the whole app or nothing; ask.
    - Dry-run each proposed glob against `git ls-files` (or a file walk when there's no git). Show the matched files and the count per glob, so the human can narrow over-broad globs before anything is written. Files under `docs/clean-claude/` and `docs/superpowers/` never count as sensitive.
 7. **Checks to install**: each pack's `## Checks` entries, adapted to the project's runner (`uv run`, `poetry run`, `npx`), and marked as ratchet, native baseline or plain. Say which tools would be new dev dependencies.
 
@@ -76,7 +80,7 @@ Apply the human's edits. Re-send only the parts that changed.
   - The Packs table lists a replacement pack (`fastapi-0-75`) in place of the plugin pack it replaces. `clean-work` loads packs from this table, so the original is never loaded.
   - "Applies to" defaults to the pack's `applies` (from `detect`), narrowed to the paths where that technology lives in this repo. In a monorepo scope it, e.g. the react pack to `web/**/*.tsx`, not every `.tsx`.
   - Add a `## Research notes` line per researched pack: `<id> (<range>): <source links>`.
-- `.clean-claude/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id, `paths` holds root-relative globs, and `brief` is `.clean-claude/packs/<id>.md`. With no areas, write `{"areas": []}`.
+- `.clean-claude/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id or the custom area's id, and `paths` holds root-relative globs. `brief` is `.clean-claude/packs/<id>.md` for a pack area, the doc's path for a custom area, or a list with the project doc first (`["docs/billing.md", ".clean-claude/packs/billing.md"]`). Project docs stay where they are; don't copy them into `.clean-claude/`. With no areas, write `{"areas": []}`.
 - `.clean-claude/checks.json`, shaped like [templates/checks.json](templates/checks.json). Each check has `name` and `cmd` (an argv array, no shell), plus `baseline` (`.clean-claude/baselines/<name>.json`) for ratchet checks. With no checks, write `{"checks": []}`. `run-checks` exits 2 if the file is missing.
 - Compose the checks from the approved packs' `## Checks`: one entry per tool per project root.
   - Entries with the same name from several packs are one entry. A pack that says "replace X" removes X.
@@ -104,6 +108,7 @@ Apply the human's edits. Re-send only the parts that changed.
 ### 8. Agent instruction files
 
 - Fill [templates/agents-section.md](templates/agents-section.md) from the profile. Keep it ≤ 60 lines, Top idioms ≤ 10 lines, and keep both markers.
+  - Each sensitive area line names its project review doc, if it has one, so agents read the doc while planning, not only at review time.
 - `AGENTS.md`:
   - Has the markers: replace what's between them.
   - Exists without the markers: append the section.
