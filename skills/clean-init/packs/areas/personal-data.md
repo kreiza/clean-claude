@@ -3,7 +3,7 @@ id: personal-data
 layer: area
 summary: Review brief for code that collects, stores, moves or exposes personal, health or other special-category data
 detect:
-  paths: ["**/*pii*", "**/*gdpr*", "**/consent*/**", "**/patients/**", "**/health*/**", "**/medical*/**"]
+  paths: ["**/*pii*", "**/*gdpr*", "**/consent*/**", "**/patient*/**", "**/medical*/**", "**/phi/**", "**/ehr/**", "**/fhir/**", "**/hipaa/**"]
 ---
 ## Review brief
 
@@ -48,11 +48,14 @@ Review every change under these paths against this list. Treat a "no" as a block
 
 ## Sensitive paths
 
-Init proposes these defaults. The project confirms or edits them in its safeguards. Init narrows them to where personal data actually lives (user, account, patient, consent and export modules, plus the models and migrations that define those tables). `**/health*/**` also matches service health-check folders (`health/`, `healthcheck/`); init drops those unless they hold health data.
+Init proposes these defaults. The project confirms or edits them in its safeguards. Init narrows them to where personal data actually lives (user, account, patient, consent and export modules, plus the models and migrations that define those tables). The defaults point at health *data* (patient records, PHI, EHR/FHIR integrations), not service health checks; where health data lives under another name (`health_records/`, `clinical/`), init adds it.
 
 - `**/*pii*`
 - `**/*gdpr*`
 - `**/consent*/**`
-- `**/patients/**`
-- `**/health*/**`
+- `**/patient*/**`
 - `**/medical*/**`
+- `**/phi/**`
+- `**/ehr/**`
+- `**/fhir/**`
+- `**/hipaa/**`

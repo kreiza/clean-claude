@@ -207,3 +207,22 @@ test("Rust crates using bevy, embassy and clap get game, systems-embedded and cl
 test("a dbt project gets data-pipeline", () => {
   assert.ok(detectIds({ "analytics/dbt_project.yml": "name: analytics\nprofile: warehouse\n" }).includes("data-pipeline"));
 });
+
+test("health-check folders do not get personal-data", () => {
+  assert.ok(!detectIds({ "go.mod": "module x\n", "internal/health/handler.go": "" }).includes("personal-data"));
+  assert.ok(!detectIds({ "app/healthcheck/router.py": "" }).includes("personal-data"));
+});
+
+test("health-data folders get personal-data", () => {
+  for (const f of ["src/phi/records.ts", "services/ehr/client.py", "app/fhir/mapper.py", "app/patient_records/models.py"]) {
+    assert.ok(detectIds({ [f]: "" }).includes("personal-data"), f);
+  }
+});
+
+test("a ClickHouse dependency does not get cli-tool, real click does", () => {
+  assert.ok(!detectIds({ "pyproject.toml": '[project]\ndependencies = ["clickhouse-connect>=0.8", "clickhouse-driver"]\n' }).includes("cli-tool"));
+  for (const dep of ['"click>=8.1"', '"click"', '"click ~= 8.1"']) {
+    assert.ok(detectIds({ "pyproject.toml": `[project]\ndependencies = [${dep}]\n` }).includes("cli-tool"), dep);
+  }
+  assert.ok(detectIds({ "pyproject.toml": '[tool.poetry.dependencies]\nclick = "^8.1"\n' }).includes("cli-tool"));
+});
