@@ -92,10 +92,20 @@ test("loadSafeguards rejects malformed areas with SafeguardsError and path", () 
   const r = mkdtempSync(join(tmpdir(), "cc-mal-"));
   mkdirSync(join(r, ".clean-claude"));
   const f = join(r, ".clean-claude", "safeguards.json");
-  const bad = [null, 5, [], {paths: [], brief: "b"}, {id: "", paths: [], brief: "b"}, {id: "a", paths: "x", brief: "b"}, {id: "a", paths: [1], brief: "b"}, {id: "a", paths: [], brief: 3}];
+  const bad = [null, 5, [], {paths: [], brief: "b"}, {id: "", paths: [], brief: "b"}, {id: "a", paths: "x", brief: "b"}, {id: "a", paths: [1], brief: "b"}, {id: "a", paths: [], brief: 3}, {id: "a", paths: [], brief: []}, {id: "a", paths: [], brief: ["docs/a.md", 3]}];
   for (const a of bad) {
     writeFileSync(f, JSON.stringify({ areas: [a] }));
     assert.throws(() => loadSafeguards(r), (e) => e.name === "SafeguardsError" && e.message.includes(f), JSON.stringify(a));
   }
+  rmSync(r, { recursive: true });
+});
+
+test("loadSafeguards accepts a list of briefs, project doc first", () => {
+  const r = mkdtempSync(join(tmpdir(), "cc-briefs-"));
+  mkdirSync(join(r, ".clean-claude"));
+  const area = { id: "security", paths: ["app/auth/**"], brief: ["security.md", ".clean-claude/packs/auth.md"] };
+  writeFileSync(join(r, ".clean-claude", "safeguards.json"), JSON.stringify({ areas: [area] }));
+  assert.deepEqual(loadSafeguards(r).areas[0].brief, area.brief);
+  assert.deepEqual(matchSensitive(r, "app/auth/login.py", loadSafeguards(r)), ["security"]);
   rmSync(r, { recursive: true });
 });

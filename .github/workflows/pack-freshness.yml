@@ -1,0 +1,62 @@
+name: Pack freshness
+
+# Weekly: flag technology packs whose `versions` no longer cover the latest stable upstream
+# release (OUTDATED) or whose `checked` date is older than 180 days (STALE).
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Check pack freshness
+        id: check
+        run: |
+          set +e
+          # --silent keeps npm's "> script" banner out of the JSON.
+          npm run --silent check-freshness -- --json > freshness.json
+          code=$?
+          set -e
+          cat freshness.json
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pack-freshness issue
+        if: steps.check.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            import { renderIssue } from "./skills/clean-init/scripts/freshness.mjs";
+            writeFileSync("issue.md", renderIssue(JSON.parse(readFileSync("freshness.json", "utf8"))));
+          '
+          gh label create pack-freshness --color FBCA04 --description "Technology packs need a refresh" --force
+          number=$(gh issue list --label pack-freshness --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file issue.md
+          else
+            gh issue create --title "Pack freshness: packs need a refresh" --label pack-freshness --body-file issue.md
+          fi
+
+      # Exit 2 is registry lookup errors with nothing flagged, or a crash (the CLI turns crashes into 2):
+      # fail the run, open no issue. With exit 1, ERROR packs are listed in the issue instead.
+      - name: Fail on registry lookup errors or a crash
+        if: steps.check.outputs.code != '0' && steps.check.outputs.code != '1'
+        run: |
+          echo "::error::freshness check exited ${{ steps.check.outputs.code }} (registry lookup errors or a crash; no issue opened)"
+          exit 1

@@ -6,8 +6,10 @@ import { loadPacks, validatePacks, detectPacks } from "./packs.mjs";
 import { validateSkills } from "./skills-check.mjs";
 import { findProjectRoot, loadSafeguards, matchSensitive } from "./safeguards.mjs";
 import { runRatchet } from "./ratchet.mjs";
-import { runChecks } from "./checks.mjs";
+import { runFreshness } from "./freshness.mjs";
+import { runChecks, checkForBaseline } from "./checks.mjs";
 import { vendor } from "./vendor.mjs";
+import { findReviewDocs } from "./reviewdocs.mjs";
 import { readApproval, writeApproval, clearApproval, isExpired } from "./approval.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,10 +65,33 @@ export const commands = {
     console.log("ok: skills valid");
     return 0;
   },
+  async freshness(args) {
+    const mi = args.indexOf("--max-age");
+    const dir = args.find((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1));
+    const maxAge = mi >= 0 ? args[mi + 1] : "180";
+    if (!dir || !/^\d+$/.test(maxAge ?? "")) {
+      console.error("usage: freshness <packsDir> [--max-age <days>] [--json]");
+      return 2;
+    }
+    try {
+      const { code, report } = await runFreshness({ packsDir: resolve(dir), maxAgeDays: Number(maxAge), json: args.includes("--json") });
+      console.log(report);
+      return code;
+    } catch (e) {
+      // an uncaught throw would exit 1, which the workflow reads as "packs flagged"
+      console.error(`freshness: ${e.message}`);
+      return 2;
+    }
+  },
   detect(args) {
     const root = resolve(flag(args, "--root") ?? ".");
     const packsDir = resolve(flag(args, "--packs") ?? resolve(here, "../packs"));
     console.log(JSON.stringify({ packs: detectPacks(root, loadPacks(packsDir)) }, null, 2));
+    return 0;
+  },
+  "review-docs"(args) {
+    const root = resolve(flag(args, "--root") ?? ".");
+    console.log(JSON.stringify({ docs: findReviewDocs(root) }, null, 2));
     return 0;
   },
   sensitive(args) {
@@ -116,12 +141,38 @@ export const commands = {
     const head = sep >= 0 ? args.slice(0, sep) : args;
     const baselinePath = flag(head, "--baseline");
     if (sep < 0 || cmd.length === 0 || !baselinePath) {
-      console.error("usage: ratchet --baseline F [--update] -- <cmd...>");
+      console.error("usage: ratchet --baseline F [--format sarif|eslint-json|lines] [--report P] [--update] -- <cmd...>");
       return 2;
     }
     try {
-      const { code, report } = await runRatchet({ baselinePath: resolve(baselinePath), cmd, update: head.includes("--update") });
-      console.log(report);
+      let format = flag(head, "--format");
+      let report = flag(head, "--report");
+      let cwd = process.cwd();
+      // A baseline that belongs to a checks.json entry is recorded exactly as run-checks will compare it:
+      // format, report and cwd come from the entry, and contradicting flags are refused.
+      const root = findProjectRoot(cwd);
+      const entry = root ? checkForBaseline(root, resolve(baselinePath)) : undefined;
+      if (entry) {
+        for (const [name, given, want] of [["--format", format, entry.format ?? "lines"], ["--report", report, entry.report]]) {
+          const same = name === "--report" && given !== undefined && want !== undefined ? resolve(cwd, given) === resolve(root, want) : given === want;
+          if (given !== undefined && !same) {
+            console.error(`ratchet: ${name} ${given} contradicts checks.json entry "${entry.name}" (${name.slice(2)} ${want ?? "none"}); use the entry's values`);
+            return 2;
+          }
+        }
+        format = entry.format;
+        report = entry.report;
+        cwd = root;
+      }
+      const { code, report: out } = await runRatchet({
+        baselinePath: resolve(baselinePath),
+        cmd,
+        update: head.includes("--update"),
+        cwd,
+        format: format ?? undefined,
+        report: report ?? undefined,
+      });
+      console.log(out);
       return code;
     } catch (e) {
       console.error(`ratchet: ${e.message}`);

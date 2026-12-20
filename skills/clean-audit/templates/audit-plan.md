@@ -56,7 +56,7 @@ Steps are ranked by payoff vs risk, highest payoff for the lowest risk first. Ea
 - [ ] Step 1 tests pass unchanged
 - [ ] `node .clean-claude/bin/cli.mjs run-checks` exits 0
 
-**Baseline entries removed:** none in a ratchet baseline; delete `app.routers.billing -> app.db` from import-linter `ignore_imports`
+**Baseline entries removed:** none in a ratchet baseline; delete `app.routers.billing -> app.db` from import-linter `ignored_imports` (`ignore_imports` before import-linter 2.18)
 
 ### Step N: Shrink the baselines
 
@@ -66,8 +66,8 @@ Steps are ranked by payoff vs risk, highest payoff for the lowest risk first. Ea
 - **Tests first:** n/a
 
 **Changes:**
-- [ ] For each ratchet check in `.clean-claude/checks.json`, run `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> --update -- <cmd...>`
-- [ ] Delete the native-baseline entries the plan fixed (e.g. import-linter `ignore_imports` lines)
+- [ ] For each ratchet check in `.clean-claude/checks.json`, run `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] --update -- <cmd...>` with the values from its entry
+- [ ] Delete the native-baseline entries the plan fixed (e.g. import-linter `ignored_imports` lines)
 
 **Verify:**
 - [ ] `node .clean-claude/bin/cli.mjs run-checks` exits 0, and the baselines are smaller than at the start of the audit

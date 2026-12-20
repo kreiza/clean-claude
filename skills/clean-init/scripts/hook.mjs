@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { toPosix } from "./glob.mjs";
-import { findProjectRoot, loadSafeguards, matchSensitive, relativePaths, SafeguardsError } from "./safeguards.mjs";
+import { findProjectRoot, loadSafeguards, matchSensitive, relativePaths, briefPaths, SafeguardsError } from "./safeguards.mjs";
 import { readApproval, clearApproval, isCovered, STATE_DIR } from "./approval.mjs";
 
 const FILE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
@@ -18,6 +18,8 @@ const REMOVE_CONFIG_REASON =
   "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
 const SETTINGS_REASON =
   "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
+const BRIEF_REASON =
+  "This is a project review doc used as a clean-claude safeguard brief. Changing it changes what the review checks. The human must review this change.";
 const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
 const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
 const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
@@ -89,6 +91,8 @@ function fileToolDecision(root, input, file, now) {
   if (error) {
     return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
   }
+  const briefs = briefPaths(safeguards).map((b) => b.toLowerCase());
+  if (relativePaths(root, file).some((r) => briefs.includes(r.toLowerCase()))) return decide("ask", BRIEF_REASON);
   if (isExemptDoc(root, file)) return null;
   const ids = matchSensitive(root, file, safeguards);
   return isCovered(readApproval(root), ids, now) ? null : decide("deny", areaReason(file, ids));
@@ -120,6 +124,15 @@ const TOKEN_START = "(^|[\\s=<>|;&(])";
 // `<seg>/` at the start of a token, or `/<seg>/` anywhere.
 const segmentInCommand = (norm, seg) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(seg.toLowerCase())}/`).test(norm);
 
+// An exact-file area entry: the full path, or its last two segments after a `cd` (e.g. "api/deps.py").
+function fileInCommand(norm, file) {
+  const segs = toPosix(file).toLowerCase().split("/").filter(Boolean);
+  const tail = segs.slice(-2).join("/");
+  const full = segs.join("/");
+  const re = (v) => new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(v)}(?=$|[\\s;&|<>)])`);
+  return re(full).test(norm) || (segs.length > 2 && re(tail).test(norm)) ? file : null;
+}
+
 // Drops tokens that are paths under the exempt doc dirs, so they never match an area.
 function stripExemptDocs(norm, root) {
   const rootRe = escapeRe(toPosix(root).toLowerCase());
@@ -146,11 +159,14 @@ function skipsHooks(lower) {
   return segments(flags).some((seg) => GIT_COMMIT_RE.test(seg) && SHORT_N_RE.test(seg));
 }
 
+// Redirects that write nothing: `2>&1`, `>/dev/null`, `2>>/dev/null`.
+const HARMLESS_REDIRECT_RE = /\d*>&\d+|&?\d*>{1,2}\s*\/dev\/null\b/g;
+
 function bashDecision(root, input, now) {
   const cmd = input.tool_input?.command;
   if (typeof cmd !== "string") return null;
   const trimmed = cmd.trim();
-  const norm = cmd.toLowerCase().replace(/['"\\]/g, "");
+  const norm = cmd.toLowerCase().replace(/['"\\]/g, "").replace(HARMLESS_REDIRECT_RE, " ");
   // Collect every ask, run every deny check, then decide: any deny beats any ask.
   const asks = [];
   if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
@@ -166,8 +182,19 @@ function bashDecision(root, input, now) {
   if (WRITE_TOKENS.some((t) => norm.includes(t))) {
     if (norm.includes(".claude/settings")) asks.push(SETTINGS_REASON);
     if (PROTECTED_BASH_HINTS.some((h) => norm.includes(h))) asks.push(PROTECTED_REASON);
+    if (mentionsBrief(root, norm)) asks.push(BRIEF_REASON);
   }
   return asks.length ? decide("ask", asks[0]) : null;
+}
+
+// Does the command name a review-doc brief, by its path or (after a cd) its file name?
+function mentionsBrief(root, norm) {
+  const { safeguards } = loadOrError(root);
+  if (!safeguards) return false;
+  return briefPaths(safeguards).some((b) => {
+    const name = b.toLowerCase().split("/").pop();
+    return new RegExp(`(?:^|[\\s/=<>|;&(])${escapeRe(name)}(?=$|[\\s;&|<>)])`).test(norm);
+  });
 }
 
 // The deny reason for a Bash command (state dir, or a write into an unapproved area), or null.
@@ -180,9 +207,12 @@ function bashDenyReason(root, norm, now) {
   const target = stripExemptDocs(norm, root);
   for (const area of safeguards.areas) {
     if (isCovered(approval, [area.id], now)) continue;
+    const globs = area.paths.filter((g) => /[*?]/.test(g));
+    const files = area.paths.filter((g) => !/[*?]/.test(g));
     const hit =
-      area.paths.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
-      area.paths.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
+      files.map((f) => fileInCommand(target, f)).find(Boolean) ??
+      globs.map(staticPrefix).find((p) => p && target.includes(p.toLowerCase())) ??
+      globs.map(literalSegment).find((seg) => seg && segmentInCommand(target, seg));
     if (hit) return areaReason(hit, [area.id]);
   }
   return null;

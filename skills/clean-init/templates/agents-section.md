@@ -33,7 +33,7 @@ This section is managed by clean-claude. Edit it by re-running `clean-init`, or 
 ### Sensitive areas
 
 <!-- One line per area in .clean-claude/safeguards.json. Example: -->
-- `billing`: `<paths>`
+- `billing`: `<paths>`. Read `docs/billing.md` before planning changes here.
 - `auth`: `<paths>`
 
 Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.

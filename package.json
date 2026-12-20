@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --test tests/",
     "check-packs": "node skills/clean-init/scripts/cli.mjs check-packs skills/clean-init/packs",
-    "check-skills": "node skills/clean-init/scripts/cli.mjs check-skills skills"
+    "check-skills": "node skills/clean-init/scripts/cli.mjs check-skills skills",
+    "check-freshness": "node skills/clean-init/scripts/cli.mjs freshness skills/clean-init/packs"
   }
 }

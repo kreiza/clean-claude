@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseFrontmatter } from "./frontmatter.mjs";
 import { matchGlob, toPosix, walkFiles } from "./glob.mjs";
+import { parseRange, isIsoDate, UPSTREAM_SCHEMES } from "./freshness.mjs";
 
 export const LAYERS = ["universal", "domain", "technology", "area"];
 const KINDS = ["language", "framework", "library"];
@@ -44,6 +45,9 @@ export function loadPacks(dir) {
       kind: data.kind,
       extends: list(data.extends),
       versions: data.versions,
+      upstream: data.upstream,
+      checked: data.checked,
+      applies: data.applies,
       summary: data.summary ?? "",
       detect: { files: list(d.files), contains: list(d.contains), paths: list(d.paths) },
       path,
@@ -53,7 +57,17 @@ export function loadPacks(dir) {
   });
 }
 
-export function validatePacks(packs) {
+function validUpstream(u) {
+  const m = typeof u === "string" && u.match(/^([a-z]+):(\S+)$/);
+  if (!m || !UPSTREAM_SCHEMES.includes(m[1])) return false;
+  return m[1] !== "maven" || /^[^:]+:[^:]+$/.test(m[2]);
+}
+
+const DAY = 86_400_000;
+
+export function validatePacks(packs, { now = new Date() } = {}) {
+  // one day of slack so a pack checked "today" east of UTC is not flagged
+  const latestChecked = new Date(now.getTime() + DAY).toISOString().slice(0, 10);
   const errors = [];
   const ids = new Set(packs.map((p) => p.id));
   const seen = new Set();
@@ -73,7 +87,26 @@ export function validatePacks(packs) {
     if (p.layer === "technology") {
       if (!KINDS.includes(p.kind)) err(`kind must be one of ${KINDS.join(", ")}`);
       if (!p.versions) err("missing versions");
+      else {
+        try {
+          parseRange(p.versions);
+        } catch (e) {
+          err(`versions: ${e.message}`);
+        }
+      }
+      if (!p.upstream) err("missing upstream");
+      else if (!validUpstream(p.upstream)) err(`upstream "${p.upstream}" must be one of ${UPSTREAM_SCHEMES.map((s) => `${s}:`).join(", ")} followed by a name (maven:<group>:<artifact>)`);
+      if (!p.checked) err("missing checked");
+      else if (!isIsoDate(p.checked)) err(`checked "${p.checked}" must be a real date YYYY-MM-DD`);
+      else if (p.checked > latestChecked) err(`checked "${p.checked}" is in the future`);
       if (p.kind === "framework" && p.extends.length === 0) err("framework pack needs non-empty extends");
+    } else {
+      for (const key of ["upstream", "checked", "versions"]) if (p[key] !== undefined) err(`${key} is only allowed on technology packs`);
+    }
+    if (p.applies !== undefined) {
+      if (p.layer !== "technology" && p.layer !== "domain") err("applies is only allowed on technology and domain packs (areas use ## Sensitive paths)");
+      else if (!Array.isArray(p.applies) || p.applies.length === 0) err("applies must be a non-empty inline list of globs");
+      else if (!p.applies.every((g) => typeof g === "string" && g.trim() !== "")) err("applies items must be non-empty strings");
     }
     for (const x of p.extends) if (!ids.has(x)) err(`extends unknown pack "${x}"`);
     const headings = new Set([...p.body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]));
@@ -146,5 +179,11 @@ export function detectPacks(root, packs) {
     if (hit) matched.push({ p, suggested: p.layer === "domain" || p.layer === "area" });
   }
   const flag = new Map(matched.map(({ p, suggested }) => [p.id, suggested]));
-  return sortPacks(matched.map((m) => m.p), packs).map((p) => ({ id: p.id, layer: p.layer, path: p.path, suggested: flag.get(p.id) }));
+  return sortPacks(matched.map((m) => m.p), packs).map((p) => ({
+    id: p.id,
+    layer: p.layer,
+    path: p.path,
+    suggested: flag.get(p.id),
+    ...(p.applies === undefined ? {} : { applies: p.applies }),
+  }));
 }

@@ -12,6 +12,8 @@ id: fastapi
 layer: technology
 kind: framework
 versions: ">=0.100 <1"
+upstream: pypi:fastapi
+checked: 2026-12-20
 extends: [python]
 summary: One line on what this pack covers
 detect:
@@ -26,9 +28,12 @@ detect:
 | `layer` | Required. `universal`, `domain`, `technology` or `area`. |
 | `summary` | Required. One line. |
 | `kind` | Technology only, required: `language`, `framework` or `library`. |
-| `versions` | Technology only, required. A semver-style range string (`3.x`, `>=0.100 <1`). The agent interprets it; no tool parses it. A project version outside the range sends the agent to `clean-research`. |
+| `versions` | Technology only (`check-packs` rejects it on other layers), required. A range in the grammar below (`3.x`, `>=0.100 <1`). `check-packs` rejects anything else. A project version outside the range sends the agent to `clean-research`. |
+| `upstream` | Technology only (rejected on other layers), required. Where new releases show up: `npm:<pkg>`, `pypi:<pkg>`, `maven:<group>:<artifact>`, `nuget:<id>`, `go:<module>`, `crates:<crate>`, or `endoflife:<product>` for languages and runtimes (endoflife.date product ids such as `python`, `go`, `rust`, `kotlin`, `dotnet`, `eclipse-temurin`, `postgresql`). See Freshness. |
+| `checked` | Technology only (rejected on other layers), required. A real calendar date `YYYY-MM-DD`, not in the future: the day a person or agent last verified the pack against the upstream docs. |
 | `extends` | List of pack ids. Every id must exist. A `framework` must extend at least one pack. |
 | `replaces` | Optional, kebab-case pack id. Only on a project pack written by `clean-research` for a version outside a plugin pack's `versions`. Its id is `<plugin-id>-<major>-<minor>` of the project version (`fastapi-0-75` with `replaces: fastapi`). `clean-init` doesn't vendor the replaced pack, and the profile's Packs table lists the replacement in its place. Packs for technologies with no plugin pack keep a plain id that must not collide with a plugin pack id. |
+| `applies` | Optional, `technology` and `domain` only (areas use `## Sensitive paths`). Non-empty inline list of non-empty glob strings: the default "Applies to" for the pack in the profile's Packs table, e.g. `["**/*.py"]`. `clean-init` narrows it to where the technology lives in the repo. `detectPacks` returns it. |
 | `detect` | Optional map with `files`, `contains`, `paths` (see Detection). |
 
 ### Frontmatter subset
@@ -40,6 +45,32 @@ The parser is a minimal built-in one, not YAML:
 - One level of nesting, indented 2 spaces (`detect:` and its keys).
 - Block-style lists (`- item` on separate lines) are **not supported**. Use `[a, b]`.
 - No multi-line values, no deeper nesting.
+
+### Version ranges
+
+`versions` is a small subset of semver ranges:
+
+- A comparator is `>=`, `>`, `<=`, `<` or `=` followed by a version with 1–3 numeric parts (`>=3.10`, `<1`, `=2.0.1`). Missing parts count as 0.
+- `N.x` means `>=N <N+1`; `N.M.x` means `>=N.M <N.M+1`.
+- Comparators separated by spaces must all hold (AND). Groups separated by `||` are alternatives (OR): `4.x || 5.x`.
+- Nothing else: no `^`, `~`, `*`, bare versions or tags like `latest`.
+- Prerelease versions (`-rc1`, `-beta`, `.M1`, `-preview`) never satisfy a range. Maven `.RELEASE`, `.Final` and `.GA` count as stable.
+
+## Freshness
+
+`npm run check-freshness` (`freshness <packsDir> [--max-age <days>] [--json]`) looks up each technology pack's `upstream` for the latest stable release:
+
+| Scheme | Source |
+|---|---|
+| `npm` | `registry.npmjs.org/<pkg>/latest` |
+| `pypi` | `pypi.org/pypi/<pkg>/json`, `info.version` |
+| `maven` | `repo1.maven.org/maven2/<group path>/<artifact>/maven-metadata.xml`, newest stable `<version>` |
+| `nuget` | `api.nuget.org/v3-flatcontainer/<id>/index.json`, newest stable |
+| `go` | `proxy.golang.org/<module>/@latest` (case-encoded) |
+| `crates` | `crates.io/api/v1/crates/<crate>`, `max_stable_version` |
+| `endoflife` | `endoflife.date/api/<product>.json`, newest cycle's `latest` |
+
+It prints one line per pack: `OK`, `OUTDATED` (latest not in `versions`), `STALE` (`checked` older than 180 days by default) or `ERROR` (lookup failed). Exit 1 if any pack is OUTDATED or STALE, 2 if lookups failed and nothing is OUTDATED or STALE, 0 otherwise. A weekly workflow runs it on this repository; see the README's "Keeping packs current".
 
 ## Sections per layer
 
@@ -108,6 +139,8 @@ id: python
 layer: technology
 kind: language
 versions: 3.x
+upstream: endoflife:python
+checked: 2026-12-20
 summary: Python idioms models get wrong
 detect:
   files: ["**/pyproject.toml"]

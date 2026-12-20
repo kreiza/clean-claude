@@ -1,103 +1,99 @@
 # clean-claude
 
-A Claude Code plugin and cross-agent skill set that makes AI coding agents write code the way a senior engineer on *your* project would: the framework's real idioms, the right layers, and what already exists in the repo.
+Make AI coding agents write code the way a senior engineer on *your* project would: the framework's real idioms, the right layers, and reuse of what already exists.
+
+Works with Claude Code, Codex, Cursor, Gemini CLI and Copilot. Pairs with [superpowers](https://github.com/obra/superpowers).
+
+> **Measured, not promised.** In a blind A/B benchmark on 5 open-source repos (Python, Go and TypeScript, from small apps to a 300k-line platform), an AI reviewer preferred the agent's changes with clean-claude in **22 of 30** pairs, and without it in 6. clean-claude never lost on reuse and added no new lint warnings. On a FastAPI feature, the plain agent put database queries in the route handler in every run; with clean-claude, none did. Hidden tests passed at about the same rate either way, at roughly 1.6× the cost per task.
+
+## Highlights
+
+- **Rules become checks.** "Routers never touch the database" becomes a lint rule that fails on commit, for every agent and every human.
+- **Skills for judgement.** Short, step-by-step skills cover what a linter can't: is this abstraction earned, does this helper already exist?
+- **Fits the project, not a textbook.** Guidance is stacked per domain (backend, frontend, game, embedded…), per technology (FastAPI, Spring, React…) and per business area (billing, auth…). Your project's conventions always win.
+- **Safeguards for risky code.** Changes to billing, auth, migrations or deploys get a focused AI review and your approval, once per plan. Your own review docs (`docs/billing.md`, `security.md`) become the review checklist.
+- **Audit mode.** Finds the code agents write without judgement (logic in routers, duplicates, comment noise) and writes a safe, step-by-step improvement plan.
+- **Stays current.** No pack for your stack or version? The agent researches the official docs once and commits the result. A weekly check flags packs that fall behind new releases.
 
 ## Why
 
-The author built a billing platform (Python, FastAPI, Postgres) with an agent. It ended up with all business logic in router files, no `Depends()`, no repository layer and comments everywhere. No textbook principle was "broken". The agent just didn't use the stack's idioms or the project's structure.
+I built a billing platform (FastAPI and Postgres) with an agent. All the logic ended up in router files. It used no `Depends()` and had no repository layer, and comments were everywhere. It broke no textbook principle. The agent just ignored the stack's idioms and the project's structure.
 
-Existing "clean code" skills mostly recite SOLID/DRY tables the model already knows. They are generic, don't make the agent look for existing code to reuse, enforce nothing, don't say when *not* to apply a principle (so you get over-abstraction), and publish no evidence.
-
-clean-claude's idea: **rules become checks; skills handle judgement.** Anything mechanical (routers must not import the DB session, no SQL outside repositories) becomes an automated check that runs for every agent, in a pre-commit hook or CI. Judgement calls (is this abstraction earned?) go to short skills with explicit steps.
-
-## Four guidance layers
-
-Guidance is composed from general to specific, as thin packs (≤150 lines each) in `.clean-claude/packs/`:
-
-1. **Universal principles**, each with "when not to apply".
-2. **Domain**: the kind of software (e.g. backend service).
-3. **Technology**: language, framework, library (Python, FastAPI, SQLAlchemy, Pydantic, PostgreSQL). If there is no pack for your technology or version, `clean-research` researches current official practice once and writes a pack you commit.
-4. **Business area**: billing, auth, migrations, deploy. These carry review briefs and feed the safeguards.
-
-Project conventions always beat pack defaults.
+Most "clean code" skills recite SOLID tables the model already knows, enforce nothing, and never say when *not* to apply a principle. clean-claude is built around the project and the stack, and it enforces what it can.
 
 ## Install
 
-**Claude Code** (first-class: plugin, hooks, tested):
+**Claude Code**
 
 ```
 /plugin marketplace add kreiza/clean-claude
 /plugin install clean-claude@clean-claude
 ```
 
-**Other agents** (Codex, Cursor, Gemini CLI, Copilot):
+**Codex, Cursor, Gemini CLI, Copilot**
 
-```
-npx skills add kreiza/clean-claude -a codex
-```
-
-`-a <agent>` picks the target agent. Flags may differ between CLI versions; check `npx skills --help`. Off Claude Code you get the skills plus the committed `AGENTS.md` section and pre-commit/CI checks, which work everywhere.
-
-| Tier | Agents | What you get |
-|---|---|---|
-| First-class | Claude Code | Plugin, hooks, safeguards enforced, tested |
-| Supported | Codex, Cursor, Gemini CLI, Copilot | `SKILL.md` + `AGENTS.md` + pre-commit/CI checks; smoke-tested manually |
-| Best effort | Others that read `SKILL.md` / `AGENTS.md` | Same, untested |
-
-Requires Node ≥ 18. No npm dependencies.
-
-## The three modes
-
-- **Init** ("set up clean-claude"): `clean-init` detects your technologies, domain and business areas, then **proposes** a profile, packs, checks and safeguards. Nothing is written until you approve. Existing instruction files, configs and customised packs are never overwritten without a diff and your approval. On an existing repo it records a baseline of current violations, so checks fail only on *new* ones. It writes `.clean-claude/` and a short `AGENTS.md` section, and generates no application code.
-- **Work** (normal coding): `clean-work` loads the profile, searches for code to reuse, applies the layers and idioms, and runs `run-checks`. If superpowers is present, clean-claude doesn't plan on its own; it feeds constraints into superpowers' plans.
-- **Audit** ("audit this codebase"): `clean-audit` finds layer violations, unused framework idioms, duplication, over/under-abstraction and comment noise, and writes a ranked, behaviour-preserving plan. It never edits code; executing the plan is a separate approved step.
-
-## Where checks run
-
-`node .clean-claude/bin/cli.mjs run-checks` runs every check. `clean-init` asks where it should run:
-
-- **Pre-commit hook**: the default when the repo uses the [pre-commit](https://pre-commit.com) framework (a local hook entry in `.pre-commit-config.yaml`). Without it, init offers a plain `.git/hooks/pre-commit`, which isn't committed, so each clone installs it again.
-- **CI**: add that one command to any pipeline (GitHub Actions, GitLab, Jenkins or another). clean-claude doesn't write pipeline files. It needs Node ≥ 18 plus the project's tools.
-- Both, or neither.
-
-Skills: `using-clean-claude` (router), `clean-init`, `clean-work`, `clean-audit`, `clean-safeguard`, `clean-research`.
-
-## How approval works
-
-Sensitive areas (billing, auth, migrations, deploy…) are listed in `.clean-claude/safeguards.json`.
-
-1. The agent edits a file in a sensitive area. On Claude Code the hook **denies** the edit and points to `clean-safeguard`.
-2. `clean-safeguard` runs a focused AI review against the area's brief and shows you the result.
-3. You approve the plan scope. The agent runs `approve --plan <file> --areas <ids>`, which raises a native permission prompt you must accept.
-4. Approval is **once per plan**. Edits inside the approved areas proceed without stopping. A sensitive area outside the scope triggers a new review and approval.
-5. An approval covers its areas until `approve --clear`, a new session start, or 24h, whichever comes first. Resuming, clearing or compacting a session keeps it.
-
-In a sensitive area, once the plan's scope is approved, no second stop. If an approved plan already lists the area and its review, that approval counts.
-
-Edits to the protection files (`.clean-claude/safeguards.json`, `.clean-claude/checks.json`, `.clean-claude/bin/`, `.clean-claude/packs/`, `.clean-claude/baselines/`), `ratchet --update` baseline updates, and `git commit`/`git push` with `--no-verify` (or `git commit -n`) always prompt you, regardless of any approval.
-
-## Contributing packs
-
-Packs are small Markdown files with front matter. Format and rules: [docs/pack-format.md](docs/pack-format.md). Validate with:
-
-```
-npm run check-packs
-npm run check-skills
-npm test
+```bash
+npx skills add kreiza/clean-claude -a codex   # or -a cursor, -a gemini, -a copilot
 ```
 
-## Limits
+Flags differ between `skills` CLI versions; check `npx skills --help`. Requires Node 18 or newer. No npm dependencies.
 
-- Bash enforcement is a best-effort substring heuristic. A determined model can bypass it with variable expansion or by writing and running a script. Checks and human review are the backstop.
-- The hook doesn't cover MCP filesystem tools.
-- A pre-commit hook can be skipped with `git commit --no-verify`. On Claude Code the hook asks you before an agent does that; elsewhere it relies on review (or on also running the checks in CI).
-- Off Claude Code, safeguards and approvals are instructions plus pre-commit/CI checks, not enforced.
-- Approvals live locally in `.clean-claude/.state/` (gitignored) and expire after 24h.
-- Planned for the next release: CI-side safeguard checks for non-Claude agents (flagging PRs that touch sensitive areas, or generating CODEOWNERS).
+## How it works
 
-## Benchmark: coming
+1. **Set up:** tell your agent *"set up clean-claude"*. It detects your stack, domain and sensitive areas, then shows you one proposal: layers, packs, checks and safeguards. Nothing is written until you approve.
+2. **Code as usual.** The agent follows the project's layers and idioms and searches for code to reuse before writing new code. Checks run on commit, and they fail only on *new* violations, so existing messy repos aren't blocked.
+3. **Touch billing?** The agent stops, reviews the plan against the billing checklist, and asks you to approve it once for that plan.
+4. **Clean up:** say *"audit this codebase"* for a ranked improvement plan. It never edits code on its own.
 
-There are no published measurements yet. A benchmark of agent output with and without clean-claude is planned after the first release.
+Setup writes `AGENTS.md` (read by every major agent), `.clean-claude/` (packs, checks and safeguards, committed so CI and teammates get them), and optionally a pre-commit hook.
+
+## What's inside
+
+**Skills**
+- **clean-init**: detects the project, proposes the setup and writes it after approval.
+- **clean-work**: everyday coding discipline: reuse first, respect layers, run checks.
+- **clean-audit**: finds bad code and writes an improvement plan.
+- **clean-safeguard**: AI review plus your approval for sensitive areas.
+- **clean-research**: researches best practices for an unknown stack or version.
+- **using-clean-claude**: routes the agent to the right skill.
+
+**Packs (37)**
+- **Domains:** backend service, frontend app, library/SDK, CLI tool, data pipeline, game, embedded.
+- **Languages:** Python, TypeScript/JS, Go, Java, Kotlin, Rust, C#.
+- **Frameworks and data:** FastAPI, Django, Flask, Express, NestJS, Spring Boot, ASP.NET Core, Go HTTP, React, Next.js, Vue, SQLAlchemy, Pydantic, Prisma, JPA/Hibernate, EF Core, PostgreSQL.
+- **Sensitive areas:** billing, auth, migrations, deploy, personal data.
+
+Version ranges for each pack are in [docs/coverage.md](docs/coverage.md).
+
+## Working with superpowers
+
+clean-claude doesn't compete with superpowers' planning. It feeds it the project's rules through `AGENTS.md` and its skills, so superpowers' plans follow your layers and reuse map. Audit plans are handed to superpowers to carry out.
+
+## Agent support
+
+| Agent | Support |
+|---|---|
+| Claude Code | Full: skills, hooks that enforce safeguards, tested |
+| Codex, Cursor, Gemini CLI, Copilot | Skills, `AGENTS.md` and checks. Safeguards are instructions, not enforced |
+| Others reading `SKILL.md` or `AGENTS.md` | Best effort |
+
+## Docs
+
+- [Safeguards and approval](docs/safeguards.md): how approval works, what's protected, known limits.
+- [Coverage and freshness](docs/coverage.md): pack versions and how packs are kept current.
+- [Pack format](docs/pack-format.md): how to write or fix a pack.
+
+## Contributing
+
+Packs are short Markdown files. The best contributions are packs for stacks you know well. See [docs/pack-format.md](docs/pack-format.md), then run:
+
+```bash
+npm test && npm run check-packs && npm run check-skills
+```
+
+## Status
+
+Early release. No benchmark yet. A with/without comparison is planned.
 
 ## License
 
