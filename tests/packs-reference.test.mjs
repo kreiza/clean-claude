@@ -226,3 +226,34 @@ test("a ClickHouse dependency does not get cli-tool, real click does", () => {
   }
   assert.ok(detectIds({ "pyproject.toml": '[tool.poetry.dependencies]\nclick = "^8.1"\n' }).includes("cli-tool"));
 });
+
+test("a desktop CMake project using config.h macros gets no systems-embedded", () => {
+  const ids = detectIds({
+    "CMakeLists.txt": "project(app C)\nadd_definitions(-DHAVE_CONFIG_H)\ninclude(CMakePackageConfigHelpers)\nconfigure_package_config_file(appConfig.cmake.in appConfig.cmake INSTALL_DESTINATION lib/cmake/app)\noption(ENABLE_CONFIG_DUMP OFF)\n",
+  });
+  assert.ok(!ids.includes("systems-embedded"));
+});
+
+test("Zephyr and ESP-IDF projects get systems-embedded", () => {
+  assert.ok(detectIds({ "app/prj.conf": "CONFIG_GPIO=y\n" }).includes("systems-embedded"));
+  assert.ok(detectIds({ "CMakeLists.txt": "cmake_minimum_required(VERSION 3.22)\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\nproject(blink)\n" }).includes("systems-embedded"));
+  assert.ok(detectIds({ "sdkconfig.defaults": "CONFIG_FREERTOS_HZ=1000\n" }).includes("systems-embedded"));
+  assert.ok(detectIds({ "main/idf_component.yml": "dependencies:\n  idf: '>=5.0'\n" }).includes("systems-embedded"));
+});
+
+test("a pii folder gets personal-data", () => {
+  assert.ok(detectIds({ "app/pii/models.py": "" }).includes("personal-data"));
+  assert.ok(detectIds({ "src/gdpr_export/job.ts": "" }).includes("personal-data"));
+});
+
+test("CLI and pipeline needles are word-safe in Python manifests", () => {
+  assert.ok(!detectIds({ "pyproject.toml": '[project]\nname = "prototyper"\n' }).includes("cli-tool"));
+  assert.ok(detectIds({ "pyproject.toml": '[project]\ndependencies = ["typer-slim>=0.16"]\n' }).includes("cli-tool"));
+  assert.ok(!detectIds({ "package.json": '{"name":"ui","description":"Click to copy","dependencies":{"react":"^19"}}' }).includes("cli-tool"));
+  assert.ok(!detectIds({ "pyproject.toml": '[project]\ndependencies = ["jp-prefecture", "prefecture-data"]\n' }).includes("data-pipeline"));
+  assert.ok(detectIds({ "pyproject.toml": '[project]\ndependencies = ["prefect>=3.4"]\n' }).includes("data-pipeline"));
+});
+
+test("an arm-none-eabi CMake toolchain file gets systems-embedded", () => {
+  assert.ok(detectIds({ "cmake/arm.cmake": "set(CMAKE_C_COMPILER arm-none-eabi-gcc)\n", "CMakeLists.txt": "project(fw C)\n" }).includes("systems-embedded"));
+});

@@ -3,7 +3,7 @@ id: personal-data
 layer: area
 summary: Review brief for code that collects, stores, moves or exposes personal, health or other special-category data
 detect:
-  paths: ["**/*pii*", "**/*gdpr*", "**/consent*/**", "**/patient*/**", "**/medical*/**", "**/phi/**", "**/ehr/**", "**/fhir/**", "**/hipaa/**"]
+  paths: ["**/*pii*", "**/*pii*/**", "**/*gdpr*", "**/*gdpr*/**", "**/consent*/**", "**/patient*/**", "**/medical*/**", "**/phi/**", "**/ehr/**", "**/fhir/**", "**/hipaa/**"]
 ---
 ## Review brief
 
@@ -44,14 +44,16 @@ Review every change under these paths against this list. Treat a "no" as a block
 - **Test fixtures use synthetic data.**
   - Fixtures, seeds, snapshots and examples use generated data (Faker or equivalent, reserved domains like `example.com`, documented test card or phone ranges). No production dumps or real records, even "anonymised" ones without a recorded method.
   - Staging and test environments that load production data are flagged.
-- **Jurisdiction.** GDPR/UK GDPR applies to EU/UK residents' data; HIPAA to US covered entities and business associates handling PHI; other laws (CCPA/CPRA, LGPD, PIPEDA) may apply. The project profile records which apply; review against those and ask when unsure.
+- **Jurisdiction.** GDPR/UK GDPR applies to data about people in the EU/UK, or processed by EU/UK-established organisations; HIPAA to US covered entities and business associates handling PHI; other laws (CCPA/CPRA, LGPD, PIPEDA) may apply. The project profile records which apply; review against those and ask when unsure.
 
 ## Sensitive paths
 
 Init proposes these defaults. The project confirms or edits them in its safeguards. Init narrows them to where personal data actually lives (user, account, patient, consent and export modules, plus the models and migrations that define those tables). The defaults point at health *data* (patient records, PHI, EHR/FHIR integrations), not service health checks; where health data lives under another name (`health_records/`, `clinical/`), init adds it.
 
 - `**/*pii*`
+- `**/*pii*/**`
 - `**/*gdpr*`
+- `**/*gdpr*/**`
 - `**/consent*/**`
 - `**/patient*/**`
 - `**/medical*/**`

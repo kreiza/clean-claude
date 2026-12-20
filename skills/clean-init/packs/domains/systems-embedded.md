@@ -3,13 +3,14 @@ id: systems-embedded
 layer: domain
 summary: Bounded memory, ISR discipline, predictable timing, hardware access through the HAL and failure handling for firmware and bare-metal systems
 detect:
-  files: ["**/platformio.ini", "**/CMakeLists.txt", "**/Cargo.toml", "**/prj.conf"]
-  contains: ["[env:", "arm-none-eabi", "zephyr", "cortex-m", "embassy", "CONFIG_"]
+  files: ["**/platformio.ini", "**/CMakeLists.txt", "**/*.cmake", "**/Cargo.toml"]
+  contains: ["[env:", "arm-none-eabi", "zephyr", "cortex-m", "embassy", "idf_path"]
+  paths: ["**/prj.conf", "**/sdkconfig", "**/sdkconfig.defaults", "**/main/idf_component.yml"]
 ---
 ## Priorities
 
 - **Static or bounded memory.** Know the worst case at build time.
-  - Buffers, queues, pools and task stacks are statically sized or allocated once at init (the Power of Ten rule: no dynamic allocation after initialisation; MISRA C:2012 Rule 21.3 bans `<stdlib.h>` allocation outright). Fixed-capacity containers (`heapless`, ETL, RTOS memory slabs and pools) replace growable ones.
+  - Buffers, queues, pools and task stacks are statically sized or allocated once at init (the Power of Ten rule: no dynamic allocation after initialisation). Where the project follows MISRA C (Rule 21.3, Required, bans the `<stdlib.h>` allocation functions; MISRA C:2025 is the current edition) or CERT C (MEM rules), check the project's documented deviations before treating a use as a violation. Fixed-capacity containers (`heapless`, ETL, RTOS memory slabs and pools) replace growable ones.
   - Check the map file and stack usage (`-fstack-usage`, `cargo size`/`cargo bloat`, RTOS stack watermarks) when adding a buffer, recursion or a large local.
   - Bounded loops: every loop that waits on hardware has a timeout or iteration limit.
 - **No heap, no blocking in ISRs or hot paths.** An interrupt handler does the minimum: read or clear the hardware, push to a lock-free queue, ring buffer or flag, signal a task, return. No `malloc`/`new`, no `printf`, no blocking kernel calls (sleep, waiting on a mutex, a queue send with timeout) in ISR context; use the RTOS's ISR-safe variants (`...FromISR`, `k_*` calls documented as ISR-safe, `K_NO_WAIT`). Defer the rest to a thread, work queue or the main loop.
@@ -17,7 +18,7 @@ detect:
 - **Explicit ownership and lifetimes.** Each peripheral, DMA buffer and shared variable has one owner. Data shared between an ISR and the main context is accessed atomically or inside a critical section (atomics where the core supports them, `Mutex<RefCell<_>>`/critical-section in Rust, RTOS primitives). A DMA buffer is not touched by the CPU while a transfer is in flight, and its memory region and cache maintenance are correct for the part.
 - **Hardware access through the HAL and the vendor's register definitions.** Use the project's HAL/PAC/driver layer (CMSIS, vendor HAL/LL, Zephyr device API, `embedded-hal` traits, a PAC). `volatile` is for memory-mapped registers and variables changed by ISRs or hardware, not a synchronisation primitive: it gives no atomicity and no ordering with other memory. Read-modify-write on shared registers is protected.
 - **Failure modes are designed.** A watchdog is fed from the main loop or a supervisor that checks every critical task is alive, never from a timer interrupt. Brown-out, reset cause and fault handlers (HardFault, panic handler) record what happened before resetting. Every driver call's error return is checked; a failed sensor gives a defined degraded state, not stale data treated as fresh.
-- **Build configuration is part of the code.** Kconfig/`prj.conf`, `platformio.ini` environments, linker scripts, Cargo features and target triples change behaviour. Review them as code; keep board-specific values in board files, not `#ifdef` forests in application logic.
+- **Build configuration is part of the code.** Kconfig/`prj.conf`, ESP-IDF `sdkconfig.defaults`, `platformio.ini` environments, linker scripts, Cargo features and target triples change behaviour. Review them as code; keep board-specific values in board files, not `#ifdef` forests in application logic.
 
 ## Relax
 

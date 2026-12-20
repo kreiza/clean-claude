@@ -4,7 +4,7 @@ layer: domain
 summary: Exit codes, stdout and stderr, help, scriptable non-interactive behaviour and config precedence for command-line tools
 detect:
   files: [pyproject.toml, "**/package.json", "**/go.mod", "**/Cargo.toml"]
-  contains: [typer, '"click"', '"click>', '"click<', '"click=', '"click~', '"click[', '"click;', '"click ', "click =", "github.com/spf13/cobra", "clap", "commander", "yargs"]
+  contains: ['"typer', "typer =", '"click"', '"click>', '"click<', '"click=', '"click~', '"click[', '"click;', '"click >', '"click <', '"click ~', "click =", "github.com/spf13/cobra", "clap", "commander", "yargs"]
 ---
 ## Priorities
 
@@ -18,7 +18,7 @@ detect:
   - Every prompted value is also settable by a flag or argument. Prompt only when stdin is a TTY; with `--no-input`/`--yes` or no TTY, fail with a message naming the flag instead of hanging.
   - Re-running a command converges: "create" with an existing target is a clear error or a no-op (`--exist-ok`), not a duplicate. Destructive commands confirm on a TTY and take `--force`/`--yes` for scripts. Offer `--dry-run` for bulk or remote changes.
   - Read from stdin when the input argument is `-` or input is piped.
-- **Config precedence: flags > environment > project config > user config > system config > defaults.** Resolve it in one place, once, then pass the resolved values down. Secrets come from env, a file or a credential store, never only from a flag (it ends up in shell history and `ps`).
+- **Config precedence: flags > environment > project config > user config > system config > defaults.** Resolve it in one place, once, then pass the resolved values down. Secrets come from a file (`--password-file`), stdin or a credential store; from env only if the project accepts the leak risk (env is inherited by child processes and ends up in logs and crash dumps). Never from a flag value (it ends up in shell history and `ps`).
 - **Errors a user can act on.** One line saying what failed and what to do ("config file not found at ~/.tool.toml; run `tool init`"), not a stack trace. Full traceback behind `--verbose`/`--debug` or an env var.
 - **Fast start.** Import heavy modules lazily inside the command that needs them; `tool --help` shouldn't load the whole dependency tree.
 - **Signals.** Ctrl-C exits promptly with a non-zero code (130 by convention) and leaves no half-written files: write to a temp file and rename.

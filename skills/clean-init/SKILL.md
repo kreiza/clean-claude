@@ -44,7 +44,7 @@ Send a single message with these headings, then stop until the human approves or
 
 1. **Domains**, each with its paths.
    - After the detected domains, list the domain packs `detect` never suggests (`library-sdk`, which has no automatic detection) and any others the code reading makes plausible but `detect` missed (e.g. `cli-tool` for a package with a console entry point but no CLI framework). Ask the human to confirm or add them. List the domain pack ids with `ls <skill>/packs/domains/`.
-   - Weak signals need a question, not an assumption: `data-pipeline` suggested only because of a lone exploratory notebook (`*.ipynb`), with no orchestrator, dbt project or `dags/`, is usually not a pipeline. Say so and ask.
+   - Weak signals need a question, not an assumption: `data-pipeline` suggested only because of a lone exploratory notebook (`*.ipynb`), with no orchestrator, dbt project or `dags/`, is usually not a pipeline. `cli-tool` suggested because a CLI library appears only as a dev dependency, a transitive or secondary helper (a `scripts/` utility in a web app), or in `package.json` text such as `keywords` or `description`, is not a CLI product. Check the manifest's entry points (`[project.scripts]`, `bin`, `[[bin]]`, a `main` package), say what the signal was, and ask.
 2. **Packs**: id, pack `versions`, project version, and any research done.
    - For each researched draft: a summary, its key rules, and its sources. Name the plugin pack it replaces, if any.
 3. **Layers**: path, what it holds, what it may import.

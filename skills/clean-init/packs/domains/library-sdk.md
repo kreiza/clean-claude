@@ -27,6 +27,7 @@ summary: Public API stability, semver, dependency weight and host-friendly behav
   - sets global state: signal handlers, `sys.exit`/`process.exit`/`os.Exit`, `panic` for recoverable errors, the global HTTP client, locale, random seed, monkey-patches, warning filters;
   - does work on import (network calls, file writes, thread starts). Construction is explicit: a client object the caller creates, configures and closes.
 - **Documented, typed errors.** Each public call documents what it raises or returns as error. Errors are library-specific types (one base error, a few subclasses or variants), so callers can catch the library without catching everything. Underlying causes are chained (`raise ... from`, `%w`, `source()`, `cause`), not stringified.
+- **Check compatibility mechanically** where the ecosystem has a tool, comparing against the last release: `cargo semver-checks` (Rust), API Extractor reports (TypeScript), japicmp (Java), `apidiff` (Go), `griffe check` (Python). Use the one the project has; propose one when none is set up.
 - **Ship types and docs with the API.** Type hints with `py.typed`, `.d.ts`, doc comments on every public item, a changelog entry for every user-visible change, and examples that are run as tests (doctests, example tests) so they don't rot.
 
 ## Relax
@@ -45,4 +46,4 @@ summary: Public API stability, semver, dependency weight and host-friendly behav
 - **Library code acting like an app:** `logging.basicConfig()` or a global subscriber in library code, `print` for diagnostics, reading `os.environ["API_KEY"]` inside a client, calling `exit` on error, a module-level client created on import.
 - **Catch-all error handling** that turns every failure into one generic error or `None`, or leaks the underlying library's exceptions as the documented contract.
 - **Adding a required method to a public interface/trait/ABC** that users implement, instead of a new optional interface checked at runtime or a default implementation.
-- **Bumping the minimum runtime** (Python, Node, MSRV, target framework) in a minor release because a new syntax was convenient.
+- **Bumping the minimum runtime** (Python, Node, MSRV, target framework) in a minor release, without a stated support policy, because a new syntax was convenient.
