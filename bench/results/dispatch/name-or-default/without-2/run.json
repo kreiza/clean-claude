@@ -1,0 +1,1541 @@
+{
+  "repo": "dispatch",
+  "task": "name-or-default",
+  "arm": "without",
+  "rep": "2",
+  "model": "sonnet",
+  "base": "0e475e3f29bebf66ded6d709adf0fb4acc1c6c6e",
+  "approvals": [],
+  "results": [
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[case.priority]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[case.severity]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[case.type]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[incident.priority]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[incident.severity]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[incident.type]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[organization]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_known_name[project]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.priority-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.priority-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.priority-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.severity-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.severity-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.severity-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.type-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.type-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[case.type-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.priority-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.priority-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.priority-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.severity-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.severity-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.severity-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.type-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.type-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[incident.type-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[organization-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[organization-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[organization-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[project-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[project-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_falls_back_to_default[project-value2]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[case.priority-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[case.priority-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[case.severity-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[case.severity-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[case.type-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[case.type-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[incident.priority-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[incident.priority-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[incident.severity-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[incident.severity-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[incident.type-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[incident.type-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[organization-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[organization-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[project-None]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.test_get_by_name_or_default::test_no_default[project-value1]",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_messaging::test_case_messaging",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_get_by_name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_get_all_by_status",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_create__no_conversation_target",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_create__fails_with_no_conversation_target",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case.test_case_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get_by_case_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get_or_create__create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_fetch_case_event__enabled_plugins",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_fetch_case_event__no_enabled_plugins",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_update_case_participant_activities__create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_update_case_participant_activities__no_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_update_case_participant_activities__no_enabled_plugins",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get_engagement_multiplier",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_calculate_case_response_cost",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_calculate_case_response_cost_classic",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get_participant_role_time_seconds",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_get_total_participant_roles_time_seconds",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost.test_case_cost_service::test_update_case_response_cost",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost_type.test_case_cost_type_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost_type.test_case_cost_type_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost_type.test_case_cost_type_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost_type.test_case_cost_type_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_cost_type.test_case_cost_type_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_get_by_name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_update_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_get_by_name_or_default__name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.case_type.test_case_type_service::test_get_by_name_or_default__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conference.test_conference_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conference.test_conference_service::test_get_by_resource_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conference.test_conference_service::test_get_by_incident_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conference.test_conference_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conference.test_conference_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conversation.test_conversation_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conversation.test_conversation_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conversation.test_conversation_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conversation.test_conversation_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.conversation.test_conversation_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_create_cost_model_activity",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_update_cost_model_activity",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_delete_cost_model_activity",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_create_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_fail_create_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_update_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.cost_model.test_cost_model_service::test_delete_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_operator_invalid",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_filter_missing_field",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_filter_invalid_spec",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_search_filter_sort_paginate_basic",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_basic_pagination",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_simple_filter_specification",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_sorting_functionality",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_unlimited_pagination",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_empty_query_string",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_invalid_filter_spec",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_pagination_out_of_bounds",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_role_based_filtering",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_restricted_incident_filter_member",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_restricted_incident_filter_admin",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_apply_filters_basic",
+      "status": "pass"
+    },
+    {
+      "name": "tests.database.test_service::test_apply_filters_complex",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_find_links",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_find_links__no_links",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_iter_links",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_iter_links__no_links",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_replace_text",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_replace_text__no_replacements",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_replace_weblinks",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_replace_weblinks__no_links",
+      "status": "pass"
+    },
+    {
+      "name": "tests.dispatch_google_docs.test_dispatch_google_docs::test_replace_weblinks__no_valid_replacements",
+      "status": "pass"
+    },
+    {
+      "name": "tests.document.test_document_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.document.test_document_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.document.test_document_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.document.test_document_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.document.test_document_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_get_all_by_signal",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_get_all_desc_by_signal_without_case",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_get_all_desc_by_signal_with_case",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_find_entities_with_field_only",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_find_entities_with_no_regex_or_field",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_find_entities_handles_key_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity.test_entity_service::test_find_entities_multiple_entity_types",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity_type.test_entity_type_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity_type.test_entity_type_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity_type.test_entity_type_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity_type.test_entity_type_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity_type.test_entity_type_service::test_set_jpath",
+      "status": "pass"
+    },
+    {
+      "name": "tests.entity_type.test_entity_type_service::test_set_jpath__fail",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_get_by_incident_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_log_incident_event",
+      "status": "pass"
+    },
+    {
+      "name": "tests.event.test_event_service::test_log_case_event",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_cases::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_cases::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_cases::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_cases::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_cases::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_oncall::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_oncall::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_oncall::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_oncall::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_oncall::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_service::test_create",
+      "status": "skip"
+    },
+    {
+      "name": "tests.feedback.test_feedback_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.feedback.test_feedback_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.group.test_group_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.group.test_group_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.group.test_group_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.group.test_group_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.group.test_group_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_get_by_incident_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_get_or_create__create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_fetch_incident_event__enabled_plugins",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_fetch_incident_event__no_enabled_plugins",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_calculate_incident_response_cost_with_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_calculate_incident_response_cost_with_cost_model__no_enabled_plugins",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_calculate_incident_response_cost_without_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_calculate_incident_response_cost_without_cost_model__update_cost",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_update_incident_response_cost",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost.test_incident_cost_service::test_update_incident_response_cost__fail",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost_type.test_incident_cost_type_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost_type.test_incident_cost_type_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost_type.test_incident_cost_type_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost_type.test_incident_cost_type_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_cost_type.test_incident_cost_type_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_get_by_name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_get_by_name_or_default__name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_priority.test_incident_priority_service::test_get_by_name_or_default__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_role.test_incident_role_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_role.test_incident_role_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_role.test_incident_role_service::test_get_all_by_role",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_role.test_incident_role_service::test_create_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_role.test_incident_role_service::test_resolve_role",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_default_or_raise__fail",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_by_name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_by_name_or_default__name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_by_name_or_default__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_all_enabled",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_get_all_enabled__empty",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_severity.test_incident_severity_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_get_by_name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_get_by_slug",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_update_cost_model",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_get_by_name_or_default__name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.incident_type.test_incident_type_service::test_get_by_name_or_default__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.individual_contact.test_individual_contact_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.individual_contact.test_individual_contact_service::test_get_or_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.individual_contact.test_individual_contact_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.individual_contact.test_individual_contact_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.individual_contact.test_individual_contact_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.messaging.test_messaging::test_render_message_template",
+      "status": "pass"
+    },
+    {
+      "name": "tests.messaging.test_messaging::test_render_message_template__failed_filter",
+      "status": "pass"
+    },
+    {
+      "name": "tests.messaging.test_messaging::test_render_message_template__disable_code_execution",
+      "status": "pass"
+    },
+    {
+      "name": "tests.messaging.test_messaging::test_generate_welcome_message__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.messaging.test_messaging::test_generate_welcome_message__email_template",
+      "status": "pass"
+    },
+    {
+      "name": "tests.notification.test_notification_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.notification.test_notification_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.notification.test_notification_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.notification.test_notification_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.notification.test_notification_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_get_by_name_or_default__name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.organization.test_organization_service::test_get_by_name_or_default__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant.test_participant_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant.test_participant_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant.test_participant_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant.test_participant_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_create_participant_activity",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_get_participant_incident_activities_by_individual_contact",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_create_or_update_participant_activity__same_plugin_no_overlap",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_create_or_update_participant_activity__new_plugin_no_overlap",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_create_or_update_participant_activity__same_plugin_with_overlap",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_create_or_update_participant_activity__new_plugin_with_overlap",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_activity.test_participant_activity_service::test_get_incidents_by_plugin",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_role.test_participant_role_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_role.test_participant_role_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_role.test_participant_role_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.participant_role.test_participant_role_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_get_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_create_instance",
+      "status": "skip"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_update_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_delete_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_get_plugin_event_by_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_get_plugin_event_by_slug",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_register_plugin_event",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugin.test_plugin_service::test_get_all_events_for_plugin",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.test_dispatch_slack_incident_interactive::test_configure",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.test_dispatch_slack_incident_interactive::test_handle_tag_search_action",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.test_dispatch_slack_incident_interactive::test_handle_list_incidents_command",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestHandleSnoozeSubmissionEvent::test_handle_snooze_submission_event_no_mfa",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestHandleSnoozeSubmissionEvent::test_handle_snooze_submission_event_with_mfa_approved",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestHandleSnoozeSubmissionEvent::test_handle_snooze_submission_event_with_mfa_denied",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestGetUserIdFromOncallService::test_get_user_id_from_oncall_service_none_service",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestGetUserIdFromOncallService::test_get_user_id_from_oncall_service_no_email",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestGetUserIdFromOncallService::test_get_user_id_from_oncall_service_success",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestGetUserIdFromOncallService::test_get_user_id_from_oncall_service_slack_error",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestPostSnoozeMessage::test_post_snooze_message_no_entities",
+      "status": "pass"
+    },
+    {
+      "name": "tests.plugins.dispatch_slack.case.test_interactive.TestPostSnoozeMessage::test_post_snooze_message_with_entities_and_extension",
+      "status": "pass"
+    },
+    {
+      "name": "tests.project.test_project_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.project.test_project_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.project.test_project_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.project.test_project_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.project.test_project_service::test_get_by_name_or_default__name",
+      "status": "pass"
+    },
+    {
+      "name": "tests.project.test_project_service::test_get_by_name_or_default__default",
+      "status": "pass"
+    },
+    {
+      "name": "tests.report.test_report_flows::test_create_tactical_report",
+      "status": "pass"
+    },
+    {
+      "name": "tests.report.test_report_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.report.test_report_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.report.test_report_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.report.test_report_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.report.test_report_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.search_filter.test_search_filter_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.search_filter.test_search_filter_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.search_filter.test_search_filter_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.search_filter.test_search_filter_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.service.test_service_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.service.test_service_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.service.test_service_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.service.test_service_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_filter_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_filter_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_filter_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_filter_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_create_signal_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_create_signal_instance_no_variant",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_create_signal_instance_not_enabled",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_create_signal_instance_custom_conversation_target",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_create_signal_instance_custom_oncall_service",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_signal_instance_create_flow_custom_attributes",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_signal_instance_create_flow_use_signal_attributes",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_flow::test_signal_instance_create_flow_use_case_type_attributes",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_update",
+      "status": "skip"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_update__add_filter",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_update__delete_filter",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_default_deduplicate",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_deduplicate_different_entities",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_deduplicate_different_entities_types",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_deduplicate",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_action_with_dedupe_and_snooze",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_snooze",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_snooze_expired",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_filter_actions_deduplicate_canary_signals",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_service::test_canary_signals_not_deduplicated",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_stats_service::test_get_signal_stats_basic",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_stats_service::test_get_signal_stats_with_num_days",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_stats_service::test_get_signal_stats_with_snooze_filter",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_stats_service::test_get_signal_stats_with_expired_snooze_filter",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_stats_service::test_get_signal_stats_not_found",
+      "status": "pass"
+    },
+    {
+      "name": "tests.signal.test_signal_stats_service::test_get_signal_stats_with_signal_id_filter",
+      "status": "pass"
+    },
+    {
+      "name": "tests.storage.test_storage_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.storage.test_storage_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.storage.test_storage_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag.test_tag_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag.test_tag_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag.test_tag_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag.test_tag_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag_type.test_tag_type_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag_type.test_tag_type_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag_type.test_tag_type_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.tag_type.test_tag_type_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.task.test_task_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.task.test_task_service::test_create",
+      "status": "skip"
+    },
+    {
+      "name": "tests.task.test_task_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.task.test_task_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.team_contact.test_team_contact_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.team_contact.test_team_contact_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.team_contact.test_team_contact_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.team_contact.test_team_contact_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.term.test_term_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.term.test_term_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.term.test_term_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.term.test_term_service::test_delete",
+      "status": "pass"
+    },
+    {
+      "name": "tests.ticket.test_ticket_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.ticket.test_ticket_service::test_get_by_resource_id",
+      "status": "pass"
+    },
+    {
+      "name": "tests.ticket.test_ticket_service::test_get_all",
+      "status": "pass"
+    },
+    {
+      "name": "tests.ticket.test_ticket_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_get",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_get_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_create",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_create_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_update",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_update_instance",
+      "status": "pass"
+    },
+    {
+      "name": "tests.workflow.test_workflow_service::test_delete",
+      "status": "pass"
+    }
+  ],
+  "migrate": "",
+  "final": "`get_by_name_or_default` now falls back to the default when the name is missing or unknown, in all eight services: case priority, case severity, case type, incident priority, incident severity, incident type, organization and project. The full suite passes (368 passed, 4 skipped), including new tests in `tests/test_get_by_name_or_default.py`.\n\n**One thing to delete:** I left a temporary script, `_tmp_fix.py`, in the repo root. Removing it needed an approval I couldn't get, so run `rm _tmp_fix.py` before committing.\n\nOther changes beyond the lookup itself:\n- **\"No default\" errors:** for case severity, incident priority, organization and project, this error crashed with a `TypeError` under Pydantic 2. It now raises a proper `ValidationError`.\n- **Case creation message:** the \"does not have a conversation target\" error in `case/service.py` now names the case type actually used, which may be the default rather than the one requested.\n- **Updated tests:** three tests in `tests/signal/test_signal_service.py` expected \"Case priority not found\". Their project has no default priority, so they now expect \"No default case priority defined.\"\n\n**Behaviour change:** a mistyped name is now silently replaced by the default wherever these functions are used, including incident and signal updates. An update with an unknown priority will reset it to the default rather than reject the request. That follows the expected behaviour you described.\n\n**Not fixed:** some `get_by_name_or_raise` functions (case severity, incident priority, incident severity, organization, project) build their errors the same broken way, so a missing name there is likely to raise `TypeError`. It's worth a separate fix."
+}
