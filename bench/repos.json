@@ -1,0 +1,84 @@
+{
+  "fastapi-template": {
+    "source": "https://github.com/fastapi/full-stack-fastapi-template.git",
+    "commit": "19245037d83a87900fa78a23940a315cc98c8cc4",
+    "size": "small",
+    "setup_patch": "setups/fastapi-template.patch",
+    "env": {
+      "UV_PYTHON_PREFERENCE": "only-managed",
+      "DATABASE_URL": "postgresql://postgres:changethis@localhost:55432/{db}"
+    },
+    "prep": [
+      "mkdir -p backend/app/frontend && echo '<html></html>' > backend/app/frontend/index.html",
+      "cd backend && uv sync -q"
+    ],
+    "migrate": "cd backend && uv run alembic upgrade head",
+    "test": "cd backend && uv run pytest -q -p no:cacheprovider --junitxml={junit}",
+    "src": "backend/app",
+    "exclude": [
+      "backend/app/alembic/versions/",
+      "uv.lock",
+      ".clean-claude/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md"
+    ],
+    "ruff": "cd backend && uv run ruff check --isolated --select E,F,B,SIM,RET,UP,FAST,C90,PLR --ignore E501 --output-format json app",
+    "transport": {
+      "files": "backend/app/api/routes/",
+      "patterns": [
+        "session.exec(",
+        "session.add(",
+        "session.commit(",
+        "session.delete(",
+        "session.get(",
+        "select("
+      ]
+    },
+    "agent_note": "Environment: a throwaway Postgres database for this checkout is already configured through the DATABASE_URL environment variable (it overrides .env), so `cd backend && uv run pytest` and `uv run alembic upgrade head` are safe to run. Don't start, stop or inspect Docker containers."
+  },
+  "dispatch": {
+    "source": "https://github.com/Netflix/dispatch.git",
+    "size": "medium",
+    "setup_patch": "setups/dispatch.patch",
+    "db": {
+      "kind": "container",
+      "password": "dispatch",
+      "portEnv": "DATABASE_PORT"
+    },
+    "env": {
+      "UV_PYTHON_PREFERENCE": "only-managed"
+    },
+    "prep": [
+      "uv venv -q --python 3.11 .venv && uv pip install -q -p .venv -e '.[dev]'"
+    ],
+    "test": ".venv/bin/pytest -q -p no:cacheprovider --junitxml={junit} tests",
+    "src": "src/dispatch",
+    "exclude": [
+      "src/dispatch/static/",
+      "src/dispatch/database/revisions/",
+      ".clean-claude/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "docs/scripts/openapi.yaml"
+    ],
+    "ruff": ".venv/bin/ruff check --isolated --select E,F,B,SIM,RET,UP,FAST,C90,PLR --ignore E501 --exclude src/dispatch/static --output-format json src/dispatch",
+    "transport": {
+      "match": "^src/dispatch/.*views\\.py$",
+      "patterns": [
+        "db_session.query(",
+        "db_session.add(",
+        "db_session.commit(",
+        "db_session.delete(",
+        "select("
+      ]
+    },
+    "tools": [
+      "Bash(.venv/bin/pytest:*)",
+      "Bash(.venv/bin/python:*)",
+      "Bash(.venv/bin/ruff:*)"
+    ],
+    "agent_note": "Environment: the project's virtualenv is `.venv` (run tests with `.venv/bin/pytest tests/<path>`), and a throwaway Postgres for the tests is already running on the port in DATABASE_PORT. Don't start, stop or inspect Docker containers."
+  }
+}
