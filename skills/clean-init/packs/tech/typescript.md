@@ -89,6 +89,7 @@ export default defineConfig(
     // Plain JS: no type info, so only non-type-aware rules.
     files: ["**/*.{js,mjs,cjs,jsx}"],
     extends: [js.configs.recommended],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },  // or every .jsx file is a parsing error
     rules: { "no-promise-executor-return": "error" },
   },
   {
