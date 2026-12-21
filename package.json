@@ -1,6 +1,6 @@
 {
   "name": "housekeeper",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Cross-agent skill set that keeps projects clean for AI coding agents.",
   "license": "MIT",
   "type": "module",

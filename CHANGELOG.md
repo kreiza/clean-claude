@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 (2026-12-21)
+
+- **The profile keeps itself current.** `clean-work` has a new step, "Update the profile", before Done. The agent compares its diff with `.housekeeper/profile.md` and updates the reuse map, the layers and the project versions in the packs table, in the same change. It reports new sensitive code no area covers, or a dependency that moved outside a pack's range, instead of editing protected files. Its final report ends with `Profile: …`.
+- The `AGENTS.md` section tells other agents to do the same. Existing repos get that line the next time setup is re-run.
+
 ## 1.0.2 (2026-12-21)
 
 - The plugin now lives in `plugins/housekeeper/`, and only that folder is installed: about 0.5 MB instead of 6 MB. The benchmark, tests and docs stay in the repo and are no longer copied into every install. Nothing changes for users; `/plugin update` picks it up as usual.

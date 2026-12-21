@@ -83,7 +83,7 @@ Confirm with `node .housekeeper/bin/cli.mjs approve --status`. Approvals expire 
 
 - Edits in the approved areas now go through. Follow `clean-work` steps 4–5.
 - If you need to touch a sensitive area that isn't in the approval, stop and repeat from step 1 for that area.
-- When the plan is complete, `clean-work` step 6 clears the approval. Run this exact command, alone on the line:
+- When the plan is complete, `clean-work` step 7 clears the approval. Run this exact command, alone on the line:
 
   ```
   node .housekeeper/bin/cli.mjs approve --clear

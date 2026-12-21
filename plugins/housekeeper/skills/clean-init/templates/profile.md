@@ -1,6 +1,6 @@
 # Project profile
 
-Written by `clean-init`, approved by the team. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
+Written by `clean-init`, approved by the team, and kept current by `clean-work` after each change. This file beats every pack: where it differs from a pack, follow this file. Keep it short; agents read it before every change.
 
 ## Domains and paths
 

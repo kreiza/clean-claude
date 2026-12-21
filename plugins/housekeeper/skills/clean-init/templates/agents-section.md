@@ -45,4 +45,6 @@ Run before saying a change is done, and fix what fails:
 ```
 node .housekeeper/bin/cli.mjs run-checks
 ```
+
+After changing code, update `.housekeeper/profile.md` in the same change: new shared code in the reuse map, new folders in the layers, changed dependency versions in the packs table. If new sensitive code isn't covered by an area, or a dependency moved outside a pack's version range, tell the human.
 <!-- housekeeper:end -->

@@ -66,7 +66,19 @@ If a housekeeper hook denies an edit, don't retry and don't look for another way
    - **Idiom use**: the packs' idioms were used, and none of their LLM anti-patterns appear.
 3. Fix what you found, then re-run `run-checks`.
 
-## 6. Done
+## 6. Update the profile
+
+`.housekeeper/profile.md` must describe the code as it is after your change. Compare your diff with it and edit only table rows: no prose, no dates. If nothing below applies, change nothing.
+
+- **Reuse map**: add code you made for reuse elsewhere (a helper, type, dependency alias, error class), with its path and what it provides. Update entries you moved or renamed; remove ones you deleted. Leave out one-off code.
+- **Layers**: add a row for a new folder that holds a new responsibility. Never rewrite a layer's description to fit code that breaks it.
+- **Packs table**: if you changed a dependency manifest or lockfile, update "Project version". If the new version is outside the pack's `versions`, tell the human and suggest `clean-research`. Don't edit the pack.
+- **Sensitive code**: if you added code for a sensitive concern (payments, auth, personal data…) that no area's paths match, tell the human and suggest the path. Don't edit `safeguards.json`.
+- If the housekeeper section of `AGENTS.md` repeats a layer you changed, update it too, between its markers.
+
+End your final report with one line: `Profile: <what changed>` or `Profile: no changes`.
+
+## 7. Done
 
 If you used an approval for this plan, clear it once the whole plan is complete. Run this exact command, alone on the line:
 
@@ -82,10 +94,10 @@ When superpowers is active, don't create a separate plan or planning step.
   - the reuse findings from step 2 (the `Reusing …` / `No existing …` lines),
   - the layer of each file,
   - the sensitive areas from step 3, each with its `clean-safeguard` review findings, so that approving the plan approves them too.
-- **During execution**, apply steps 2–5 to each task. Step 6 runs when the plan is complete.
+- **During execution**, apply steps 2–5 to each task. Steps 6 and 7 run when the plan is complete.
 
 ## Without superpowers
 
-- For a single-file change, go straight through steps 1–6.
+- For a single-file change, go straight through steps 1–7.
 - For a multi-file change, first write a short plan: each file, its layer, the reuse findings, and the sensitive areas. Get the human's approval before editing.
 - If the plan touches a sensitive area, save it to `docs/housekeeper/plans/YYYY-MM-DD-<topic>.md`. `clean-safeguard` approves it by path.
