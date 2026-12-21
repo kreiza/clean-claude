@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFrontmatter } from "../skills/clean-init/scripts/frontmatter.mjs";
+import { parseFrontmatter } from "../plugins/housekeeper/skills/clean-init/scripts/frontmatter.mjs";
 
 test("parses scalars, lists and nested detect block", () => {
   const { data, body } = parseFrontmatter(

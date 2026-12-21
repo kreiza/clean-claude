@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { APPROVAL_TTL_MS, APPROVAL_FILE, readApproval, writeApproval, clearApproval, isCovered } from "../skills/clean-init/scripts/approval.mjs";
+import { APPROVAL_TTL_MS, APPROVAL_FILE, readApproval, writeApproval, clearApproval, isCovered } from "../plugins/housekeeper/skills/clean-init/scripts/approval.mjs";
 
-const cli = fileURLToPath(new URL("../skills/clean-init/scripts/cli.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/cli.mjs", import.meta.url));
 let root;
 const t0 = Date.parse("2026-01-01T00:00:00Z");
 before(() => {

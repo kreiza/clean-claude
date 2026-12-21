@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { preToolUse } from "../skills/clean-init/scripts/hook.mjs";
+import { preToolUse } from "../plugins/housekeeper/skills/clean-init/scripts/hook.mjs";
 
 // Found by the benchmark: an area listing exact files denied read-only commands that mentioned their folder.
 const CFG = {

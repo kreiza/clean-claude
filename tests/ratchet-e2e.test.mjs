@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-const scripts = fileURLToPath(new URL("../skills/clean-init/scripts/", import.meta.url));
+const scripts = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/", import.meta.url));
 
 const eslintScript = 'console.log(JSON.stringify([{filePath:require("path").join(process.cwd(),"src/a.ts"),messages:[{ruleId:"no-restricted-imports"}]}])); process.exit(1)';
 const sarifDoc = JSON.stringify({ version: "2.1.0", runs: [{ results: [{ ruleId: "G101", locations: [{ physicalLocation: { artifactLocation: { uri: "pkg/a.go" } } }] }] }] });

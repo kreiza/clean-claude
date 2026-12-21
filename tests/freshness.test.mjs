@@ -10,7 +10,7 @@ import {
   checkFreshness,
   runFreshness,
   renderIssue,
-} from "../skills/clean-init/scripts/freshness.mjs";
+} from "../plugins/housekeeper/skills/clean-init/scripts/freshness.mjs";
 
 // Stub fetch: maps URL -> JSON body (object) or text body (string). Unknown URLs get 404.
 function stubFetch(map, calls = []) {
@@ -257,7 +257,7 @@ test("F1/F9: renderIssue lists OUTDATED, STALE and ERROR packs and sanitizes lat
 });
 
 test("F2: freshness CLI crash exits 2, not 1", async () => {
-  const { main } = await import("../skills/clean-init/scripts/cli.mjs");
+  const { main } = await import("../plugins/housekeeper/skills/clean-init/scripts/cli.mjs");
   const d = mkdtempSync(join(tmpdir(), "fresh-crash-"));
   const file = join(d, "not-a-dir");
   writeFileSync(file, "x");

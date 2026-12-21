@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { vendor } from "../skills/clean-init/scripts/vendor.mjs";
+import { vendor } from "../plugins/housekeeper/skills/clean-init/scripts/vendor.mjs";
 
-const scriptsDir = fileURLToPath(new URL("../skills/clean-init/scripts/", import.meta.url));
+const scriptsDir = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/", import.meta.url));
 const cli = join(scriptsDir, "cli.mjs");
 const TECH = "## Idioms\nx\n## LLM anti-patterns\nx\n## When not to\nx\n## Checks\nx\n";
 let packsDir;

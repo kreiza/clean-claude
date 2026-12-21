@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const template = fileURLToPath(new URL("../skills/clean-audit/templates/audit-plan.md", import.meta.url));
+const template = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-audit/templates/audit-plan.md", import.meta.url));
 const FIELDS = ["Findings:", "Risk:", "Sensitive:", "Tests first:", "Changes:", "Verify:", "Baseline entries removed:"];
 
 test("audit plan template has every section, step field and a checkbox", () => {

@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { loadPacks, validatePacks, detectPacks, composeOrder } from "../skills/clean-init/scripts/packs.mjs";
+import { loadPacks, validatePacks, detectPacks, composeOrder } from "../plugins/housekeeper/skills/clean-init/scripts/packs.mjs";
 
 const fx = (n) => fileURLToPath(new URL(`./fixtures/${n}/`, import.meta.url));
-const cli = fileURLToPath(new URL("../skills/clean-init/scripts/cli.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/cli.mjs", import.meta.url));
 let dir;
 
 const TECH = "## Idioms\nx\n## LLM anti-patterns\nx\n## When not to\nx\n## Checks\nx\n";

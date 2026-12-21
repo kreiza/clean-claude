@@ -2,7 +2,7 @@
 
 A pack is one Markdown file of knowledge for one layer. Packs are thin: ≤ 150 lines, and only what models get wrong. Do not restate what models already know. Packs propose; the project's own conventions decide.
 
-Validate with `npm run check-packs` (runs `check-packs skills/clean-init/packs`; exit 1 lists errors, exit 2 means the directory doesn't exist).
+Validate with `npm run check-packs` (runs `check-packs plugins/housekeeper/skills/clean-init/packs`; exit 1 lists errors, exit 2 means the directory doesn't exist).
 
 ## Frontmatter
 
@@ -99,7 +99,7 @@ Selected packs are expanded through `extends` (transitively), then ordered by la
 
 ## Examples
 
-Universal (`skills/clean-init/packs/universal/minimal.md`):
+Universal (`plugins/housekeeper/skills/clean-init/packs/universal/minimal.md`):
 
 ```
 ---

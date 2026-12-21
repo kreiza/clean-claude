@@ -4,10 +4,10 @@ import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, rmSync, existsSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadSafeguards } from "../skills/clean-init/scripts/safeguards.mjs";
-import { loadChecks } from "../skills/clean-init/scripts/checks.mjs";
+import { loadSafeguards } from "../plugins/housekeeper/skills/clean-init/scripts/safeguards.mjs";
+import { loadChecks } from "../plugins/housekeeper/skills/clean-init/scripts/checks.mjs";
 
-const templates = fileURLToPath(new URL("../skills/clean-init/templates/", import.meta.url));
+const templates = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/templates/", import.meta.url));
 const read = (name) => readFileSync(join(templates, name), "utf8");
 let root;
 

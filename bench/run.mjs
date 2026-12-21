@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const BENCH = dirname(fileURLToPath(import.meta.url));
-const PLUGIN = resolve(BENCH, "..");
+const PLUGIN = resolve(BENCH, "../plugins/housekeeper");
 const MODEL = process.env.BENCH_MODEL ?? "sonnet";
 const BUDGET = process.env.BENCH_BUDGET ?? "6";
 const PG = process.env.BENCH_PG ?? "cc-bench-pg";

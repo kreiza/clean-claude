@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { findProjectRoot, loadSafeguards, matchSensitive } from "../skills/clean-init/scripts/safeguards.mjs";
+import { findProjectRoot, loadSafeguards, matchSensitive } from "../plugins/housekeeper/skills/clean-init/scripts/safeguards.mjs";
 
-const cli = fileURLToPath(new URL("../skills/clean-init/scripts/cli.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/cli.mjs", import.meta.url));
 const CFG = { areas: [{ id: "billing", paths: ["app/billing/**", "app/**/payments*.py"], brief: ".housekeeper/packs/billing.md" }] };
 let root;
 

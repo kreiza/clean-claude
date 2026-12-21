@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { loadPacks, detectPacks } from "../skills/clean-init/scripts/packs.mjs";
+import { loadPacks, detectPacks } from "../plugins/housekeeper/skills/clean-init/scripts/packs.mjs";
 import { detect, detectIds } from "./helpers/temp-repo.mjs";
 
-const packsDir = fileURLToPath(new URL("../skills/clean-init/packs/", import.meta.url));
+const packsDir = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/packs/", import.meta.url));
 const fixture = fileURLToPath(new URL("./fixtures/fastapi-billing/", import.meta.url));
 const detected = () => detectPacks(fixture, loadPacks(packsDir));
 const byId = (id) => detected().find((d) => d.id === id);
