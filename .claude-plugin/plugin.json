@@ -1,6 +1,6 @@
 {
   "name": "housekeeper",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cross-agent skill set that keeps projects clean for AI coding agents.",
   "author": {
     "name": "housekeeper contributors"

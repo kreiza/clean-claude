@@ -8,7 +8,7 @@
       "name": "housekeeper",
       "source": "./",
       "description": "Cross-agent skill set that keeps projects clean for AI coding agents.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ],
   "description": "Skills, checks and safeguards that keep AI coding agents writing clean, project-fitting code."
