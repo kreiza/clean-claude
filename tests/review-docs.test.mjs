@@ -27,7 +27,7 @@ const billingRepo = () =>
     "docs/setup.md": "# Setup\n\nRun uv sync.\n",
     "README.md": "# App\n\nSecurity matters.\n",
     "CHANGELOG.md": "# Billing changes\n",
-    "docs/clean-claude/audits/2026-01-01-audit.md": "# Billing audit\n",
+    "docs/housekeeper/audits/2026-01-01-audit.md": "# Billing audit\n",
     "docs/superpowers/plans/billing.md": "# Billing plan\n",
     "node_modules/x/security.md": "# Security\n",
     "app/billing/service.py": "x = 1\n",
@@ -46,10 +46,10 @@ test("finds review docs by name and by a review/checklist heading", () => {
   assert.match(byPath["docs/architecture.md"].reason, /heading/);
 });
 
-test("skips README, CHANGELOG, clean-claude and superpowers docs, and vendored dirs", () => {
+test("skips README, CHANGELOG, housekeeper and superpowers docs, and vendored dirs", () => {
   const paths = findReviewDocs(billingRepo()).map((d) => d.path);
   for (const p of ["README.md", "CHANGELOG.md", "docs/setup.md"]) assert.ok(!paths.includes(p), p);
-  assert.ok(!paths.some((p) => p.startsWith("docs/clean-claude/") || p.startsWith("docs/superpowers/") || p.startsWith("node_modules/")));
+  assert.ok(!paths.some((p) => p.startsWith("docs/housekeeper/") || p.startsWith("docs/superpowers/") || p.startsWith("node_modules/")));
 });
 
 test("matches names case-insensitively and with separators", () => {

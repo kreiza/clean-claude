@@ -12,7 +12,7 @@ export class SafeguardsError extends Error {
 export function findProjectRoot(startDir) {
   let dir = resolve(startDir);
   for (;;) {
-    if (existsSync(join(dir, ".clean-claude"))) return dir;
+    if (existsSync(join(dir, ".housekeeper"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;
@@ -20,7 +20,7 @@ export function findProjectRoot(startDir) {
 }
 
 export function loadSafeguards(root) {
-  const file = join(root, ".clean-claude", "safeguards.json");
+  const file = join(root, ".housekeeper", "safeguards.json");
   if (!existsSync(file)) return { areas: [] };
   let data;
   try {
@@ -77,12 +77,12 @@ export function matchSensitive(root, filePath, safeguards) {
     .map((a) => a.id);
 }
 
-// Project review docs used as briefs: file-path briefs outside .clean-claude/ (inline briefs contain whitespace).
+// Project review docs used as briefs: file-path briefs outside .housekeeper/ (inline briefs contain whitespace).
 export function briefPaths(safeguards) {
   const all = safeguards.areas.flatMap((a) => (Array.isArray(a.brief) ? a.brief : [a.brief]));
   const paths = all
     .filter((b) => b && !/\s/.test(b))
     .map((b) => toPosix(b).replace(/^\.\//, ""))
-    .filter((b) => !b.toLowerCase().startsWith(".clean-claude/"));
+    .filter((b) => !b.toLowerCase().startsWith(".housekeeper/"));
   return [...new Set(paths)];
 }

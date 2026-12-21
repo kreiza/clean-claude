@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 export const APPROVAL_TTL_MS = 86_400_000;
 export const MAX_CLOCK_SKEW_MS = 60_000;
-export const STATE_DIR = ".clean-claude/.state";
-export const APPROVAL_FILE = ".clean-claude/.state/approval.json";
+export const STATE_DIR = ".housekeeper/.state";
+export const APPROVAL_FILE = ".housekeeper/.state/approval.json";
 
 export function readApproval(root) {
   try {

@@ -79,7 +79,7 @@ detect:
 - A service method that makes one repository call needs no `@Transactional` of its own.
 - If the API already has an error envelope that clients depend on, keep it in the advice instead of switching to `ProblemDetail`.
 - One `@Value` in a single small bean is fine. Move to `@ConfigurationProperties` once settings form a group or are shared.
-- Thin CRUD controllers that call a repository directly (backend-service "Relax"): record each one in the project profile (`.clean-claude/`). It is frozen only as an existing violation (`refreeze` once, when it is introduced). Don't loosen the rule or exclude packages for it.
+- Thin CRUD controllers that call a repository directly (backend-service "Relax"): record each one in the project profile (`.housekeeper/`). It is frozen only as an existing violation (`refreeze` once, when it is introduced). Don't loosen the rule or exclude packages for it.
 - Boot 3.x projects keep Jackson 2, `@MockBean` (deprecated since 3.4) and the classic starters until they upgrade. Don't mix Boot 4 APIs in.
 
 ## Checks

@@ -35,7 +35,7 @@ const reps = [...new Set(readdirSync(dir).map((d) => d.split("-").pop()))].filte
   (r) => existsSync(join(dir, `with-${r}`, "diff.patch")) && existsSync(join(dir, `without-${r}`, "diff.patch")),
 );
 
-// Drop files the judge must not see: lockfiles and anything that reveals the clean-claude setup.
+// Drop files the judge must not see: lockfiles and anything that reveals the housekeeper setup.
 function cleanDiff(patch) {
   return patch
     .split(/^(?=diff --git )/m)
@@ -43,7 +43,7 @@ function cleanDiff(patch) {
       const file = chunk.match(/^diff --git a\/(\S+)/)?.[1];
       if (!file) return true;
       // plan documents are process artifacts, not code; lockfiles and setup files would reveal the arm
-      const hidden = [...repo.exclude.filter((e) => !/revisions|alembic/.test(e)), "docs/clean-claude/"];
+      const hidden = [...repo.exclude.filter((e) => !/revisions|alembic/.test(e)), "docs/housekeeper/"];
       return !hidden.some((e) => file.startsWith(e));
     })
     .join("");

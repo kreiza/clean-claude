@@ -48,7 +48,7 @@ detect:
 
 ## Checks
 
-Ruff, via clean-claude's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.clean-claude/baselines/ruff.json` and only new ones fail.
+Ruff, via housekeeper's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.housekeeper/baselines/ruff.json` and only new ones fail.
 
 ```toml
 # pyproject.toml, for a project with no ruff config yet. In an existing config keep its selection and
@@ -61,7 +61,7 @@ ignore = ["E501"]
 ```
 
 ```json
-{ "name": "ruff", "cmd": ["ruff", "check", "--output-format", "concise", "."], "baseline": ".clean-claude/baselines/ruff.json" }
+{ "name": "ruff", "cmd": ["ruff", "check", "--output-format", "concise", "."], "baseline": ".housekeeper/baselines/ruff.json" }
 ```
 
 - `UP` rewrites follow `requires-python` (or `target-version`). Check that it matches the real minimum.

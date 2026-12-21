@@ -9,9 +9,9 @@ import { main } from "../skills/clean-init/scripts/cli.mjs";
 const node = (script) => [process.execPath, "-e", script];
 function project(checks) {
   const root = mkdtempSync(join(tmpdir(), "checks-"));
-  mkdirSync(join(root, ".clean-claude"));
+  mkdirSync(join(root, ".housekeeper"));
   if (checks !== undefined) {
-    writeFileSync(join(root, ".clean-claude", "checks.json"), typeof checks === "string" ? checks : JSON.stringify({ checks }));
+    writeFileSync(join(root, ".housekeeper", "checks.json"), typeof checks === "string" ? checks : JSON.stringify({ checks }));
   }
   return root;
 }
@@ -32,20 +32,20 @@ test("malformed checks.json throws naming the file", () => {
 
 test("loadChecks validates format and report", () => {
   const base = { name: "a", cmd: ["x"], baseline: "b.json" };
-  for (const extra of [{ format: "xml" }, { report: 5 }, { report: "/abs/x.sarif" }, { report: "../x.sarif" }, { report: "a/../../x" }, { report: "src/main.py" }, { report: ".clean-claude/.tmp/../x" }]) {
+  for (const extra of [{ format: "xml" }, { report: 5 }, { report: "/abs/x.sarif" }, { report: "../x.sarif" }, { report: "a/../../x" }, { report: "src/main.py" }, { report: ".housekeeper/.tmp/../x" }]) {
     const root = project([{ ...base, ...extra }]);
     assert.throws(() => loadChecks(root), /checks\.json/);
     rmSync(root, { recursive: true });
   }
-  const root = project([{ ...base, format: "sarif", report: ".clean-claude/.tmp/x.sarif" }]);
+  const root = project([{ ...base, format: "sarif", report: ".housekeeper/.tmp/x.sarif" }]);
   assert.equal(loadChecks(root).length, 1);
   rmSync(root, { recursive: true });
 });
 
 test("run-checks passes format to the ratchet", async () => {
   const script = 'console.log(JSON.stringify([{filePath:process.cwd()+"/a.js",messages:[{ruleId:"x"}]}])); process.exit(1)';
-  const root = project([{ name: "es", cmd: node(script), baseline: ".clean-claude/b.json", format: "eslint-json" }]);
-  writeFileSync(join(root, ".clean-claude", "b.json"), JSON.stringify({ cmd: [], format: "eslint-json", counts: { "a.js|x": 1 } }));
+  const root = project([{ name: "es", cmd: node(script), baseline: ".housekeeper/b.json", format: "eslint-json" }]);
+  writeFileSync(join(root, ".housekeeper", "b.json"), JSON.stringify({ cmd: [], format: "eslint-json", counts: { "a.js|x": 1 } }));
   const r = await runChecks(root);
   assert.equal(r.code, 0, r.report);
   rmSync(root, { recursive: true });
@@ -75,9 +75,9 @@ test("checks run with cwd=root; spawn failure is ERROR (2)", async () => {
 });
 
 test("ratchet check via baseline path relative to root", async () => {
-  const root = project([{ name: "lint", cmd: node('console.log("a.py:1:1: E1 m"); process.exit(1)'), baseline: ".clean-claude/b.json" }]);
+  const root = project([{ name: "lint", cmd: node('console.log("a.py:1:1: E1 m"); process.exit(1)'), baseline: ".housekeeper/b.json" }]);
   assert.equal((await runChecks(root)).code, 2);
-  writeFileSync(join(root, ".clean-claude", "b.json"), JSON.stringify({ cmd: [], counts: { "a.py|E1": 1 } }));
+  writeFileSync(join(root, ".housekeeper", "b.json"), JSON.stringify({ cmd: [], counts: { "a.py|E1": 1 } }));
   const r = await runChecks(root);
   assert.equal(r.code, 0);
   assert.match(r.report, /PASS lint/);
@@ -105,7 +105,7 @@ test("run-checks: missing checks.json is exit 2, empty list is exit 0", async ()
   rmSync(empty, { recursive: true });
 });
 
-test("CLI run-checks: --root without .clean-claude exits 2", async () => {
+test("CLI run-checks: --root without .housekeeper exits 2", async () => {
   const dir = mkdtempSync(join(tmpdir(), "noroot-"));
   assert.equal(await main(["run-checks", "--root", dir]), 2);
   assert.equal(await main(["run-checks", "--root", join(dir, "typo")]), 2);
@@ -125,21 +125,21 @@ test("CLI ratchet: unwritable baseline path exits 2, not an unhandled throw", as
 test("I2: loadChecks rejects duplicate names and duplicate baseline paths", () => {
   const cases = [
     [{ name: "eslint", cmd: ["a"] }, { name: "eslint", cmd: ["b"] }],
-    [{ name: "a", cmd: ["a"], baseline: ".clean-claude/baselines/x.json" }, { name: "b", cmd: ["b"], baseline: "./.clean-claude/baselines/x.json" }],
+    [{ name: "a", cmd: ["a"], baseline: ".housekeeper/baselines/x.json" }, { name: "b", cmd: ["b"], baseline: "./.housekeeper/baselines/x.json" }],
   ];
   for (const checks of cases) {
     const root = project(checks);
     assert.throws(() => loadChecks(root), /checks\.json: .*duplicate/);
     rmSync(root, { recursive: true });
   }
-  const ok = project([{ name: "eslint-web", cmd: ["a"], baseline: ".clean-claude/baselines/eslint-web.json" }, { name: "eslint-admin", cmd: ["b"], baseline: ".clean-claude/baselines/eslint-admin.json" }]);
+  const ok = project([{ name: "eslint-web", cmd: ["a"], baseline: ".housekeeper/baselines/eslint-web.json" }, { name: "eslint-admin", cmd: ["b"], baseline: ".housekeeper/baselines/eslint-admin.json" }]);
   assert.equal(loadChecks(ok).length, 2);
   rmSync(ok, { recursive: true });
 });
 
 test("F4: loadChecks rejects report when format is lines or missing", () => {
   for (const format of [undefined, "lines"]) {
-    const root = project([{ name: "a", cmd: ["x"], baseline: "b.json", format, report: ".clean-claude/.tmp/x.txt" }]);
+    const root = project([{ name: "a", cmd: ["x"], baseline: "b.json", format, report: ".housekeeper/.tmp/x.txt" }]);
     assert.throws(() => loadChecks(root), /checks\.json: .*"report" needs "format" sarif or eslint-json/);
     rmSync(root, { recursive: true });
   }

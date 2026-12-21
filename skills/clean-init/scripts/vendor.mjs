@@ -2,9 +2,9 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 
 import { join, dirname } from "node:path";
 import { loadPacks, composeOrder } from "./packs.mjs";
 
-const IGNORE_LINES = [".clean-claude/.state/", ".clean-claude/.tmp/"];
+const IGNORE_LINES = [".housekeeper/.state/", ".housekeeper/.tmp/"];
 
-// Copies helper scripts and the project's packs into <root>/.clean-claude/. Never overwrites a differing file.
+// Copies helper scripts and the project's packs into <root>/.housekeeper/. Never overwrites a differing file.
 export function vendor({ root, packsDir, packIds, scriptsDir }) {
   const packs = loadPacks(packsDir);
   const known = new Set(packs.map((p) => p.id));
@@ -14,9 +14,9 @@ export function vendor({ root, packsDir, packIds, scriptsDir }) {
   const files = readdirSync(scriptsDir, { withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith(".mjs"))
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((e) => ({ rel: `.clean-claude/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
+    .map((e) => ({ rel: `.housekeeper/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
   for (const p of composeOrder(packs, packIds)) {
-    files.push({ rel: `.clean-claude/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
+    files.push({ rel: `.housekeeper/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
   }
 
   const written = [];

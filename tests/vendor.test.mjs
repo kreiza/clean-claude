@@ -36,10 +36,10 @@ const opts = (root, ids = ["fastapi-x"]) => ({ root, packsDir, packIds: ids, scr
 test("first vendor writes packs (with ancestors) and scripts", () => {
   const root = newRoot();
   const r = vendor(opts(root));
-  assert.ok(r.written.includes(".clean-claude/packs/python-x.md"));
-  assert.ok(r.written.includes(".clean-claude/packs/fastapi-x.md"));
-  assert.ok(r.written.includes(".clean-claude/bin/cli.mjs"));
-  assert.ok(!existsSync(join(root, ".clean-claude/packs/other-x.md")));
+  assert.ok(r.written.includes(".housekeeper/packs/python-x.md"));
+  assert.ok(r.written.includes(".housekeeper/packs/fastapi-x.md"));
+  assert.ok(r.written.includes(".housekeeper/bin/cli.mjs"));
+  assert.ok(!existsSync(join(root, ".housekeeper/packs/other-x.md")));
   assert.deepEqual(r.skipped, []);
 });
 
@@ -48,7 +48,7 @@ test(".gitignore gets the state line exactly once", () => {
   writeFileSync(join(root, ".gitignore"), "node_modules");
   vendor(opts(root));
   vendor(opts(root));
-  const lines = readFileSync(join(root, ".gitignore"), "utf8").split("\n").filter((l) => l.trim() === ".clean-claude/.state/");
+  const lines = readFileSync(join(root, ".gitignore"), "utf8").split("\n").filter((l) => l.trim() === ".housekeeper/.state/");
   assert.equal(lines.length, 1);
   assert.match(readFileSync(join(root, ".gitignore"), "utf8"), /^node_modules\n/);
 });
@@ -58,17 +58,17 @@ test(".gitignore gets the tmp line next to the state line", () => {
   vendor(opts(root));
   vendor(opts(root));
   const lines = readFileSync(join(root, ".gitignore"), "utf8").split("\n").map((l) => l.trim());
-  assert.equal(lines.filter((l) => l === ".clean-claude/.tmp/").length, 1);
-  assert.equal(lines.filter((l) => l === ".clean-claude/.state/").length, 1);
+  assert.equal(lines.filter((l) => l === ".housekeeper/.tmp/").length, 1);
+  assert.equal(lines.filter((l) => l === ".housekeeper/.state/").length, 1);
 });
 
 test("customised file is skipped and preserved; rerun writes nothing", () => {
   const root = newRoot();
   vendor(opts(root));
-  const f = join(root, ".clean-claude/packs/fastapi-x.md");
+  const f = join(root, ".housekeeper/packs/fastapi-x.md");
   writeFileSync(f, "edited");
   const r = vendor(opts(root));
-  assert.ok(r.skipped.includes(".clean-claude/packs/fastapi-x.md"));
+  assert.ok(r.skipped.includes(".housekeeper/packs/fastapi-x.md"));
   assert.equal(readFileSync(f, "utf8"), "edited");
   assert.deepEqual(r.written, []);
 });
@@ -83,13 +83,13 @@ test("unchanged second vendor writes nothing", () => {
 test("unknown pack ids throw and write nothing", () => {
   const root = newRoot();
   assert.throws(() => vendor(opts(root, ["fastapi-x", "nope"])), /nope/);
-  assert.ok(!existsSync(join(root, ".clean-claude")));
+  assert.ok(!existsSync(join(root, ".housekeeper")));
 });
 
 test("vendored cli runs", () => {
   const root = newRoot();
   vendor(opts(root));
-  const r = spawnSync("node", [join(root, ".clean-claude/bin/cli.mjs"), "approve", "--status", "--root", root], { encoding: "utf8" });
+  const r = spawnSync("node", [join(root, ".housekeeper/bin/cli.mjs"), "approve", "--status", "--root", root], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
 });
 
@@ -97,7 +97,7 @@ test("cli vendor prints JSON; unknown id exits 2", () => {
   const root = newRoot();
   const ok = spawnSync("node", [cli, "vendor", "--root", root, "--packs", "fastapi-x", "--packs-dir", packsDir], { encoding: "utf8" });
   assert.equal(ok.status, 0, ok.stderr);
-  assert.ok(JSON.parse(ok.stdout).written.includes(".clean-claude/packs/fastapi-x.md"));
+  assert.ok(JSON.parse(ok.stdout).written.includes(".housekeeper/packs/fastapi-x.md"));
   const bad = spawnSync("node", [cli, "vendor", "--root", root, "--packs", "zzz", "--packs-dir", packsDir], { encoding: "utf8" });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /zzz/);

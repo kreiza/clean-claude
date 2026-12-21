@@ -1,21 +1,21 @@
 ---
 name: clean-init
-description: Use when setting up clean-claude in a new or existing repository, or re-running setup after the stack changed - detects technologies, proposes the project profile, packs, checks and safeguards for approval, then writes them
+description: Use when setting up housekeeper in a new or existing repository, or re-running setup after the stack changed - detects technologies, proposes the project profile, packs, checks and safeguards for approval, then writes them
 ---
 
 # clean-init
 
-Set up `.clean-claude/` for this repository: a project profile, the packs that apply, mechanical checks, and safeguards for sensitive areas. **Propose first, write only after the human approves.** Before approval, write nothing inside the repo. Nothing here generates application code.
+Set up `.housekeeper/` for this repository: a project profile, the packs that apply, mechanical checks, and safeguards for sensitive areas. **Propose first, write only after the human approves.** Before approval, write nothing inside the repo. Nothing here generates application code.
 
 ## The CLI
 
 - **Before step 4 (vendoring)**, run the CLI from this skill's own copy: `node "<this skill's base directory>/scripts/cli.mjs"`, where the base directory is the one you loaded this SKILL.md from.
   - Below, `<cli>` means that command and `<skill>` means this skill's directory. Plugin packs live in `<skill>/packs/`.
-- **From step 4 on**, always use the vendored copy: `node .clean-claude/bin/cli.mjs`.
+- **From step 4 on**, always use the vendored copy: `node .housekeeper/bin/cli.mjs`.
 - Run every command from the repository root.
 
-**Permission prompts are expected.** On Claude Code the hook asks the human before file-tool edits and shell writes (`cp`, `mv`, `>`, `tee`, …) to `.clean-claude/safeguards.json`, `checks.json`, `bin/**`, `packs/**` or `baselines/**`. `ratchet --update` also asks the human; `vendor` doesn't. Let each prompt happen. Never route around it (another tool, a script, a temp file plus rename). If the human declines, stop and ask what to change.
-- **If a protected write is refused without a human decision** (a headless or non-interactive session can't answer prompts), don't stop the setup. Write that file's intended content to `.clean-claude/.tmp/pending/<same relative path>` (git-ignored), treat it as in place for the remaining steps (the profile, AGENTS.md, check runs that don't need it), and carry on. At the end, list every pending file with the one command that installs them all, e.g. `cp -R .clean-claude/.tmp/pending/. .clean-claude/`, followed by the baseline and `run-checks` commands still to run.
+**Permission prompts are expected.** On Claude Code the hook asks the human before file-tool edits and shell writes (`cp`, `mv`, `>`, `tee`, …) to `.housekeeper/safeguards.json`, `checks.json`, `bin/**`, `packs/**` or `baselines/**`. `ratchet --update` also asks the human; `vendor` doesn't. Let each prompt happen. Never route around it (another tool, a script, a temp file plus rename). If the human declines, stop and ask what to change.
+- **If a protected write is refused without a human decision** (a headless or non-interactive session can't answer prompts), don't stop the setup. Write that file's intended content to `.housekeeper/.tmp/pending/<same relative path>` (git-ignored), treat it as in place for the remaining steps (the profile, AGENTS.md, check runs that don't need it), and carry on. At the end, list every pending file with the one command that installs them all, e.g. `cp -R .housekeeper/.tmp/pending/. .housekeeper/`, followed by the baseline and `run-checks` commands still to run.
 
 ## Steps
 
@@ -28,7 +28,7 @@ Set up `.clean-claude/` for this repository: a project profile, the packs that a
 3. Compare each technology pack's frontmatter `versions` (in `<skill>/packs/<path>`) with the project's version.
 4. List the technologies `detect` can't report because no pack exists: languages, frameworks, ORMs and data or validation libraries. Skip minor utility dependencies.
 5. For each technology with no pack, or with a version outside the pack's `versions`, load `clean-research`.
-   - It drafts the pack in a temp directory outside the repo and validates it there. Nothing goes into `.clean-claude/packs/` until step 4.
+   - It drafts the pack in a temp directory outside the repo and validates it there. Nothing goes into `.housekeeper/packs/` until step 4.
    - A version outside a plugin pack's range gives a replacement pack: id `<plugin-id>-<major>-<minor>` of the project version (e.g. `fastapi-0-75`), with `replaces: fastapi`.
    - A technology with no plugin pack gets a plain id. It must not collide with a plugin pack id (check the `detect` output or `ls <skill>/packs/*/`).
 6. Run `<cli> review-docs --root .`. It prints `{"docs": [{path, area, reason}]}`: the project's own review guides, such as `docs/billing.md` or `security.md`. `area` is the area the file name suggests, or `null` for a generic guide. Also check AGENTS.md, CLAUDE.md and CONTRIBUTING.md for links to review guides the scan missed. Read each doc found.
@@ -65,7 +65,7 @@ Send a single message with these headings, then stop until the human approves or
      - **Mixed files stay out.** A file that holds one concern function among ordinary feature code (`crud.py` with `authenticate()` next to `create_item()`, a `utils.py` with one token helper) is not part of the area. Name those functions in the area's Conventions entry instead, so reviews of changes to them still apply the brief.
      - **Model and schema files aren't `migrations`.** The area is the migration scripts and their config. A model change shows up there as a new migration file anyway.
      - Aim for an area of a few files. More than ~10 files in one area, or any file that most features touch, means it's too broad: narrow it before proposing.
-   - Dry-run each proposed glob against `git ls-files` (or a file walk when there's no git). Show the matched files and the count per glob, so the human can narrow over-broad globs before anything is written. Files under `docs/clean-claude/` and `docs/superpowers/` never count as sensitive.
+   - Dry-run each proposed glob against `git ls-files` (or a file walk when there's no git). Show the matched files and the count per glob, so the human can narrow over-broad globs before anything is written. Files under `docs/housekeeper/` and `docs/superpowers/` never count as sensitive.
 7. **Checks to install**: each pack's `## Checks` entries, adapted to the project's runner (`uv run`, `poetry run`, `npx`), and marked as ratchet, native baseline or plain. Say which tools would be new dev dependencies.
    - **Lint rules follow the project's own config.** In an existing repo, keep its rule selection. Add only rules that catch a pack's `## LLM anti-patterns` or a bug class (e.g. `B` for mutable defaults, `FAST` for FastAPI, `DJ` for Django, `S201` for Flask). Don't add style families the project hasn't adopted (`SIM`, `RET`, `C4`, `PL*`, stylistic ESLint presets). Agents rewrite working code into denser forms to satisfy them, and readability gets worse.
 
@@ -73,31 +73,31 @@ Apply the human's edits. Re-send only the parts that changed.
 
 ### 4. Vendor
 
-1. Write each approved `clean-research` draft to `.clean-claude/packs/<id>.md`. On Claude Code this raises the permission prompt.
+1. Write each approved `clean-research` draft to `.housekeeper/packs/<id>.md`. On Claude Code this raises the permission prompt.
 2. Run `<cli> vendor --root . --packs <ids>`. `<ids>` is comma-separated with no spaces, e.g. `--packs principles,backend-service,fastapi,billing`.
    - List only approved **plugin** pack ids, `principles` included. `extends` ancestors are added automatically.
-   - Never list packs written by `clean-research`: they're already in `.clean-claude/packs/`, and an id vendor doesn't know makes it exit 2 with `unknown pack ids`.
+   - Never list packs written by `clean-research`: they're already in `.housekeeper/packs/`, and an id vendor doesn't know makes it exit 2 with `unknown pack ids`.
    - Never list a plugin pack that a researched pack `replaces`. If another approved pack `extends` it, vendor adds it back as an ancestor: tell the human, and keep only the replacement in the profile's Packs table.
-   - It prints `{"written": [...], "skipped": [...]}` and adds `.clean-claude/.state/` to `.gitignore`.
+   - It prints `{"written": [...], "skipped": [...]}` and adds `.housekeeper/.state/` to `.gitignore`.
 3. `vendor` never overwrites a differing file; it reports it in `skipped`. For **each** skipped file:
    - Show `diff -u <existing> <source>`. The source is `<skill>/scripts/<name>` for `bin/`, and `<skill>/packs/<path>` for `packs/`.
    - Ask whether to overwrite it. Default to keep: a differing pack is usually a project customisation or a `clean-research` result.
    - On yes, `cp <source> <existing>`. On Claude Code this raises the permission prompt.
-4. Run `node .clean-claude/bin/cli.mjs check-packs .clean-claude/packs`. It must print `ok: N packs`. Fix any pack errors before going on.
+4. Run `node .housekeeper/bin/cli.mjs check-packs .housekeeper/packs`. It must print `ok: N packs`. Fix any pack errors before going on.
 
 ### 5. Write the config
 
-- `.clean-claude/profile.md` from [templates/profile.md](templates/profile.md). Fill every section from the approved proposal and delete the `<!-- -->` hints.
+- `.housekeeper/profile.md` from [templates/profile.md](templates/profile.md). Fill every section from the approved proposal and delete the `<!-- -->` hints.
   - The Packs table lists a replacement pack (`fastapi-0-75`) in place of the plugin pack it replaces. `clean-work` loads packs from this table, so the original is never loaded.
   - "Applies to" defaults to the pack's `applies` (from `detect`), narrowed to the paths where that technology lives in this repo. In a monorepo scope it, e.g. the react pack to `web/**/*.tsx`, not every `.tsx`.
   - Add a `## Research notes` line per researched pack: `<id> (<range>): <source links>`.
-- `.clean-claude/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id or the custom area's id, and `paths` holds root-relative globs. `brief` is `.clean-claude/packs/<id>.md` for a pack area, the doc's path for a custom area, or a list with the project doc first (`["docs/billing.md", ".clean-claude/packs/billing.md"]`). Project docs stay where they are; don't copy them into `.clean-claude/`. Once listed, the hook asks the human before any edit to them. With no areas, write `{"areas": []}`.
-- `.clean-claude/checks.json`, shaped like [templates/checks.json](templates/checks.json). Each check has `name` and `cmd` (an argv array, no shell), plus `baseline` (`.clean-claude/baselines/<name>.json`) for ratchet checks. With no checks, write `{"checks": []}`. `run-checks` exits 2 if the file is missing.
+- `.housekeeper/safeguards.json`, shaped like [templates/safeguards.json](templates/safeguards.json). One entry per approved area: `id` is the area pack id or the custom area's id, and `paths` holds root-relative globs. `brief` is `.housekeeper/packs/<id>.md` for a pack area, the doc's path for a custom area, or a list with the project doc first (`["docs/billing.md", ".housekeeper/packs/billing.md"]`). Project docs stay where they are; don't copy them into `.housekeeper/`. Once listed, the hook asks the human before any edit to them. With no areas, write `{"areas": []}`.
+- `.housekeeper/checks.json`, shaped like [templates/checks.json](templates/checks.json). Each check has `name` and `cmd` (an argv array, no shell), plus `baseline` (`.housekeeper/baselines/<name>.json`) for ratchet checks. With no checks, write `{"checks": []}`. `run-checks` exits 2 if the file is missing.
 - Compose the checks from the approved packs' `## Checks`: one entry per tool per project root.
   - Entries with the same name from several packs are one entry. A pack that says "replace X" removes X.
   - Where a pack shows two `cmd` forms (e.g. `./mvnw` and `./gradlew`), pick the one that matches the project's build tool. Packs show the bare tool; prefix the project's runner (`uv run`, `poetry run`, `npx`) as in step 3.
   - In a polyglot repo or monorepo, suffix the name per root or ecosystem (`archunit-jvm`, `eslint-web`), each with its own baseline. `run-checks` exits 2 on a repeated name or baseline.
-- **Ratchet** suits tools that print `file:line[:col]: CODE message` (`format: lines`, e.g. `ruff check --output-format concise`), SARIF 2.1.0 (`format: sarif`, read from stdout or from a `report` file under `.clean-claude/.tmp/`) or ESLint JSON (`format: eslint-json`). Other tools run as plain checks, using their native baseline for existing violations (import-linter `ignored_imports`; `ignore_imports` before 2.18).
+- **Ratchet** suits tools that print `file:line[:col]: CODE message` (`format: lines`, e.g. `ruff check --output-format concise`), SARIF 2.1.0 (`format: sarif`, read from stdout or from a `report` file under `.housekeeper/.tmp/`) or ESLint JSON (`format: eslint-json`). Other tools run as plain checks, using their native baseline for existing violations (import-linter `ignored_imports`; `ignore_imports` before 2.18).
 
 ### 6. Native tool config
 
@@ -109,12 +109,12 @@ Apply the human's edits. Re-send only the parts that changed.
 ### 7. Baselines (existing repos only)
 
 1. For each check with a `baseline`, run its `cmd` through the ratchet, with `--format` and `--report` copied from that `checks.json` entry (leave out the ones the entry doesn't have):
-   `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] --update -- <cmd...>`
+   `node .housekeeper/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] --update -- <cmd...>`
    On Claude Code each one raises a permission prompt. It prints `baseline written: <path> (N keys)`. The ratchet refuses flags that contradict the entry.
    - Exit 2 with "tool failed and produced no parseable violations" (`format: lines`) means the tool isn't installed, or its output isn't `file:line: CODE`. Fix the command, or make it a plain check.
    - For `sarif` or `eslint-json`, "cannot parse" or "no report written" means the tool's output flag or the `report` path is wrong: the tool must write SARIF/ESLint JSON to stdout or to exactly the `report` file. Fix the flag or path; don't switch the check to `lines`.
 2. For native-baseline checks, run the tool and add each existing violation to its ignore list (import-linter `ignored_imports`, one line each; `ignore_imports` before 2.18).
-3. Run `node .clean-claude/bin/cli.mjs run-checks`. It must exit 0, with every line `PASS`. If a plain check fails on existing code, give it a native baseline or a ratchet, or drop it with the human's agreement. Never silently delete rules to get green.
+3. Run `node .housekeeper/bin/cli.mjs run-checks`. It must exit 0, with every line `PASS`. If a plain check fails on existing code, give it a native baseline or a ratchet, or drop it with the human's agreement. Never silently delete rules to get green.
 
 ### 8. Agent instruction files
 
@@ -129,7 +129,7 @@ Apply the human's edits. Re-send only the parts that changed.
 
 ### 9. Where checks run
 
-1. **Ask the human** where `node .clean-claude/bin/cli.mjs run-checks` should run: pre-commit hook, CI step, both, or neither.
+1. **Ask the human** where `node .housekeeper/bin/cli.mjs run-checks` should run: pre-commit hook, CI step, both, or neither.
    - If `.pre-commit-config.yaml` exists, the default is the pre-commit hook. Otherwise there is no default: ask.
 2. **Pre-commit hook, with the pre-commit framework** (`.pre-commit-config.yaml` exists):
    - Append the local hook entry from [templates/pre-commit-hook.yaml](templates/pre-commit-hook.yaml) under `repos:`. Indent the entry to match the existing `repos:` entries.
@@ -138,24 +138,24 @@ Apply the human's edits. Re-send only the parts that changed.
    - If `.git/hooks/pre-commit` already exists, show it and ask. Never overwrite it silently.
    - Install it as `.git/hooks/pre-commit` and make it executable (`chmod +x`).
    - Tell the human that `.git/hooks` isn't committed, so each clone needs this step again. Offer to add a one-line note to the README.
-4. **CI step:** clean-claude writes no pipeline files.
-   - Print the single command to add to the project's pipeline (Jenkins, GitHub Actions, GitLab or another): `node .clean-claude/bin/cli.mjs run-checks`. It needs Node ≥ 18 plus the project's tools.
-   - If you detect the CI the repo uses, add a one-line example for it, e.g. GitHub Actions `- run: node .clean-claude/bin/cli.mjs run-checks`, GitLab `script: [node .clean-claude/bin/cli.mjs run-checks]`, Jenkins `sh 'node .clean-claude/bin/cli.mjs run-checks'`.
+4. **CI step:** housekeeper writes no pipeline files.
+   - Print the single command to add to the project's pipeline (Jenkins, GitHub Actions, GitLab or another): `node .housekeeper/bin/cli.mjs run-checks`. It needs Node ≥ 18 plus the project's tools.
+   - If you detect the CI the repo uses, add a one-line example for it, e.g. GitHub Actions `- run: node .housekeeper/bin/cli.mjs run-checks`, GitLab `script: [node .housekeeper/bin/cli.mjs run-checks]`, Jenkins `sh 'node .housekeeper/bin/cli.mjs run-checks'`.
 
 ### 10. Summary and commit
 
 - Show `git status --short` and a one-line purpose for each new or changed file.
-- Commit only if the human agrees. Stage the files by name, not `git add -A`, using the message `chore: set up clean-claude`.
+- Commit only if the human agrees. Stage the files by name, not `git add -A`, using the message `chore: set up housekeeper`.
 
 ## Re-running on an initialised repo
 
 Run the same steps against what exists:
 
-- An existing replacement pack in `.clean-claude/packs/` (with `replaces:` and a `versions` range that covers the project's version) satisfies step 1.5, so don't research it again.
+- An existing replacement pack in `.housekeeper/packs/` (with `replaces:` and a `versions` range that covers the project's version) satisfies step 1.5, so don't research it again.
 - Step 3 proposes only changes to the current profile, packs, areas and checks.
 - Every write shows a diff first.
 - Step 4 reports changed plugin scripts or packs as `skipped`. Handle them as in step 4.
-- For each vendored pack in `.clean-claude/packs/` that has a plugin pack with the same id, compare their `checked` dates. If the plugin's copy is newer, show the human the diff between the two and offer to update the vendored pack. Vendored packs are protected files, so on Claude Code the hook asks before the write; expect the prompt and don't route around it. Packs written by `clean-research` (with `replaces:` or no plugin counterpart) are not compared.
+- For each vendored pack in `.housekeeper/packs/` that has a plugin pack with the same id, compare their `checked` dates. If the plugin's copy is newer, show the human the diff between the two and offer to update the vendored pack. Vendored packs are protected files, so on Claude Code the hook asks before the write; expect the prompt and don't route around it. Packs written by `clean-research` (with `replaces:` or no plugin counterpart) are not compared.
 - Re-record a baseline only when the human asks. If `ratchet --update` prints `WARNING: baseline increased`, show it to the human.
 
 ## Empty repository

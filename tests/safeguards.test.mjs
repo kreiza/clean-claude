@@ -8,14 +8,14 @@ import { spawnSync } from "node:child_process";
 import { findProjectRoot, loadSafeguards, matchSensitive } from "../skills/clean-init/scripts/safeguards.mjs";
 
 const cli = fileURLToPath(new URL("../skills/clean-init/scripts/cli.mjs", import.meta.url));
-const CFG = { areas: [{ id: "billing", paths: ["app/billing/**", "app/**/payments*.py"], brief: ".clean-claude/packs/billing.md" }] };
+const CFG = { areas: [{ id: "billing", paths: ["app/billing/**", "app/**/payments*.py"], brief: ".housekeeper/packs/billing.md" }] };
 let root;
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), "cc-sg-"));
-  mkdirSync(join(root, ".clean-claude"));
+  mkdirSync(join(root, ".housekeeper"));
   mkdirSync(join(root, "app", "billing"), { recursive: true });
-  writeFileSync(join(root, ".clean-claude", "safeguards.json"), JSON.stringify(CFG));
+  writeFileSync(join(root, ".housekeeper", "safeguards.json"), JSON.stringify(CFG));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -46,8 +46,8 @@ test("loadSafeguards: missing file gives empty areas", () => {
 
 test("loadSafeguards throws SafeguardsError on bad JSON or missing areas, with path", () => {
   const r = mkdtempSync(join(tmpdir(), "cc-bad-"));
-  mkdirSync(join(r, ".clean-claude"));
-  const f = join(r, ".clean-claude", "safeguards.json");
+  mkdirSync(join(r, ".housekeeper"));
+  const f = join(r, ".housekeeper", "safeguards.json");
   writeFileSync(f, "{");
   assert.throws(() => loadSafeguards(r), (e) => e.name === "SafeguardsError" && e.message.includes(f));
   writeFileSync(f, "{}");
@@ -65,7 +65,7 @@ test("cli exits 2 outside a project", () => {
   const cwd = mkdtempSync(join(tmpdir(), "cc-cwd-"));
   const r = spawnSync("node", [cli, "sensitive", "x"], { encoding: "utf8", cwd });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /not a clean-claude project/);
+  assert.match(r.stderr, /not a housekeeper project/);
   rmSync(cwd, { recursive: true });
 });
 
@@ -90,8 +90,8 @@ test("matchSensitive resolves symlinks (symlinked root, real root, in-repo link)
 
 test("loadSafeguards rejects malformed areas with SafeguardsError and path", () => {
   const r = mkdtempSync(join(tmpdir(), "cc-mal-"));
-  mkdirSync(join(r, ".clean-claude"));
-  const f = join(r, ".clean-claude", "safeguards.json");
+  mkdirSync(join(r, ".housekeeper"));
+  const f = join(r, ".housekeeper", "safeguards.json");
   const bad = [null, 5, [], {paths: [], brief: "b"}, {id: "", paths: [], brief: "b"}, {id: "a", paths: "x", brief: "b"}, {id: "a", paths: [1], brief: "b"}, {id: "a", paths: [], brief: 3}, {id: "a", paths: [], brief: []}, {id: "a", paths: [], brief: ["docs/a.md", 3]}];
   for (const a of bad) {
     writeFileSync(f, JSON.stringify({ areas: [a] }));
@@ -102,9 +102,9 @@ test("loadSafeguards rejects malformed areas with SafeguardsError and path", () 
 
 test("loadSafeguards accepts a list of briefs, project doc first", () => {
   const r = mkdtempSync(join(tmpdir(), "cc-briefs-"));
-  mkdirSync(join(r, ".clean-claude"));
-  const area = { id: "security", paths: ["app/auth/**"], brief: ["security.md", ".clean-claude/packs/auth.md"] };
-  writeFileSync(join(r, ".clean-claude", "safeguards.json"), JSON.stringify({ areas: [area] }));
+  mkdirSync(join(r, ".housekeeper"));
+  const area = { id: "security", paths: ["app/auth/**"], brief: ["security.md", ".housekeeper/packs/auth.md"] };
+  writeFileSync(join(r, ".housekeeper", "safeguards.json"), JSON.stringify({ areas: [area] }));
   assert.deepEqual(loadSafeguards(r).areas[0].brief, area.brief);
   assert.deepEqual(matchSensitive(r, "app/auth/login.py", loadSafeguards(r)), ["security"]);
   rmSync(r, { recursive: true });

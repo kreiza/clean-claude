@@ -12,21 +12,21 @@ const scripts = fileURLToPath(new URL("../skills/clean-init/scripts/", import.me
 
 const eslintScript = 'console.log(JSON.stringify([{filePath:require("path").join(process.cwd(),"src/a.ts"),messages:[{ruleId:"no-restricted-imports"}]}])); process.exit(1)';
 const sarifDoc = JSON.stringify({ version: "2.1.0", runs: [{ results: [{ ruleId: "G101", locations: [{ physicalLocation: { artifactLocation: { uri: "pkg/a.go" } } }] }] }] });
-const sarifScript = `const fs=require("fs");fs.mkdirSync(".clean-claude/.tmp",{recursive:true});fs.writeFileSync(".clean-claude/.tmp/gosec.sarif",${JSON.stringify(sarifDoc)});process.exit(1)`;
+const sarifScript = `const fs=require("fs");fs.mkdirSync(".housekeeper/.tmp",{recursive:true});fs.writeFileSync(".housekeeper/.tmp/gosec.sarif",${JSON.stringify(sarifDoc)});process.exit(1)`;
 const checks = [
-  { name: "eslint", cmd: [process.execPath, "-e", eslintScript], baseline: ".clean-claude/baselines/eslint.json", format: "eslint-json" },
-  { name: "gosec", cmd: [process.execPath, "-e", sarifScript], baseline: ".clean-claude/baselines/gosec.json", format: "sarif", report: ".clean-claude/.tmp/gosec.sarif" },
+  { name: "eslint", cmd: [process.execPath, "-e", eslintScript], baseline: ".housekeeper/baselines/eslint.json", format: "eslint-json" },
+  { name: "gosec", cmd: [process.execPath, "-e", sarifScript], baseline: ".housekeeper/baselines/gosec.json", format: "sarif", report: ".housekeeper/.tmp/gosec.sarif" },
 ];
 
 function setup() {
   const root = mkdtempSync(join(tmpdir(), "cc-ratchet-e2e-"));
   const v = spawnSync(process.execPath, [join(scripts, "cli.mjs"), "vendor", "--root", root, "--packs", "principles"], { encoding: "utf8" });
   assert.equal(v.status, 0, v.stderr);
-  mkdirSync(join(root, ".clean-claude"), { recursive: true });
-  writeFileSync(join(root, ".clean-claude/checks.json"), JSON.stringify({ checks }));
+  mkdirSync(join(root, ".housekeeper"), { recursive: true });
+  writeFileSync(join(root, ".housekeeper/checks.json"), JSON.stringify({ checks }));
   return root;
 }
-const cli = (root, args) => spawnSync(process.execPath, [".clean-claude/bin/cli.mjs", ...args], { encoding: "utf8", cwd: root });
+const cli = (root, args) => spawnSync(process.execPath, [".housekeeper/bin/cli.mjs", ...args], { encoding: "utf8", cwd: root });
 
 // `ratchet --baseline <baseline> [--format <format>] [--report <report>] [--update] -- <cmd...>`, values from the entry
 const documented = (c) => [
@@ -75,7 +75,7 @@ test("ratchet refuses flags that contradict the checks.json entry", () => {
     const wrongFormat = cli(root, ["ratchet", "--baseline", eslint.baseline, "--format", "lines", "--update", "--", ...eslint.cmd]);
     assert.equal(wrongFormat.status, 2);
     assert.match(wrongFormat.stderr, /--format lines contradicts checks\.json entry "eslint" \(format eslint-json\)/);
-    const wrongReport = cli(root, ["ratchet", "--baseline", gosec.baseline, "--format", "sarif", "--report", ".clean-claude/.tmp/other.sarif", "--update", "--", ...gosec.cmd]);
+    const wrongReport = cli(root, ["ratchet", "--baseline", gosec.baseline, "--format", "sarif", "--report", ".housekeeper/.tmp/other.sarif", "--update", "--", ...gosec.cmd]);
     assert.equal(wrongReport.status, 2);
     assert.match(wrongReport.stderr, /--report .*contradicts checks\.json entry "gosec"/);
   } finally {

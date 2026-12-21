@@ -1,7 +1,7 @@
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, join } from "node:path";
 import { toPosix } from "./glob.mjs";
 import { findProjectRoot, loadSafeguards, matchSensitive, relativePaths, briefPaths, SafeguardsError } from "./safeguards.mjs";
 import { readApproval, clearApproval, isCovered, STATE_DIR } from "./approval.mjs";
@@ -11,30 +11,30 @@ const STATE_REASON = 'Approval state can only be written by the human-approved "
 const WRITE_TOKENS = [">", "tee ", "sed -i", "mv ", "cp ", "rm ", "truncate "];
 
 const PROTECTED_REASON =
-  "This is a clean-claude protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
+  "This is a housekeeper protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
 const RATCHET_REASON =
-  "clean-claude baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
+  "housekeeper baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
 const REMOVE_CONFIG_REASON =
-  "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
+  "Deleting or moving housekeeper config (.housekeeper/) disables safeguards for this repository. The human must approve this.";
 const SETTINGS_REASON =
-  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
+  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable housekeeper safeguards. The human must review this change.";
 const BRIEF_REASON =
-  "This is a project review doc used as a clean-claude safeguard brief. Changing it changes what the review checks. The human must review this change.";
-const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
-const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
-const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
+  "This is a project review doc used as a housekeeper safeguard brief. Changing it changes what the review checks. The human must review this change.";
+const NO_VERIFY_REASON = "Skipping housekeeper's pre-commit checks needs human approval.";
+const PROTECTED_BASH_HINTS = [".housekeeper/bin", "safeguards.json", "checks.json", ".housekeeper/packs", ".housekeeper/baselines"];
+const STATE_BASH_HINTS = [".housekeeper/.state", ".state/", "approval.json", "writeapproval"];
 // Only these exact, side-effect-free forms skip the approval prompt.
 const SAFE_APPROVE_RE = /^node\s+[^\s;&|"'`$<>()\\#]*cli\.mjs\s+approve\s+--(?:status|clear)(?:\s+--root\s+[^\s;&|"'`$<>()\\#]+)?$/;
 
 const isProtected = (relRaw) => {
   const rel = relRaw.toLowerCase();
-  return rel === ".clean-claude/safeguards.json" ||
-  rel === ".clean-claude/checks.json" ||
-  [".clean-claude/bin/", ".clean-claude/packs/", ".clean-claude/baselines/"].some((p) => rel.startsWith(p));
+  return rel === ".housekeeper/safeguards.json" ||
+  rel === ".housekeeper/checks.json" ||
+  [".housekeeper/bin/", ".housekeeper/packs/", ".housekeeper/baselines/"].some((p) => rel.startsWith(p));
 };
 
 // Plan and spec docs are never in a sensitive area: the safeguard flow itself writes them.
-const EXEMPT_DOC_DIRS = ["docs/clean-claude/", "docs/superpowers/"];
+const EXEMPT_DOC_DIRS = ["docs/housekeeper/", "docs/superpowers/"];
 const isExemptDoc = (root, file) => {
   const rels = relativePaths(root, file);
   return rels.length > 0 && rels.every((r) => EXEMPT_DOC_DIRS.some((d) => r.toLowerCase().startsWith(d)));
@@ -53,14 +53,33 @@ const decide = (permissionDecision, permissionDecisionReason) => ({
   hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason },
 });
 
-export function sessionStart({ cwd, source } = {}) {
+const PLUGIN_SCRIPTS = dirname(fileURLToPath(import.meta.url));
+
+// Scripts in the repo's vendored .housekeeper/bin/ that differ from, or are missing next to, the running plugin's.
+function outdatedScripts(root, scriptsDir) {
+  const bin = join(root, ".housekeeper", "bin");
+  if (!existsSync(bin) || resolve(scriptsDir) === resolve(bin)) return [];
+  return readdirSync(scriptsDir)
+    .filter((f) => f.endsWith(".mjs"))
+    .sort()
+    .filter((f) => !existsSync(join(bin, f)) || !readFileSync(join(bin, f)).equals(readFileSync(join(scriptsDir, f))));
+}
+
+export function sessionStart({ cwd, source, scriptsDir = PLUGIN_SCRIPTS } = {}) {
   const root = findProjectRoot(cwd ?? process.cwd());
+  if (!root) {
+    return context(
+      "housekeeper is installed. If the user starts substantial work in a repository without .housekeeper/, offer to run the clean-init skill once.",
+    );
+  }
   // Approvals end with the session; resume, clear and compact continue it.
-  if (root && source === "startup") clearApproval(root);
+  if (source === "startup") clearApproval(root);
+  const outdated = outdatedScripts(root, scriptsDir);
+  const update = outdated.length
+    ? ` This repo's .housekeeper/bin/ scripts differ from the installed housekeeper plugin (${outdated.join(", ")}). Tell the user once and offer to re-run the clean-init skill to review the update.`
+    : "";
   return context(
-    root
-      ? "This repository uses clean-claude. Before planning or writing code, load the using-clean-claude skill and follow .clean-claude/profile.md."
-      : "clean-claude is installed. If the user starts substantial work in a repository without .clean-claude/, offer to run the clean-init skill once.",
+    `This repository uses housekeeper. Before planning or writing code, load the using-housekeeper skill and follow .housekeeper/profile.md.${update}`,
   );
 }
 
@@ -89,7 +108,7 @@ function fileToolDecision(root, input, file, now) {
   const { safeguards, error } = loadOrError(root);
   if (protectedTarget) return decide("ask", PROTECTED_REASON);
   if (error) {
-    return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
+    return decide("deny", `housekeeper safeguards.json is invalid (${error}). Fix it before editing other files.`);
   }
   const briefs = briefPaths(safeguards).map((b) => b.toLowerCase());
   if (relativePaths(root, file).some((r) => briefs.includes(r.toLowerCase()))) return decide("ask", BRIEF_REASON);
@@ -171,10 +190,10 @@ function bashDecision(root, input, now) {
   const asks = [];
   if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
     asks.push(
-      `clean-claude approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
+      `housekeeper approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
     );
   }
-  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".clean-claude")) asks.push(REMOVE_CONFIG_REASON);
+  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".housekeeper")) asks.push(REMOVE_CONFIG_REASON);
   if (/cli\.mjs/.test(norm) && /\bratchet\b/.test(norm) && /--update\b/.test(norm)) asks.push(RATCHET_REASON);
   if (skipsHooks(cmd.toLowerCase())) asks.push(NO_VERIFY_REASON);
   const deny = bashDenyReason(root, norm, now);
@@ -242,7 +261,7 @@ export function main(argv, stdin) {
     const out = handler(input);
     if (out) process.stdout.write(JSON.stringify(out) + "\n");
   } catch (e) {
-    process.stderr.write(`clean-claude hook error: ${e.message}\n`);
+    process.stderr.write(`housekeeper hook error: ${e.message}\n`);
   }
   return 0;
 }

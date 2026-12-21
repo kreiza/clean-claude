@@ -1,12 +1,12 @@
 # Safeguards and approval
 
-Sensitive areas (billing, auth, migrations, deploy, personal data, or your own) are listed in `.clean-claude/safeguards.json`. Each has paths and a **brief**: the checklist the reviewer goes through.
+Sensitive areas (billing, auth, migrations, deploy, personal data, or your own) are listed in `.housekeeper/safeguards.json`. Each has paths and a **brief**: the checklist the reviewer goes through.
 
 ## Briefs
 
-- **A pack brief** is the `## Review brief` section of an area pack, e.g. `.clean-claude/packs/billing.md`.
+- **A pack brief** is the `## Review brief` section of an area pack, e.g. `.housekeeper/packs/billing.md`.
 - **A project doc** is your own review guide, e.g. `docs/billing.md` or `security.md`. Init finds these and proposes them. It's read whole, and it wins over a pack.
-- An area can have both: `"brief": ["docs/billing.md", ".clean-claude/packs/billing.md"]`. Your doc comes first. Pack items it contradicts are skipped.
+- An area can have both: `"brief": ["docs/billing.md", ".housekeeper/packs/billing.md"]`. Your doc comes first. Pack items it contradicts are skipped.
 - A doc with no matching pack becomes a custom area (`security`, `payments-provider`…).
 
 ## How approval works
@@ -23,17 +23,17 @@ If an approved superpowers plan already lists the area and its review, that appr
 
 These always prompt you, whatever has been approved:
 
-- edits to `.clean-claude/safeguards.json`, `checks.json`, `bin/`, `packs/` and `baselines/`;
+- edits to `.housekeeper/safeguards.json`, `checks.json`, `bin/`, `packs/` and `baselines/`;
 - edits to your project review docs used as briefs (e.g. `docs/billing.md`), so an agent can't weaken the checklist before the review;
 - `ratchet --update`, which changes the recorded baseline;
 - `git commit` or `git push` with `--no-verify` (or `git commit -n`).
 
 ## Where checks run
 
-`node .clean-claude/bin/cli.mjs run-checks` runs every check. Init asks where it should run:
+`node .housekeeper/bin/cli.mjs run-checks` runs every check. Init asks where it should run:
 
 - **Pre-commit hook**: the default when the repo uses the [pre-commit](https://pre-commit.com) framework. Without it, init offers a plain `.git/hooks/pre-commit`. That file isn't committed, so each clone installs it again.
-- **CI**: add the one command to any pipeline (GitHub Actions, GitLab, Jenkins…). clean-claude writes no pipeline files.
+- **CI**: add the one command to any pipeline (GitHub Actions, GitLab, Jenkins…). housekeeper writes no pipeline files.
 - Both, or neither.
 
 ## Limits
@@ -41,5 +41,5 @@ These always prompt you, whatever has been approved:
 - Shell enforcement is a best-effort substring check. A determined model can get past it with variable expansion or by running a script. Checks and human review are the backstop.
 - The hook doesn't cover MCP filesystem tools.
 - Off Claude Code, safeguards and approvals are instructions plus checks, not enforced.
-- Approvals live locally in `.clean-claude/.state/` (gitignored).
+- Approvals live locally in `.housekeeper/.state/` (gitignored).
 - Planned: CI-side safeguards for non-Claude agents, such as flagging PRs that touch sensitive areas or generating CODEOWNERS.

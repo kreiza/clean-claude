@@ -131,8 +131,8 @@ public class ArchitectureTests
     <Nullable>enable</Nullable>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(CleanClaudeSarif)' == 'true'">
-    <ErrorLog>$(MSBuildThisFileDirectory).clean-claude/.tmp/$(MSBuildProjectName).sarif,version=2.1</ErrorLog>
+  <PropertyGroup Condition="'$(HousekeeperSarif)' == 'true'">
+    <ErrorLog>$(MSBuildThisFileDirectory).housekeeper/.tmp/$(MSBuildProjectName).sarif,version=2.1</ErrorLog>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" PrivateAssets="all" />
@@ -141,7 +141,7 @@ public class ArchitectureTests
 ```
 
 ```json
-{ "name": "roslyn-api", "cmd": ["dotnet", "build", "src/MyApp.Api/MyApp.Api.csproj", "--no-incremental", "-p:CleanClaudeSarif=true"], "baseline": ".clean-claude/baselines/roslyn-api.json", "format": "sarif", "report": ".clean-claude/.tmp/MyApp.Api.sarif" }
+{ "name": "roslyn-api", "cmd": ["dotnet", "build", "src/MyApp.Api/MyApp.Api.csproj", "--no-incremental", "-p:HousekeeperSarif=true"], "baseline": ".housekeeper/baselines/roslyn-api.json", "format": "sarif", "report": ".housekeeper/.tmp/MyApp.Api.sarif" }
 ```
 
 - Set `ErrorLog` in `Directory.Build.props`, not as `-p:ErrorLog=...`: a relative path resolves against each project's directory, MSBuild splits `-p:` values at commas (so `,version=2.1` is lost unless escaped as `%2C`), and every project would overwrite one file.

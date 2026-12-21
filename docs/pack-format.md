@@ -24,7 +24,7 @@ detect:
 
 | Field | Rules |
 |---|---|
-| `id` | Required. kebab-case. Must equal the file name without `.md`. **Globally unique**: vendoring flattens packs to `.clean-claude/packs/<id>.md`, so two packs with one id collide even in different subdirectories. |
+| `id` | Required. kebab-case. Must equal the file name without `.md`. **Globally unique**: vendoring flattens packs to `.housekeeper/packs/<id>.md`, so two packs with one id collide even in different subdirectories. |
 | `layer` | Required. `universal`, `domain`, `technology` or `area`. |
 | `summary` | Required. One line. |
 | `kind` | Technology only, required: `language`, `framework` or `library`. |
@@ -95,7 +95,7 @@ Each is a `## ` heading in the body, spelled exactly.
 
 ## Composition order
 
-Selected packs are expanded through `extends` (transitively), then ordered by layer (`universal`, `domain`, `technology`, `area`), then by `extends` depth (a pack after the packs it extends), then by id. Later packs are more specific. Project files in `.clean-claude/` beat all of them.
+Selected packs are expanded through `extends` (transitively), then ordered by layer (`universal`, `domain`, `technology`, `area`), then by `extends` depth (a pack after the packs it extends), then by id. Later packs are more specific. Project files in `.housekeeper/` beat all of them.
 
 ## Examples
 

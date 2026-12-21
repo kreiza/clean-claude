@@ -9,19 +9,19 @@ import { sessionStart, preToolUse } from "../skills/clean-init/scripts/hook.mjs"
 import { writeApproval, readApproval, APPROVAL_TTL_MS } from "../skills/clean-init/scripts/approval.mjs";
 
 const hook = fileURLToPath(new URL("../skills/clean-init/scripts/hook.mjs", import.meta.url));
-const CFG = { areas: [{ id: "billing", paths: ["app/billing/**", "app/**/payments*.py"], brief: ".clean-claude/packs/billing.md" }] };
+const CFG = { areas: [{ id: "billing", paths: ["app/billing/**", "app/**/payments*.py"], brief: ".housekeeper/packs/billing.md" }] };
 let root;
 const NOW = 1_700_000_000_000;
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), "cc-hook-"));
-  mkdirSync(join(root, ".clean-claude"));
+  mkdirSync(join(root, ".housekeeper"));
   mkdirSync(join(root, "app", "billing"), { recursive: true });
-  writeFileSync(join(root, ".clean-claude", "safeguards.json"), JSON.stringify(CFG));
+  writeFileSync(join(root, ".housekeeper", "safeguards.json"), JSON.stringify(CFG));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
-const reset = () => rmSync(join(root, ".clean-claude", ".state"), { recursive: true, force: true });
+const reset = () => rmSync(join(root, ".housekeeper", ".state"), { recursive: true, force: true });
 const edit = (file, extra = {}, opts) =>
   preToolUse({ cwd: root, tool_name: "Edit", tool_input: { file_path: file, ...extra } }, opts);
 const bash = (command) => preToolUse({ cwd: root, tool_name: "Bash", tool_input: { command } }, { now: NOW });
@@ -29,7 +29,7 @@ const decision = (r) => r?.hookSpecificOutput.permissionDecision;
 const reason = (r) => r.hookSpecificOutput.permissionDecisionReason;
 
 test("sessionStart context depends on project root", () => {
-  assert.match(sessionStart({ cwd: root }).hookSpecificOutput.additionalContext, /uses clean-claude/);
+  assert.match(sessionStart({ cwd: root }).hookSpecificOutput.additionalContext, /uses housekeeper/);
   const none = mkdtempSync(join(tmpdir(), "cc-hook-none-"));
   const out = sessionStart({ cwd: none }).hookSpecificOutput;
   assert.equal(out.hookEventName, "SessionStart");
@@ -59,27 +59,27 @@ test("non-sensitive edit allowed; notebook_path and no root handled", () => {
 });
 
 test("state dir is protected, including via symlinked paths", () => {
-  assert.equal(decision(edit(".clean-claude/.state/approval.json")), "deny");
-  assert.equal(decision(edit(join(root, ".clean-claude", ".state", "approval.json"))), "deny");
+  assert.equal(decision(edit(".housekeeper/.state/approval.json")), "deny");
+  assert.equal(decision(edit(join(root, ".housekeeper", ".state", "approval.json"))), "deny");
   const link = join(tmpdir(), `cc-hook-link-${process.pid}`);
   symlinkSync(root, link);
   try {
-    assert.equal(decision(edit(join(link, ".clean-claude", ".state", "approval.json"))), "deny");
+    assert.equal(decision(edit(join(link, ".housekeeper", ".state", "approval.json"))), "deny");
   } finally {
     rmSync(link, { force: true });
   }
 });
 
 test("invalid safeguards.json fails closed except for itself", () => {
-  const f = join(root, ".clean-claude", "safeguards.json");
+  const f = join(root, ".housekeeper", "safeguards.json");
   writeFileSync(f, "{not json");
   try {
     const r = edit("app/users.py");
     assert.equal(decision(r), "deny");
     assert.match(reason(r), /invalid/);
-    assert.equal(decision(edit(".clean-claude/safeguards.json")), "ask");
-    assert.equal(decision(bash("echo x > .clean-claude/.state/approval.json")), "deny");
-    assert.equal(decision(bash("node .clean-claude/bin/cli.mjs approve --plan p.md --areas billing")), "ask");
+    assert.equal(decision(edit(".housekeeper/safeguards.json")), "ask");
+    assert.equal(decision(bash("echo x > .housekeeper/.state/approval.json")), "deny");
+    assert.equal(decision(bash("node .housekeeper/bin/cli.mjs approve --plan p.md --areas billing")), "ask");
     assert.equal(bash("sed -i '' s/a/b/ app/billing/charge.py"), null);
   } finally {
     writeFileSync(f, JSON.stringify(CFG));
@@ -87,20 +87,20 @@ test("invalid safeguards.json fails closed except for itself", () => {
 });
 
 test("Bash: approve asks with parsed values; --status/--clear allowed", () => {
-  const r = bash("node .clean-claude/bin/cli.mjs approve --plan p.md --areas billing");
+  const r = bash("node .housekeeper/bin/cli.mjs approve --plan p.md --areas billing");
   assert.equal(decision(r), "ask");
   assert.match(reason(r), /p\.md/);
-  const q = bash(`node .clean-claude/bin/cli.mjs approve --plan "docs/my plan.md" --areas 'billing,auth'`);
+  const q = bash(`node .housekeeper/bin/cli.mjs approve --plan "docs/my plan.md" --areas 'billing,auth'`);
   assert.match(reason(q), /docs\/my plan\.md/);
   assert.match(reason(q), /billing,auth/);
   assert.doesNotMatch(reason(q), /["']/);
-  assert.equal(bash("node .clean-claude/bin/cli.mjs approve --status"), null);
-  assert.equal(bash("node .clean-claude/bin/cli.mjs approve --clear"), null);
+  assert.equal(bash("node .housekeeper/bin/cli.mjs approve --status"), null);
+  assert.equal(bash("node .housekeeper/bin/cli.mjs approve --clear"), null);
 });
 
 test("Bash: state dir writes denied; sensitive writes denied; reads allowed", () => {
   reset();
-  assert.equal(decision(bash("echo x > .clean-claude/.state/approval.json")), "deny");
+  assert.equal(decision(bash("echo x > .housekeeper/.state/approval.json")), "deny");
   const r = bash("sed -i '' s/a/b/ app/billing/charge.py");
   assert.equal(decision(r), "deny");
   assert.match(reason(r), /billing/);
@@ -118,11 +118,11 @@ function run(arg, stdin) {
 test("main: invalid JSON fails open with stderr; valid input prints JSON", () => {
   const bad = run("pre-tool-use", "{nope");
   assert.equal(bad.status, 0);
-  assert.match(bad.stderr, /clean-claude hook error/);
+  assert.match(bad.stderr, /housekeeper hook error/);
   assert.equal(bad.stdout, "");
   const ok = run("session-start", JSON.stringify({ cwd: root }));
   assert.equal(ok.status, 0);
-  assert.match(JSON.parse(ok.stdout).hookSpecificOutput.additionalContext, /uses clean-claude/);
+  assert.match(JSON.parse(ok.stdout).hookSpecificOutput.additionalContext, /uses housekeeper/);
   const deny = run("pre-tool-use", JSON.stringify({ cwd: root, tool_name: "Write", tool_input: { file_path: "app/billing/a.py" } }));
   assert.equal(JSON.parse(deny.stdout).hookSpecificOutput.permissionDecision, "deny");
   const allow = run("pre-tool-use", JSON.stringify({ cwd: root, tool_name: "Write", tool_input: { file_path: "app/a.py" } }));
@@ -131,11 +131,11 @@ test("main: invalid JSON fails open with stderr; valid input prints JSON", () =>
 });
 
 test("approve prompt cannot be bypassed by --status/--clear tricks", () => {
-  const A = "node .clean-claude/bin/cli.mjs";
+  const A = "node .housekeeper/bin/cli.mjs";
   for (const c of [
     `${A} approve --plan p.md --areas billing # --status`,
     `${A} approve --plan p--clear.md --areas billing`,
-    `node .clean-claude/bin/cli.mjs 'approve' --plan p.md --areas billing`,
+    `node .housekeeper/bin/cli.mjs 'approve' --plan p.md --areas billing`,
     `${A} approve --status && echo x`,
     `${A} approve --status; ${A} approve --plan p.md --areas billing`,
     `${A} approve --clear | cat`,
@@ -146,21 +146,21 @@ test("approve prompt cannot be bypassed by --status/--clear tricks", () => {
 
 test("file tools asking on protection/config files", () => {
   for (const f of [
-    ".clean-claude/safeguards.json",
-    ".clean-claude/checks.json",
-    ".clean-claude/bin/cli.mjs",
-    ".clean-claude/packs/billing.md",
-    ".clean-claude/baselines/a.json",
+    ".housekeeper/safeguards.json",
+    ".housekeeper/checks.json",
+    ".housekeeper/bin/cli.mjs",
+    ".housekeeper/packs/billing.md",
+    ".housekeeper/baselines/a.json",
   ]) {
     const r = edit(f);
     assert.equal(decision(r), "ask", f);
-    assert.match(reason(r), /clean-claude protection\/config file/);
+    assert.match(reason(r), /housekeeper protection\/config file/);
   }
-  assert.equal(edit(".clean-claude/profile.md"), null);
-  assert.equal(decision(bash("echo x > .clean-claude/bin/cli.mjs")), "ask");
-  assert.equal(decision(bash("sed -i '' s/a/b/ .clean-claude/safeguards.json")), "ask");
-  assert.equal(decision(bash("rm .clean-claude/packs/x.md")), "ask");
-  assert.equal(bash("cat .clean-claude/safeguards.json"), null);
+  assert.equal(edit(".housekeeper/profile.md"), null);
+  assert.equal(decision(bash("echo x > .housekeeper/bin/cli.mjs")), "ask");
+  assert.equal(decision(bash("sed -i '' s/a/b/ .housekeeper/safeguards.json")), "ask");
+  assert.equal(decision(bash("rm .housekeeper/packs/x.md")), "ask");
+  assert.equal(bash("cat .housekeeper/safeguards.json"), null);
 });
 
 test("file tool root comes from the target, not cwd", () => {
@@ -171,7 +171,7 @@ test("file tool root comes from the target, not cwd", () => {
 
 test("Bash cannot forge approval state via cd or node", () => {
   for (const c of [
-    `cd .clean-claude && echo '{}' > .state/approval.json`,
+    `cd .housekeeper && echo '{}' > .state/approval.json`,
     `echo '{}' > approval.json`,
     `node -e "writeApproval()"`,
   ]) assert.equal(decision(bash(c)), "deny", c);
@@ -185,17 +185,17 @@ test("case-insensitive filesystems cannot bypass matching", (t) => {
 
 test("case variants and quoting tricks cannot bypass state/protection/approve rules", () => {
   reset();
-  assert.equal(decision(edit(".clean-claude/.STATE/approval.json")), "deny");
-  assert.equal(decision(edit(".clean-claude/BIN/x.mjs")), "ask");
+  assert.equal(decision(edit(".housekeeper/.STATE/approval.json")), "deny");
+  assert.equal(decision(edit(".housekeeper/BIN/x.mjs")), "ask");
   for (const c of [
-    "node .clean-claude/bin/CLI.mjs approve --plan p.md --areas billing",
-    "node .clean-claude/bin/cli.mjs appr\\ove --plan p.md --areas billing",
-    'node .clean-claude/bin/cli.mjs app"rove" --plan p.md --areas billing',
+    "node .housekeeper/bin/CLI.mjs approve --plan p.md --areas billing",
+    "node .housekeeper/bin/cli.mjs appr\\ove --plan p.md --areas billing",
+    'node .housekeeper/bin/cli.mjs app"rove" --plan p.md --areas billing',
   ]) assert.equal(decision(bash(c)), "ask", c);
   assert.equal(decision(bash("mkdir .STATE && echo {} > .STATE/Approval.json")), "deny");
-  assert.equal(decision(bash("cd .clean-claude && mkdir .STATE && echo '{}' > .STATE/Approval.json")), "deny");
+  assert.equal(decision(bash("cd .housekeeper && mkdir .STATE && echo '{}' > .STATE/Approval.json")), "deny");
   assert.equal(decision(bash("sed -i '' s/a/b/ APP/Billing/charge.py")), "deny");
-  assert.equal(bash("node .clean-claude/bin/cli.mjs approve --status"), null);
+  assert.equal(bash("node .housekeeper/bin/cli.mjs approve --status"), null);
 });
 
 test("relative targets resolve against cwd for the sensitive check", () => {
@@ -206,21 +206,21 @@ test("relative targets resolve against cwd for the sensitive check", () => {
 });
 
 test("Bash: ratchet --update asks; ratchet without --update is allowed; state rule still wins", () => {
-  const R = "node .clean-claude/bin/cli.mjs ratchet --baseline .clean-claude/baselines/ruff.json";
+  const R = "node .housekeeper/bin/cli.mjs ratchet --baseline .housekeeper/baselines/ruff.json";
   const r = bash(`${R} --update -- ruff check`);
   assert.equal(decision(r), "ask");
   assert.match(reason(r), /baseline/i);
-  assert.equal(decision(bash(`node .clean-claude/bin/CLI.mjs "ratchet" --baseline b.json '--update' -- ruff check`)), "ask");
+  assert.equal(decision(bash(`node .housekeeper/bin/CLI.mjs "ratchet" --baseline b.json '--update' -- ruff check`)), "ask");
   assert.equal(bash(`${R} -- ruff check`), null);
-  assert.equal(decision(bash(`${R} --update -- ruff check > .clean-claude/.state/approval.json`)), "deny");
-  assert.equal(decision(bash("node .clean-claude/bin/cli.mjs approve --plan p.md --areas billing")), "ask");
-  assert.match(reason(bash("node .clean-claude/bin/cli.mjs approve --plan p.md --areas billing")), /approval/);
+  assert.equal(decision(bash(`${R} --update -- ruff check > .housekeeper/.state/approval.json`)), "deny");
+  assert.equal(decision(bash("node .housekeeper/bin/cli.mjs approve --plan p.md --areas billing")), "ask");
+  assert.match(reason(bash("node .housekeeper/bin/cli.mjs approve --plan p.md --areas billing")), /approval/);
 });
 
 function withProject(areas, fn) {
   const r = mkdtempSync(join(tmpdir(), "cc-hook-p-"));
-  mkdirSync(join(r, ".clean-claude"));
-  writeFileSync(join(r, ".clean-claude", "safeguards.json"), JSON.stringify({ areas }));
+  mkdirSync(join(r, ".housekeeper"));
+  writeFileSync(join(r, ".housekeeper", "safeguards.json"), JSON.stringify({ areas }));
   try {
     return fn({
       root: r,
@@ -234,22 +234,22 @@ function withProject(areas, fn) {
 
 test("plan and spec docs are never in a sensitive area", () => {
   withProject([{ id: "billing", paths: ["**/*billing*"], brief: "b.md" }], ({ root: r, write }) => {
-    assert.equal(write("docs/clean-claude/plans/x-billing.md"), null);
+    assert.equal(write("docs/housekeeper/plans/x-billing.md"), null);
     assert.equal(write("docs/superpowers/plans/billing-plan.md"), null);
-    assert.equal(write("Docs/Clean-Claude/plans/x-billing.md"), null);
+    assert.equal(write("Docs/Housekeeper/plans/x-billing.md"), null);
     assert.equal(write(join(r, "docs/superpowers/specs/billing.md")), null);
     assert.equal(decision(write("app/billing_service.py")), "deny");
     assert.equal(decision(write("docs/other/billing.md")), "deny");
   });
 });
 
-test("removing or moving .clean-claude asks", () => {
-  for (const c of ["rm -rf .clean-claude", "mv .clean-claude x", `rm -r ".clean-claude"`, "RM -RF ./.Clean-Claude"]) {
+test("removing or moving .housekeeper asks", () => {
+  for (const c of ["rm -rf .housekeeper", "mv .housekeeper x", `rm -r ".housekeeper"`, "RM -RF ./.Housekeeper"]) {
     const r = bash(c);
     assert.equal(decision(r), "ask", c);
     assert.match(reason(r), /disables safeguards/, c);
   }
-  assert.equal(bash("ls .clean-claude"), null);
+  assert.equal(bash("ls .housekeeper"), null);
   assert.equal(bash("git status"), null);
 });
 
@@ -283,7 +283,7 @@ test("user-level ~/.claude/settings*.json edits ask", () => {
 test("a new session (startup) clears the approval; resume, clear and compact keep it", () => {
   for (const source of ["resume", "clear", "compact"]) {
     writeApproval(root, { plan: "p.md", areas: ["billing"] }, NOW);
-    assert.match(sessionStart({ cwd: root, source }).hookSpecificOutput.additionalContext, /uses clean-claude/);
+    assert.match(sessionStart({ cwd: root, source }).hookSpecificOutput.additionalContext, /uses housekeeper/);
     assert.equal(readApproval(root)?.plan, "p.md", source);
   }
   sessionStart({ cwd: root, source: "startup" });
@@ -311,14 +311,14 @@ test("Bash: ** globs match by their longest literal segment", () => {
     assert.equal(decision(sh("cp a.py ./alembic/env.py")), "deny");
     assert.equal(sh("cat app/billing/a.py"), null);
     assert.equal(sh("echo x > app/billing_report.txt"), null);
-    assert.equal(sh("echo x > docs/clean-claude/plans/billing/x.md"), null);
+    assert.equal(sh("echo x > docs/housekeeper/plans/billing/x.md"), null);
     assert.equal(sh("echo x > ./docs/superpowers/billing/x.md"), null);
     assert.equal(sh(`echo x > ${r}/docs/superpowers/billing/x.md`), null);
-    assert.equal(decision(sh("echo x > docs/clean-claude/a.md && echo y > app/billing/b.py")), "deny");
+    assert.equal(decision(sh("echo x > docs/housekeeper/a.md && echo y > app/billing/b.py")), "deny");
     // exempt prefixes must not hide traversal back into a sensitive area
     assert.equal(decision(sh("echo x > docs/superpowers/../../app/billing/a.py")), "deny");
     assert.equal(decision(sh("echo x > ./docs/superpowers/../../app/billing/a.py")), "deny");
-    assert.equal(decision(sh(`echo x > ${r}/docs/clean-claude/../app/billing/a.py`)), "deny");
+    assert.equal(decision(sh(`echo x > ${r}/docs/housekeeper/../app/billing/a.py`)), "deny");
     assert.equal(decision(sh("cp a docs/superpowers/x&&cp a docs/superpowers/../../app/billing/b")), "deny");
     writeApproval(r, { plan: "p.md", areas: ["billing", "migrations"] }, NOW);
     assert.equal(sh("echo x > app/billing/a.py"), null);
@@ -350,7 +350,7 @@ test("Bash: skipping git hooks with --no-verify or commit -n asks", () => {
   ]) {
     const r = bash(c);
     assert.equal(decision(r), "ask", c);
-    assert.equal(reason(r), "Skipping clean-claude's pre-commit checks needs human approval.", c);
+    assert.equal(reason(r), "Skipping housekeeper's pre-commit checks needs human approval.", c);
   }
 });
 
@@ -374,8 +374,8 @@ test("Bash: a deny anywhere in the command beats any ask", () => {
   for (const c of [
     "git commit -n -m x && echo x > app/billing/a.py",
     "git push --no-verify && echo x > app/billing/a.py",
-    "node .clean-claude/bin/cli.mjs ratchet --update && echo x > app/billing/a.py",
-    "rm -rf .clean-claude/x && echo x > app/billing/a.py",
+    "node .housekeeper/bin/cli.mjs ratchet --update && echo x > app/billing/a.py",
+    "rm -rf .housekeeper/x && echo x > app/billing/a.py",
   ]) {
     const r = bash(c);
     assert.equal(decision(r), "deny", c);

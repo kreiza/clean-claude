@@ -27,7 +27,7 @@ Review every change under these paths against this list. Treat a "no" as a block
   - The change can be undone by redeploying the previous version: the previous image or chart version still exists, and the deploy isn't one-way.
   - Schema or data changes that a rollback can't undo are flagged, and ordered expand-then-contract with the migrations area.
 - **Pipelines keep their checks.**
-  - A finding: a pipeline edit that removes, skips or weakens a check, including the clean-claude `run-checks` step, a test, lint, scan or approval gate. That covers `continue-on-error`, `|| true`, `allow_failure: true`, `when: never`, `if: false`, a removed stage or a narrowed trigger.
+  - A finding: a pipeline edit that removes, skips or weakens a check, including the housekeeper `run-checks` step, a test, lint, scan or approval gate. That covers `continue-on-error`, `|| true`, `allow_failure: true`, `when: never`, `if: false`, a removed stage or a narrowed trigger.
   - A finding: widened permissions (`permissions: write-all`, new `contents: write` or `id-token: write`, broader IAM roles or service-account bindings).
   - A finding: widened OIDC trust (a cloud role trusting more repos, branches, environments or `*` subjects).
   - `pull_request_target` and workflows that run fork code with secrets are blocking.

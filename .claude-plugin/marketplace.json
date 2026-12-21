@@ -1,13 +1,15 @@
 {
-  "name": "clean-claude",
+  "name": "housekeeper",
   "owner": {
-    "name": "clean-claude contributors"
+    "name": "housekeeper contributors"
   },
   "plugins": [
     {
-      "name": "clean-claude",
+      "name": "housekeeper",
       "source": "./",
-      "description": "Cross-agent skill set that keeps projects clean for AI coding agents."
+      "description": "Cross-agent skill set that keeps projects clean for AI coding agents.",
+      "version": "1.0.0"
     }
-  ]
+  ],
+  "description": "Skills, checks and safeguards that keep AI coding agents writing clean, project-fitting code."
 }

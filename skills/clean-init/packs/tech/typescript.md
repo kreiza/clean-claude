@@ -59,7 +59,7 @@ detect:
 
 ## Checks
 
-ESLint flat config with typescript-eslint, via clean-claude's **ratchet** (`format: "eslint-json"`). `recommendedTypeChecked` brings `no-floating-promises`, `no-misused-promises` (async in `forEach`), `no-explicit-any` and the `no-unsafe-*` family.
+ESLint flat config with typescript-eslint, via housekeeper's **ratchet** (`format: "eslint-json"`). `recommendedTypeChecked` brings `no-floating-promises`, `no-misused-promises` (async in `forEach`), `no-explicit-any` and the `no-unsafe-*` family.
 
 ```js
 // eslint.config.mjs (ESLint 9+/10, flat config only). Merge into the existing config.
@@ -107,7 +107,7 @@ export default defineConfig(
 ```
 
 ```json
-{ "name": "eslint", "cmd": ["npx", "eslint", "--format", "json", "."], "baseline": ".clean-claude/baselines/eslint.json", "format": "eslint-json" }
+{ "name": "eslint", "cmd": ["npx", "eslint", "--format", "json", "."], "baseline": ".housekeeper/baselines/eslint.json", "format": "eslint-json" }
 ```
 
 ```json

@@ -12,7 +12,7 @@ let root;
 const t0 = Date.parse("2026-01-01T00:00:00Z");
 before(() => {
   root = mkdtempSync(join(tmpdir(), "cc-ap-"));
-  mkdirSync(join(root, ".clean-claude"));
+  mkdirSync(join(root, ".housekeeper"));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -72,7 +72,7 @@ test("a future approvedAt beyond 60s of clock skew counts as expired", () => {
 });
 
 test("cli approve rejects area ids not in safeguards.json", () => {
-  const sg = join(root, ".clean-claude", "safeguards.json");
+  const sg = join(root, ".housekeeper", "safeguards.json");
   writeFileSync(sg, JSON.stringify({ areas: [{ id: "billing", paths: ["app/billing/**"], brief: "b.md" }] }));
   try {
     clearApproval(root);

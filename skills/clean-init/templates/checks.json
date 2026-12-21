@@ -3,12 +3,12 @@
     {
       "name": "ruff",
       "cmd": ["ruff", "check", "--output-format", "concise", "."],
-      "baseline": ".clean-claude/baselines/ruff.json"
+      "baseline": ".housekeeper/baselines/ruff.json"
     },
     {
       "name": "eslint",
       "cmd": ["npx", "eslint", "--format", "json", "."],
-      "baseline": ".clean-claude/baselines/eslint.json",
+      "baseline": ".housekeeper/baselines/eslint.json",
       "format": "eslint-json"
     },
     {

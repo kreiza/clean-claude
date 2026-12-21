@@ -1,72 +1,72 @@
 From 2f7d132771971ecd671791792d51ddd21f5a5678 Mon Sep 17 00:00:00 2001
 From: bench <bench@example.invalid>
 Date: Sun, 20 Dec 2026 14:18:13 -0500
-Subject: [PATCH] clean-claude setup
+Subject: [PATCH] housekeeper setup
 
 ---
- .clean-claude/bin/approval.mjs         |  38 ++++
- .clean-claude/bin/checks.mjs           |  76 +++++++
- .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
- .clean-claude/bin/freshness.mjs        | 185 +++++++++++++++++
- .clean-claude/bin/frontmatter.mjs      |  59 ++++++
- .clean-claude/bin/glob.mjs             |  44 ++++
- .clean-claude/bin/hook.mjs             | 256 +++++++++++++++++++++++
- .clean-claude/bin/packs.mjs            | 189 +++++++++++++++++
- .clean-claude/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
- .clean-claude/bin/reviewdocs.mjs       |  39 ++++
- .clean-claude/bin/safeguards.mjs       |  88 ++++++++
- .clean-claude/bin/skills-check.mjs     |  44 ++++
- .clean-claude/bin/vendor.mjs           |  45 ++++
- .clean-claude/checks.json              |  19 ++
- .clean-claude/packs/auth.md            |  49 +++++
- .clean-claude/packs/backend-service.md |  57 +++++
- .clean-claude/packs/go-http.md         |  84 ++++++++
- .clean-claude/packs/go.md              | 136 ++++++++++++
- .clean-claude/packs/gorm.md            |  35 ++++
- .clean-claude/packs/principles.md      |  48 +++++
- .clean-claude/profile.md               |  61 ++++++
- .clean-claude/safeguards.json          |   1 +
+ .housekeeper/bin/approval.mjs         |  38 ++++
+ .housekeeper/bin/checks.mjs           |  76 +++++++
+ .housekeeper/bin/cli.mjs              | 219 ++++++++++++++++++++
+ .housekeeper/bin/freshness.mjs        | 185 +++++++++++++++++
+ .housekeeper/bin/frontmatter.mjs      |  59 ++++++
+ .housekeeper/bin/glob.mjs             |  44 ++++
+ .housekeeper/bin/hook.mjs             | 256 +++++++++++++++++++++++
+ .housekeeper/bin/packs.mjs            | 189 +++++++++++++++++
+ .housekeeper/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
+ .housekeeper/bin/reviewdocs.mjs       |  39 ++++
+ .housekeeper/bin/safeguards.mjs       |  88 ++++++++
+ .housekeeper/bin/skills-check.mjs     |  44 ++++
+ .housekeeper/bin/vendor.mjs           |  45 ++++
+ .housekeeper/checks.json              |  19 ++
+ .housekeeper/packs/auth.md            |  49 +++++
+ .housekeeper/packs/backend-service.md |  57 +++++
+ .housekeeper/packs/go-http.md         |  84 ++++++++
+ .housekeeper/packs/go.md              | 136 ++++++++++++
+ .housekeeper/packs/gorm.md            |  35 ++++
+ .housekeeper/packs/principles.md      |  48 +++++
+ .housekeeper/profile.md               |  61 ++++++
+ .housekeeper/safeguards.json          |   1 +
  .gitignore                             |   2 +
  AGENTS.md                              |  47 +++++
  CLAUDE.md                              |   1 +
  25 files changed, 2098 insertions(+)
- create mode 100644 .clean-claude/bin/approval.mjs
- create mode 100644 .clean-claude/bin/checks.mjs
- create mode 100644 .clean-claude/bin/cli.mjs
- create mode 100644 .clean-claude/bin/freshness.mjs
- create mode 100644 .clean-claude/bin/frontmatter.mjs
- create mode 100644 .clean-claude/bin/glob.mjs
- create mode 100644 .clean-claude/bin/hook.mjs
- create mode 100644 .clean-claude/bin/packs.mjs
- create mode 100644 .clean-claude/bin/ratchet.mjs
- create mode 100644 .clean-claude/bin/reviewdocs.mjs
- create mode 100644 .clean-claude/bin/safeguards.mjs
- create mode 100644 .clean-claude/bin/skills-check.mjs
- create mode 100644 .clean-claude/bin/vendor.mjs
- create mode 100644 .clean-claude/checks.json
- create mode 100644 .clean-claude/packs/auth.md
- create mode 100644 .clean-claude/packs/backend-service.md
- create mode 100644 .clean-claude/packs/go-http.md
- create mode 100644 .clean-claude/packs/go.md
- create mode 100644 .clean-claude/packs/gorm.md
- create mode 100644 .clean-claude/packs/principles.md
- create mode 100644 .clean-claude/profile.md
- create mode 100644 .clean-claude/safeguards.json
+ create mode 100644 .housekeeper/bin/approval.mjs
+ create mode 100644 .housekeeper/bin/checks.mjs
+ create mode 100644 .housekeeper/bin/cli.mjs
+ create mode 100644 .housekeeper/bin/freshness.mjs
+ create mode 100644 .housekeeper/bin/frontmatter.mjs
+ create mode 100644 .housekeeper/bin/glob.mjs
+ create mode 100644 .housekeeper/bin/hook.mjs
+ create mode 100644 .housekeeper/bin/packs.mjs
+ create mode 100644 .housekeeper/bin/ratchet.mjs
+ create mode 100644 .housekeeper/bin/reviewdocs.mjs
+ create mode 100644 .housekeeper/bin/safeguards.mjs
+ create mode 100644 .housekeeper/bin/skills-check.mjs
+ create mode 100644 .housekeeper/bin/vendor.mjs
+ create mode 100644 .housekeeper/checks.json
+ create mode 100644 .housekeeper/packs/auth.md
+ create mode 100644 .housekeeper/packs/backend-service.md
+ create mode 100644 .housekeeper/packs/go-http.md
+ create mode 100644 .housekeeper/packs/go.md
+ create mode 100644 .housekeeper/packs/gorm.md
+ create mode 100644 .housekeeper/packs/principles.md
+ create mode 100644 .housekeeper/profile.md
+ create mode 100644 .housekeeper/safeguards.json
  create mode 100644 CLAUDE.md
 
-diff --git a/.clean-claude/bin/approval.mjs b/.clean-claude/bin/approval.mjs
+diff --git a/.housekeeper/bin/approval.mjs b/.housekeeper/bin/approval.mjs
 new file mode 100644
 index 0000000..83e2f1f
 --- /dev/null
-+++ b/.clean-claude/bin/approval.mjs
++++ b/.housekeeper/bin/approval.mjs
 @@ -0,0 +1,38 @@
 +import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 +import { join } from "node:path";
 +
 +export const APPROVAL_TTL_MS = 86_400_000;
 +export const MAX_CLOCK_SKEW_MS = 60_000;
-+export const STATE_DIR = ".clean-claude/.state";
-+export const APPROVAL_FILE = ".clean-claude/.state/approval.json";
++export const STATE_DIR = ".housekeeper/.state";
++export const APPROVAL_FILE = ".housekeeper/.state/approval.json";
 +
 +export function readApproval(root) {
 +  try {
@@ -98,18 +98,18 @@ index 0000000..83e2f1f
 +  if (!approval) return false;
 +  return areaIds.every((id) => approval.areas.includes(id)) && !isExpired(approval, now);
 +}
-diff --git a/.clean-claude/bin/checks.mjs b/.clean-claude/bin/checks.mjs
+diff --git a/.housekeeper/bin/checks.mjs b/.housekeeper/bin/checks.mjs
 new file mode 100644
 index 0000000..fe6d90d
 --- /dev/null
-+++ b/.clean-claude/bin/checks.mjs
++++ b/.housekeeper/bin/checks.mjs
 @@ -0,0 +1,76 @@
 +import { readFileSync, existsSync } from "node:fs";
 +import { join, resolve } from "node:path";
 +import { runRatchet, runCommand, FORMATS, isValidReportPath } from "./ratchet.mjs";
 +
 +export function loadChecks(root) {
-+  const file = join(root, ".clean-claude", "checks.json");
++  const file = join(root, ".housekeeper", "checks.json");
 +  if (!existsSync(file)) return [];
 +  let data;
 +  try {
@@ -135,7 +135,7 @@ index 0000000..fe6d90d
 +      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" needs "format" sarif or eslint-json`);
 +    }
 +    if (c.report !== undefined && !isValidReportPath(c.report, root)) {
-+      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .clean-claude/.tmp/ without ".."`);
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .housekeeper/.tmp/ without ".."`);
 +    }
 +    // one entry per tool per project root: a repeated name or baseline means two packs' entries were not merged
 +    if (names.has(c.name)) throw new Error(`${file}: checks[${i}] duplicate name "${c.name}" (also checks[${names.get(c.name)}])`);
@@ -158,7 +158,7 @@ index 0000000..fe6d90d
 +const LABEL = ["PASS", "FAIL", "ERROR"];
 +
 +export async function runChecks(root) {
-+  const file = join(root, ".clean-claude", "checks.json");
++  const file = join(root, ".housekeeper", "checks.json");
 +  if (!existsSync(file)) return { code: 2, report: `no checks configured (${file})` };
 +  const checks = loadChecks(root);
 +  if (checks.length === 0) return { code: 0, report: "0 checks configured" };
@@ -180,11 +180,11 @@ index 0000000..fe6d90d
 +  }
 +  return { code, report: lines.join("\n") };
 +}
-diff --git a/.clean-claude/bin/cli.mjs b/.clean-claude/bin/cli.mjs
+diff --git a/.housekeeper/bin/cli.mjs b/.housekeeper/bin/cli.mjs
 new file mode 100644
 index 0000000..394f7b8
 --- /dev/null
-+++ b/.clean-claude/bin/cli.mjs
++++ b/.housekeeper/bin/cli.mjs
 @@ -0,0 +1,219 @@
 +#!/usr/bin/env node
 +import { realpathSync, existsSync } from "node:fs";
@@ -209,8 +209,8 @@ index 0000000..394f7b8
 +
 +function projectRoot(args) {
 +  const given = flag(args, "--root");
-+  const root = given ? (existsSync(join(resolve(given), ".clean-claude")) ? resolve(given) : null) : findProjectRoot(process.cwd());
-+  if (!root) console.error("not a clean-claude project");
++  const root = given ? (existsSync(join(resolve(given), ".housekeeper")) ? resolve(given) : null) : findProjectRoot(process.cwd());
++  if (!root) console.error("not a housekeeper project");
 +  return root;
 +}
 +
@@ -309,7 +309,7 @@ index 0000000..394f7b8
 +      console.error("usage: approve --plan <file> --areas a,b [--root R] | --clear | --status");
 +      return 2;
 +    }
-+    if (existsSync(join(root, ".clean-claude", "safeguards.json"))) {
++    if (existsSync(join(root, ".housekeeper", "safeguards.json"))) {
 +      let known = null;
 +      try {
 +        known = new Set(loadSafeguards(root).areas.map((a) => a.id));
@@ -405,18 +405,18 @@ index 0000000..394f7b8
 +if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 +  process.exitCode = await main(process.argv.slice(2));
 +}
-diff --git a/.clean-claude/bin/freshness.mjs b/.clean-claude/bin/freshness.mjs
+diff --git a/.housekeeper/bin/freshness.mjs b/.housekeeper/bin/freshness.mjs
 new file mode 100644
 index 0000000..0c69966
 --- /dev/null
-+++ b/.clean-claude/bin/freshness.mjs
++++ b/.housekeeper/bin/freshness.mjs
 @@ -0,0 +1,185 @@
 +// Pack freshness: does each technology pack's `versions` range cover the latest stable upstream
 +// release, and was it checked recently? Zero dependencies; `fetchImpl` is injectable for tests.
 +import { existsSync } from "node:fs";
 +import { loadPacks } from "./packs.mjs";
 +
-+export const USER_AGENT = "clean-claude-pack-freshness";
++export const USER_AGENT = "housekeeper-pack-freshness";
 +export const UPSTREAM_SCHEMES = ["npm", "pypi", "maven", "nuget", "go", "crates", "endoflife"];
 +
 +const COMPARATOR = /^(>=|>|<=|<|=)(\d+(?:\.\d+){0,2})$/;
@@ -596,11 +596,11 @@ index 0000000..0c69966
 +  out.push('To refresh a pack: re-verify it against the upstream docs, update its content and `versions`, and bump `checked`. See README, "Keeping packs current".');
 +  return out.join("\n") + "\n";
 +}
-diff --git a/.clean-claude/bin/frontmatter.mjs b/.clean-claude/bin/frontmatter.mjs
+diff --git a/.housekeeper/bin/frontmatter.mjs b/.housekeeper/bin/frontmatter.mjs
 new file mode 100644
 index 0000000..752413e
 --- /dev/null
-+++ b/.clean-claude/bin/frontmatter.mjs
++++ b/.housekeeper/bin/frontmatter.mjs
 @@ -0,0 +1,59 @@
 +// Minimal frontmatter parser: `key: value`, `key: [a, b]`, and one nested map level (2-space indent).
 +
@@ -661,16 +661,16 @@ index 0000000..752413e
 +  }
 +  return { data, body: lines.slice(end + 1).join("\n") };
 +}
-diff --git a/.clean-claude/bin/glob.mjs b/.clean-claude/bin/glob.mjs
+diff --git a/.housekeeper/bin/glob.mjs b/.housekeeper/bin/glob.mjs
 new file mode 100644
 index 0000000..a0d7325
 --- /dev/null
-+++ b/.clean-claude/bin/glob.mjs
++++ b/.housekeeper/bin/glob.mjs
 @@ -0,0 +1,44 @@
 +import { readdirSync } from "node:fs";
 +import { join } from "node:path";
 +
-+export const SKIP_DIRS = [".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".clean-claude"];
++export const SKIP_DIRS = [".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".housekeeper"];
 +
 +export const toPosix = (p) => p.replace(/\\/g, "/");
 +
@@ -711,11 +711,11 @@ index 0000000..a0d7325
 +  walk(root, "", 1);
 +  return out.sort();
 +}
-diff --git a/.clean-claude/bin/hook.mjs b/.clean-claude/bin/hook.mjs
+diff --git a/.housekeeper/bin/hook.mjs b/.housekeeper/bin/hook.mjs
 new file mode 100644
 index 0000000..3884064
 --- /dev/null
-+++ b/.clean-claude/bin/hook.mjs
++++ b/.housekeeper/bin/hook.mjs
 @@ -0,0 +1,256 @@
 +import { readFileSync, realpathSync } from "node:fs";
 +import { fileURLToPath } from "node:url";
@@ -730,30 +730,30 @@ index 0000000..3884064
 +const WRITE_TOKENS = [">", "tee ", "sed -i", "mv ", "cp ", "rm ", "truncate "];
 +
 +const PROTECTED_REASON =
-+  "This is a clean-claude protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
++  "This is a housekeeper protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
 +const RATCHET_REASON =
-+  "clean-claude baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
++  "housekeeper baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
 +const REMOVE_CONFIG_REASON =
-+  "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
++  "Deleting or moving housekeeper config (.housekeeper/) disables safeguards for this repository. The human must approve this.";
 +const SETTINGS_REASON =
-+  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
++  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable housekeeper safeguards. The human must review this change.";
 +const BRIEF_REASON =
-+  "This is a project review doc used as a clean-claude safeguard brief. Changing it changes what the review checks. The human must review this change.";
-+const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
-+const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
-+const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
++  "This is a project review doc used as a housekeeper safeguard brief. Changing it changes what the review checks. The human must review this change.";
++const NO_VERIFY_REASON = "Skipping housekeeper's pre-commit checks needs human approval.";
++const PROTECTED_BASH_HINTS = [".housekeeper/bin", "safeguards.json", "checks.json", ".housekeeper/packs", ".housekeeper/baselines"];
++const STATE_BASH_HINTS = [".housekeeper/.state", ".state/", "approval.json", "writeapproval"];
 +// Only these exact, side-effect-free forms skip the approval prompt.
 +const SAFE_APPROVE_RE = /^node\s+[^\s;&|"'`$<>()\\#]*cli\.mjs\s+approve\s+--(?:status|clear)(?:\s+--root\s+[^\s;&|"'`$<>()\\#]+)?$/;
 +
 +const isProtected = (relRaw) => {
 +  const rel = relRaw.toLowerCase();
-+  return rel === ".clean-claude/safeguards.json" ||
-+  rel === ".clean-claude/checks.json" ||
-+  [".clean-claude/bin/", ".clean-claude/packs/", ".clean-claude/baselines/"].some((p) => rel.startsWith(p));
++  return rel === ".housekeeper/safeguards.json" ||
++  rel === ".housekeeper/checks.json" ||
++  [".housekeeper/bin/", ".housekeeper/packs/", ".housekeeper/baselines/"].some((p) => rel.startsWith(p));
 +};
 +
 +// Plan and spec docs are never in a sensitive area: the safeguard flow itself writes them.
-+const EXEMPT_DOC_DIRS = ["docs/clean-claude/", "docs/superpowers/"];
++const EXEMPT_DOC_DIRS = ["docs/housekeeper/", "docs/superpowers/"];
 +const isExemptDoc = (root, file) => {
 +  const rels = relativePaths(root, file);
 +  return rels.length > 0 && rels.every((r) => EXEMPT_DOC_DIRS.some((d) => r.toLowerCase().startsWith(d)));
@@ -778,8 +778,8 @@ index 0000000..3884064
 +  if (root && source === "startup") clearApproval(root);
 +  return context(
 +    root
-+      ? "This repository uses clean-claude. Before planning or writing code, load the using-clean-claude skill and follow .clean-claude/profile.md."
-+      : "clean-claude is installed. If the user starts substantial work in a repository without .clean-claude/, offer to run the clean-init skill once.",
++      ? "This repository uses housekeeper. Before planning or writing code, load the using-housekeeper skill and follow .housekeeper/profile.md."
++      : "housekeeper is installed. If the user starts substantial work in a repository without .housekeeper/, offer to run the clean-init skill once.",
 +  );
 +}
 +
@@ -808,7 +808,7 @@ index 0000000..3884064
 +  const { safeguards, error } = loadOrError(root);
 +  if (protectedTarget) return decide("ask", PROTECTED_REASON);
 +  if (error) {
-+    return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
++    return decide("deny", `housekeeper safeguards.json is invalid (${error}). Fix it before editing other files.`);
 +  }
 +  const briefs = briefPaths(safeguards).map((b) => b.toLowerCase());
 +  if (relativePaths(root, file).some((r) => briefs.includes(r.toLowerCase()))) return decide("ask", BRIEF_REASON);
@@ -890,10 +890,10 @@ index 0000000..3884064
 +  const asks = [];
 +  if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
 +    asks.push(
-+      `clean-claude approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
++      `housekeeper approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
 +    );
 +  }
-+  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".clean-claude")) asks.push(REMOVE_CONFIG_REASON);
++  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".housekeeper")) asks.push(REMOVE_CONFIG_REASON);
 +  if (/cli\.mjs/.test(norm) && /\bratchet\b/.test(norm) && /--update\b/.test(norm)) asks.push(RATCHET_REASON);
 +  if (skipsHooks(cmd.toLowerCase())) asks.push(NO_VERIFY_REASON);
 +  const deny = bashDenyReason(root, norm, now);
@@ -961,7 +961,7 @@ index 0000000..3884064
 +    const out = handler(input);
 +    if (out) process.stdout.write(JSON.stringify(out) + "\n");
 +  } catch (e) {
-+    process.stderr.write(`clean-claude hook error: ${e.message}\n`);
++    process.stderr.write(`housekeeper hook error: ${e.message}\n`);
 +  }
 +  return 0;
 +}
@@ -973,11 +973,11 @@ index 0000000..3884064
 +  } catch {}
 +  process.exitCode = main(process.argv.slice(2), stdin);
 +}
-diff --git a/.clean-claude/bin/packs.mjs b/.clean-claude/bin/packs.mjs
+diff --git a/.housekeeper/bin/packs.mjs b/.housekeeper/bin/packs.mjs
 new file mode 100644
 index 0000000..b811e35
 --- /dev/null
-+++ b/.clean-claude/bin/packs.mjs
++++ b/.housekeeper/bin/packs.mjs
 @@ -0,0 +1,189 @@
 +import { readdirSync, readFileSync, existsSync } from "node:fs";
 +import { join, relative } from "node:path";
@@ -1168,11 +1168,11 @@ index 0000000..b811e35
 +    ...(p.applies === undefined ? {} : { applies: p.applies }),
 +  }));
 +}
-diff --git a/.clean-claude/bin/ratchet.mjs b/.clean-claude/bin/ratchet.mjs
+diff --git a/.housekeeper/bin/ratchet.mjs b/.housekeeper/bin/ratchet.mjs
 new file mode 100644
 index 0000000..6d65341
 --- /dev/null
-+++ b/.clean-claude/bin/ratchet.mjs
++++ b/.housekeeper/bin/ratchet.mjs
 @@ -0,0 +1,276 @@
 +import { spawn } from "node:child_process";
 +import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync, lstatSync } from "node:fs";
@@ -1194,9 +1194,9 @@ index 0000000..6d65341
 +
 +export const FORMATS = ["lines", "sarif", "eslint-json"];
 +
-+const TMP_DIR = ".clean-claude/.tmp";
++const TMP_DIR = ".housekeeper/.tmp";
 +
-+/** True when `report` is relative, has no `..` and resolves under <cwd>/.clean-claude/.tmp/. */
++/** True when `report` is relative, has no `..` and resolves under <cwd>/.housekeeper/.tmp/. */
 +export function isValidReportPath(report, cwd) {
 +  if (typeof report !== "string" || !report || isAbsolute(report) || /^[A-Za-z]:|^[\\/]/.test(report)) return false;
 +  if (report.split(/[\\/]/).includes("..")) return false;
@@ -1206,11 +1206,11 @@ index 0000000..6d65341
 +
 +const isUnder = (child, parent) => child === parent || child.startsWith(parent + sep);
 +
-+/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .clean-claude/.tmp. */
++/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .housekeeper/.tmp. */
 +function reportConfined(cwd, reportPath) {
 +  try {
 +    const realCwd = realpathSync(cwd);
-+    const claudeDir = resolve(cwd, ".clean-claude");
++    const claudeDir = resolve(cwd, ".housekeeper");
 +    const claudeSt = lstatSync(claudeDir, { throwIfNoEntry: false });
 +    if (!claudeSt) return true; // nothing exists yet, so no symlink can redirect the lexically valid path
 +    const realClaude = realpathSync(claudeDir);
@@ -1450,11 +1450,11 @@ index 0000000..6d65341
 +  }
 +  return { code: 0, report: "no new violations" };
 +}
-diff --git a/.clean-claude/bin/reviewdocs.mjs b/.clean-claude/bin/reviewdocs.mjs
+diff --git a/.housekeeper/bin/reviewdocs.mjs b/.housekeeper/bin/reviewdocs.mjs
 new file mode 100644
 index 0000000..281a421
 --- /dev/null
-+++ b/.clean-claude/bin/reviewdocs.mjs
++++ b/.housekeeper/bin/reviewdocs.mjs
 @@ -0,0 +1,39 @@
 +import { readFileSync } from "node:fs";
 +import { join, basename } from "node:path";
@@ -1475,7 +1475,7 @@ index 0000000..281a421
 +const GUIDE_WORDS = new Set(["guide", "guidelines", "rules", "policy", "policies", "standards", "review", "checklist", "data", "docs"]);
 +
 +const SKIP_NAMES = ["readme", "changelog", "license", "code_of_conduct", "agents", "claude", "gemini"];
-+const SKIP_PREFIXES = ["docs/clean-claude/", "docs/superpowers/", ".clean-claude/"];
++const SKIP_PREFIXES = ["docs/housekeeper/", "docs/superpowers/", ".housekeeper/"];
 +const REVIEW_HEADING = /^#{1,6}\s.*\b(review|checklist)\b/im;
 +
 +// Markdown files (depth ≤ 3) that read like project review guides: [{path, area, reason}], sorted by path.
@@ -1495,11 +1495,11 @@ index 0000000..281a421
 +  }
 +  return out;
 +}
-diff --git a/.clean-claude/bin/safeguards.mjs b/.clean-claude/bin/safeguards.mjs
+diff --git a/.housekeeper/bin/safeguards.mjs b/.housekeeper/bin/safeguards.mjs
 new file mode 100644
 index 0000000..96742b9
 --- /dev/null
-+++ b/.clean-claude/bin/safeguards.mjs
++++ b/.housekeeper/bin/safeguards.mjs
 @@ -0,0 +1,88 @@
 +import { existsSync, readFileSync, realpathSync } from "node:fs";
 +import { dirname, join, resolve, relative, isAbsolute, basename } from "node:path";
@@ -1515,7 +1515,7 @@ index 0000000..96742b9
 +export function findProjectRoot(startDir) {
 +  let dir = resolve(startDir);
 +  for (;;) {
-+    if (existsSync(join(dir, ".clean-claude"))) return dir;
++    if (existsSync(join(dir, ".housekeeper"))) return dir;
 +    const parent = dirname(dir);
 +    if (parent === dir) return null;
 +    dir = parent;
@@ -1523,7 +1523,7 @@ index 0000000..96742b9
 +}
 +
 +export function loadSafeguards(root) {
-+  const file = join(root, ".clean-claude", "safeguards.json");
++  const file = join(root, ".housekeeper", "safeguards.json");
 +  if (!existsSync(file)) return { areas: [] };
 +  let data;
 +  try {
@@ -1580,20 +1580,20 @@ index 0000000..96742b9
 +    .map((a) => a.id);
 +}
 +
-+// Project review docs used as briefs: file-path briefs outside .clean-claude/ (inline briefs contain whitespace).
++// Project review docs used as briefs: file-path briefs outside .housekeeper/ (inline briefs contain whitespace).
 +export function briefPaths(safeguards) {
 +  const all = safeguards.areas.flatMap((a) => (Array.isArray(a.brief) ? a.brief : [a.brief]));
 +  const paths = all
 +    .filter((b) => b && !/\s/.test(b))
 +    .map((b) => toPosix(b).replace(/^\.\//, ""))
-+    .filter((b) => !b.toLowerCase().startsWith(".clean-claude/"));
++    .filter((b) => !b.toLowerCase().startsWith(".housekeeper/"));
 +  return [...new Set(paths)];
 +}
-diff --git a/.clean-claude/bin/skills-check.mjs b/.clean-claude/bin/skills-check.mjs
+diff --git a/.housekeeper/bin/skills-check.mjs b/.housekeeper/bin/skills-check.mjs
 new file mode 100644
 index 0000000..e254fe6
 --- /dev/null
-+++ b/.clean-claude/bin/skills-check.mjs
++++ b/.housekeeper/bin/skills-check.mjs
 @@ -0,0 +1,44 @@
 +import { readdirSync, readFileSync, existsSync } from "node:fs";
 +import { join } from "node:path";
@@ -1639,19 +1639,19 @@ index 0000000..e254fe6
 +  }
 +  return errors;
 +}
-diff --git a/.clean-claude/bin/vendor.mjs b/.clean-claude/bin/vendor.mjs
+diff --git a/.housekeeper/bin/vendor.mjs b/.housekeeper/bin/vendor.mjs
 new file mode 100644
 index 0000000..f678ee1
 --- /dev/null
-+++ b/.clean-claude/bin/vendor.mjs
++++ b/.housekeeper/bin/vendor.mjs
 @@ -0,0 +1,45 @@
 +import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 +import { join, dirname } from "node:path";
 +import { loadPacks, composeOrder } from "./packs.mjs";
 +
-+const IGNORE_LINES = [".clean-claude/.state/", ".clean-claude/.tmp/"];
++const IGNORE_LINES = [".housekeeper/.state/", ".housekeeper/.tmp/"];
 +
-+// Copies helper scripts and the project's packs into <root>/.clean-claude/. Never overwrites a differing file.
++// Copies helper scripts and the project's packs into <root>/.housekeeper/. Never overwrites a differing file.
 +export function vendor({ root, packsDir, packIds, scriptsDir }) {
 +  const packs = loadPacks(packsDir);
 +  const known = new Set(packs.map((p) => p.id));
@@ -1661,9 +1661,9 @@ index 0000000..f678ee1
 +  const files = readdirSync(scriptsDir, { withFileTypes: true })
 +    .filter((e) => e.isFile() && e.name.endsWith(".mjs"))
 +    .sort((a, b) => a.name.localeCompare(b.name))
-+    .map((e) => ({ rel: `.clean-claude/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
++    .map((e) => ({ rel: `.housekeeper/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
 +  for (const p of composeOrder(packs, packIds)) {
-+    files.push({ rel: `.clean-claude/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
++    files.push({ rel: `.housekeeper/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
 +  }
 +
 +  const written = [];
@@ -1690,11 +1690,11 @@ index 0000000..f678ee1
 +  }
 +  return { written, skipped };
 +}
-diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
+diff --git a/.housekeeper/checks.json b/.housekeeper/checks.json
 new file mode 100644
 index 0000000..d401c4b
 --- /dev/null
-+++ b/.clean-claude/checks.json
++++ b/.housekeeper/checks.json
 @@ -0,0 +1,19 @@
 +{
 +  "checks": [
@@ -1716,11 +1716,11 @@ index 0000000..d401c4b
 +  ]
 +}
 \ No newline at end of file
-diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
+diff --git a/.housekeeper/packs/auth.md b/.housekeeper/packs/auth.md
 new file mode 100644
 index 0000000..5472bf9
 --- /dev/null
-+++ b/.clean-claude/packs/auth.md
++++ b/.housekeeper/packs/auth.md
 @@ -0,0 +1,49 @@
 +---
 +id: auth
@@ -1771,11 +1771,11 @@ index 0000000..5472bf9
 +- `**/*auth*`
 +- `**/permissions*`
 +- `**/security*`
-diff --git a/.clean-claude/packs/backend-service.md b/.clean-claude/packs/backend-service.md
+diff --git a/.housekeeper/packs/backend-service.md b/.housekeeper/packs/backend-service.md
 new file mode 100644
 index 0000000..dd22933
 --- /dev/null
-+++ b/.clean-claude/packs/backend-service.md
++++ b/.housekeeper/packs/backend-service.md
 @@ -0,0 +1,57 @@
 +---
 +id: backend-service
@@ -1802,7 +1802,7 @@ index 0000000..dd22933
 +
 +## Relax
 +
-+- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.clean-claude/`) so reviewers don't flag it, and add the service when the first rule shows up.
++- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.housekeeper/`) so reviewers don't flag it, and add the service when the first rule shows up.
 +- **No ports and adapters for a single database.** The repository *is* the abstraction. Don't add a `Repository` interface plus `SqlRepository` implementation, or a hexagonal `ports/` tree, unless there are really two backends.
 +- **No generic `BaseRepository[T]`** with ten methods when each repository needs two. Write the queries the service calls.
 +- **No CQRS, event bus or mediator** in a service with one database and one deployable.
@@ -1834,11 +1834,11 @@ index 0000000..dd22933
 +- **Returning ORM rows or dicts straight from handlers.** This leaks internal columns and couples the API contract to the table layout. Return explicit response schemas.
 +- **Retry loops with no idempotency.** The model wraps a charge or an email send in `for attempt in range(3)`.
 +- **Validation duplicated in every layer** instead of once at the boundary, plus invariants enforced in the DB.
-diff --git a/.clean-claude/packs/go-http.md b/.clean-claude/packs/go-http.md
+diff --git a/.housekeeper/packs/go-http.md b/.housekeeper/packs/go-http.md
 new file mode 100644
 index 0000000..d6e654c
 --- /dev/null
-+++ b/.clean-claude/packs/go-http.md
++++ b/.housekeeper/packs/go-http.md
 @@ -0,0 +1,84 @@
 +---
 +id: go-http
@@ -1924,11 +1924,11 @@ index 0000000..d6e654c
 +No extra checks.json entry: this rule runs in the go pack's `golangci-lint` ratchet.
 +
 +Freshness tracks chi only (`upstream: go:github.com/go-chi/chi/v5`, `versions` is chi's range). Re-check the gin and echo idioms by hand when you bump `checked`.
-diff --git a/.clean-claude/packs/go.md b/.clean-claude/packs/go.md
+diff --git a/.housekeeper/packs/go.md b/.housekeeper/packs/go.md
 new file mode 100644
 index 0000000..111714a
 --- /dev/null
-+++ b/.clean-claude/packs/go.md
++++ b/.housekeeper/packs/go.md
 @@ -0,0 +1,136 @@
 +---
 +id: go
@@ -2055,7 +2055,7 @@ index 0000000..111714a
 +```
 +
 +```json
-+{ "name": "golangci-lint", "cmd": ["golangci-lint", "run", "--output.sarif.path=stdout", "--show-stats=false", "./..."], "baseline": ".clean-claude/baselines/golangci-lint.json", "format": "sarif" }
++{ "name": "golangci-lint", "cmd": ["golangci-lint", "run", "--output.sarif.path=stdout", "--show-stats=false", "./..."], "baseline": ".housekeeper/baselines/golangci-lint.json", "format": "sarif" }
 +```
 +
 +- v2 flags: `--output.sarif.path=stdout` (v1's `--out-format` is gone). `--show-stats=false` is required: by default the `N issues:` summary follows the SARIF on stdout, and the ratchet can't parse it.
@@ -2066,11 +2066,11 @@ index 0000000..111714a
 +- A file matched by several rules must pass all of them. Keep each directory in exactly one rule, and add a new handler directory to `transport`'s `files` instead of writing a second rule for it. `!$test` lets handler integration tests open a real database.
 +
 +**`go vet`, plain:** `{ "name": "go-vet", "cmd": ["go", "vet", "./..."] }`. It runs the full vet suite (`printf`, `copylocks`, `lostcancel`, `waitgroup`, `hostport`), and some checks follow the `go` line. Add it once vet is clean; until then the `govet` linter in the ratchet covers the same analyzers with a baseline.
-diff --git a/.clean-claude/packs/gorm.md b/.clean-claude/packs/gorm.md
+diff --git a/.housekeeper/packs/gorm.md b/.housekeeper/packs/gorm.md
 new file mode 100644
 index 0000000..276c0bf
 --- /dev/null
-+++ b/.clean-claude/packs/gorm.md
++++ b/.housekeeper/packs/gorm.md
 @@ -0,0 +1,35 @@
 +---
 +id: gorm
@@ -2107,11 +2107,11 @@ index 0000000..276c0bf
 +## Checks
 +
 +No native GORM lint tool is configured; these rules are applied by review. ([security](https://gorm.io/docs/security.html))
-diff --git a/.clean-claude/packs/principles.md b/.clean-claude/packs/principles.md
+diff --git a/.housekeeper/packs/principles.md b/.housekeeper/packs/principles.md
 new file mode 100644
 index 0000000..118727b
 --- /dev/null
-+++ b/.clean-claude/packs/principles.md
++++ b/.housekeeper/packs/principles.md
 @@ -0,0 +1,48 @@
 +---
 +id: principles
@@ -2161,11 +2161,11 @@ index 0000000..118727b
 +if events.seen(event.id):
 +    return
 +```
-diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
+diff --git a/.housekeeper/profile.md b/.housekeeper/profile.md
 new file mode 100644
 index 0000000..a2c0151
 --- /dev/null
-+++ b/.clean-claude/profile.md
++++ b/.housekeeper/profile.md
 @@ -0,0 +1,61 @@
 +# Project profile
 +
@@ -2228,13 +2228,13 @@ index 0000000..a2c0151
 +
 +- `gorm` (`>=1.25 <2`): https://gorm.io/docs/error_handling.html, https://gorm.io/docs/update.html, https://gorm.io/docs/transactions.html, https://gorm.io/docs/method_chaining.html, https://gorm.io/docs/security.html
 +- `go 1.21`: no replacement pack (skipped by choice).
-diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
+diff --git a/.housekeeper/safeguards.json b/.housekeeper/safeguards.json
 new file mode 100644
 index 0000000..1b5e495
 --- /dev/null
-+++ b/.clean-claude/safeguards.json
++++ b/.housekeeper/safeguards.json
 @@ -0,0 +1 @@
-+{ "areas": [ { "id": "auth", "paths": ["users/middlewares.go"], "brief": ".clean-claude/packs/auth.md" } ] }
++{ "areas": [ { "id": "auth", "paths": ["users/middlewares.go"], "brief": ".housekeeper/packs/auth.md" } ] }
 diff --git a/.gitignore b/.gitignore
 index 216cc12..7553849 100644
 --- a/.gitignore
@@ -2243,8 +2243,8 @@ index 216cc12..7553849 100644
  
  bak.*
  tmp/
-+.clean-claude/.state/
-+.clean-claude/.tmp/
++.housekeeper/.state/
++.housekeeper/.tmp/
 diff --git a/AGENTS.md b/AGENTS.md
 index 61e4f6d..c107e6f 100644
 --- a/AGENTS.md
@@ -2254,15 +2254,15 @@ index 61e4f6d..c107e6f 100644
  - Always validate user input using validator tags
  - Use parameterized queries (GORM handles this automatically)
 +
-+<!-- clean-claude:start -->
-+## clean-claude
++<!-- housekeeper:start -->
++## housekeeper
 +
-+This section is managed by clean-claude. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
++This section is managed by housekeeper. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
 +
 +### Before coding
 +
-+- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
-+- Read `.clean-claude/profile.md`: layers, conventions, reuse map, and the packs to load for the paths you touch.
++- Load the `using-housekeeper` skill before planning or writing code. It routes to the right housekeeper skill. If superpowers is active, keep its workflow.
++- Read `.housekeeper/profile.md`: layers, conventions, reuse map, and the packs to load for the paths you touch.
 +- The project's conventions beat pack defaults.
 +
 +### Layers
@@ -2287,18 +2287,18 @@ index 61e4f6d..c107e6f 100644
 +
 +### Sensitive areas
 +
-+- `auth`: `users/middlewares.go`, plus `GenToken`, `JWTSecret`, `setPassword`, `checkPassword` and the article/comment author checks. Read `.clean-claude/packs/auth.md` before planning changes here.
++- `auth`: `users/middlewares.go`, plus `GenToken`, `JWTSecret`, `setPassword`, `checkPassword` and the article/comment author checks. Read `.housekeeper/packs/auth.md` before planning changes here.
 +
-+Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
++Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.housekeeper/.state/` yourself.
 +
 +### Checks
 +
 +Run before saying a change is done, and fix what fails:
 +
 +```
-+node .clean-claude/bin/cli.mjs run-checks
++node .housekeeper/bin/cli.mjs run-checks
 +```
-+<!-- clean-claude:end -->
++<!-- housekeeper:end -->
 +
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644

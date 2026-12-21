@@ -1,6 +1,8 @@
 # Benchmark
 
-Does clean-claude change what an agent writes? Same model, same prompt, same repo: one run with plain Claude Code, one with clean-claude installed and initialised.
+Does housekeeper change what an agent writes? Same model, same prompt, same repo: one run with plain Claude Code, one with housekeeper installed and initialised.
+
+Results in `results*/` were recorded before the project was renamed from clean-claude, so their diffs and logs use the old name and `.clean-claude/` paths.
 
 ## How a run works
 
@@ -28,12 +30,12 @@ One run: `node bench/run.mjs <repo> <task> <with|without> <rep>`.
 
 - `repos.json`: per repo: source, pinned commit, environment, prep, test command, metric settings.
 - `tasks/<repo>/<task>/`: `prompt.md`, `hidden/` (mirrors the repo; copied in only for scoring), optional `task.json` (`commit`, `setup_patch`).
-- `setups/<repo>.patch`: the committed clean-claude setup for the **with** arm.
+- `setups/<repo>.patch`: the committed housekeeper setup for the **with** arm.
 - `results/`: per-run `diff.patch`, `metrics.json`, `run.json`, plus `judge.json` per task and `REPORT.md`.
 
 ## Caveats
 
 - Small samples. Treat single tasks as anecdotes; look at the direction across tasks and repos.
 - Hidden tests check behaviour, not design. Design differences show in the mechanical metrics and the judge.
-- The judge sees diffs without the clean-claude files, but a diff can still hint at which arm wrote it.
+- The judge sees diffs without the housekeeper files, but a diff can still hint at which arm wrote it.
 - Approvals are given automatically, so the cost of a human review isn't measured.
