@@ -3,6 +3,7 @@
 **Your AI agent writes code that works. housekeeper makes it write code that belongs in your project.**
 
 [![Release](https://img.shields.io/github/v/release/kreiza/housekeeper?label=release&color=0969da)](https://github.com/kreiza/housekeeper/releases)
+[![CI](https://github.com/kreiza/housekeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/kreiza/housekeeper/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/kreiza/housekeeper?color=0969da)](LICENSE)
 ![Node 18+](https://img.shields.io/badge/node-18%2B-0969da)
 ![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20·%20Codex%20·%20Cursor%20·%20Gemini%20·%20Copilot-555)
