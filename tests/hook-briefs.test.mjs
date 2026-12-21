@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { preToolUse } from "../skills/clean-init/scripts/hook.mjs";
-import { writeApproval } from "../skills/clean-init/scripts/approval.mjs";
-import { briefPaths } from "../skills/clean-init/scripts/safeguards.mjs";
+import { preToolUse } from "../plugins/housekeeper/skills/clean-init/scripts/hook.mjs";
+import { writeApproval } from "../plugins/housekeeper/skills/clean-init/scripts/approval.mjs";
+import { briefPaths } from "../plugins/housekeeper/skills/clean-init/scripts/safeguards.mjs";
 
 const NOW = 1_700_000_000_000;
 const CFG = {

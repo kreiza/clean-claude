@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { validateSkills } from "../skills/clean-init/scripts/skills-check.mjs";
-import { loadPacks, validatePacks } from "../skills/clean-init/scripts/packs.mjs";
+import { validateSkills } from "../plugins/housekeeper/skills/clean-init/scripts/skills-check.mjs";
+import { loadPacks, validatePacks } from "../plugins/housekeeper/skills/clean-init/scripts/packs.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const cli = join(root, "skills/clean-init/scripts/cli.mjs");
+const cli = join(root, "plugins/housekeeper/skills/clean-init/scripts/cli.mjs");
 let dir;
 
 function skill(name, fm, body = "body\n", dirName = name) {
@@ -24,8 +24,8 @@ before(() => {
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 test("repo skills and packs validate", () => {
-  assert.deepEqual(validateSkills(join(root, "skills")), []);
-  assert.deepEqual(validatePacks(loadPacks(join(root, "skills/clean-init/packs"))), []);
+  assert.deepEqual(validateSkills(join(root, "plugins/housekeeper/skills")), []);
+  assert.deepEqual(validatePacks(loadPacks(join(root, "plugins/housekeeper/skills/clean-init/packs"))), []);
 });
 
 test("valid skill passes; dir without SKILL.md is skipped", () => {
@@ -64,7 +64,7 @@ test("broken relative links fail, existing and external pass", () => {
 test("cli check-skills: exit 1 on errors, 0 when clean, 2 on missing dir", () => {
   const run = (d) => spawnSync("node", [cli, "check-skills", d], { encoding: "utf8" });
   assert.equal(run(dir).status, 1);
-  assert.equal(run(join(root, "skills")).status, 0);
+  assert.equal(run(join(root, "plugins/housekeeper/skills")).status, 0);
   const r = run(join(dir, "nope"));
   assert.equal(r.status, 2);
   assert.match(r.stderr, /no such directory: /);

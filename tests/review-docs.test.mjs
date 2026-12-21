@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { findReviewDocs } from "../skills/clean-init/scripts/reviewdocs.mjs";
+import { findReviewDocs } from "../plugins/housekeeper/skills/clean-init/scripts/reviewdocs.mjs";
 
-const cli = join(dirname(fileURLToPath(import.meta.url)), "../skills/clean-init/scripts/cli.mjs");
+const cli = join(dirname(fileURLToPath(import.meta.url)), "../plugins/housekeeper/skills/clean-init/scripts/cli.mjs");
 
 function repo(files) {
   const root = mkdtempSync(join(tmpdir(), "cc-review-docs-"));

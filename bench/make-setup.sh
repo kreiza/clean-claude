@@ -5,7 +5,7 @@
 # run-checks, commit, and `git format-patch -1 --stdout > bench/setups/<repo>.patch`.
 set -eu
 repo=$1; commit=$2; work=$3
-plugin="$(cd "$(dirname "$0")/.." && pwd)"
+plugin="$(cd "$(dirname "$0")/../plugins/housekeeper" && pwd)"
 answer=$(cat "$plugin/bench/setups/answer.md")
 cd "$work" && git checkout -q "$commit"
 common=(--plugin-dir "$plugin" --setting-sources project,local --model sonnet --output-format json)

@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { sessionStart, preToolUse } from "../skills/clean-init/scripts/hook.mjs";
-import { writeApproval, readApproval, APPROVAL_TTL_MS } from "../skills/clean-init/scripts/approval.mjs";
+import { sessionStart, preToolUse } from "../plugins/housekeeper/skills/clean-init/scripts/hook.mjs";
+import { writeApproval, readApproval, APPROVAL_TTL_MS } from "../plugins/housekeeper/skills/clean-init/scripts/approval.mjs";
 
-const hook = fileURLToPath(new URL("../skills/clean-init/scripts/hook.mjs", import.meta.url));
+const hook = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/hook.mjs", import.meta.url));
 const CFG = { areas: [{ id: "billing", paths: ["app/billing/**", "app/**/payments*.py"], brief: ".housekeeper/packs/billing.md" }] };
 let root;
 const NOW = 1_700_000_000_000;
@@ -292,7 +292,7 @@ test("a new session (startup) clears the approval; resume, clear and compact kee
 });
 
 test("SessionStart hook fires on startup, resume, clear and compact", () => {
-  const cfg = JSON.parse(readFileSync(new URL("../hooks/hooks.json", import.meta.url), "utf8"));
+  const cfg = JSON.parse(readFileSync(new URL("../plugins/housekeeper/hooks/hooks.json", import.meta.url), "utf8"));
   assert.equal(cfg.hooks.SessionStart[0].matcher, "startup|resume|clear|compact");
 });
 

@@ -4,9 +4,9 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadPacks, detectPacks } from "../skills/clean-init/scripts/packs.mjs";
+import { loadPacks, detectPacks } from "../plugins/housekeeper/skills/clean-init/scripts/packs.mjs";
 
-const packs = loadPacks(join(dirname(fileURLToPath(import.meta.url)), "../skills/clean-init/packs"));
+const packs = loadPacks(join(dirname(fileURLToPath(import.meta.url)), "../plugins/housekeeper/skills/clean-init/packs"));
 const ids = (files) => {
   const root = mkdtempSync(join(tmpdir(), "cc-domains-"));
   for (const [rel, body] of Object.entries(files)) {

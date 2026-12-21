@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, symlinkSync, existsSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseViolations, parseSarif, parseEslintJson, compareCounts, runRatchet } from "../skills/clean-init/scripts/ratchet.mjs";
+import { parseViolations, parseSarif, parseEslintJson, compareCounts, runRatchet } from "../plugins/housekeeper/skills/clean-init/scripts/ratchet.mjs";
 
 const node = (script) => [process.execPath, "-e", script];
 const one = node('console.log("a.py:1:1: E1 m"); process.exit(1)');
@@ -234,7 +234,7 @@ test("comparing against a baseline recorded with another format is code 2", asyn
 });
 
 test("CLI: ratchet --format eslint-json --update records the format", async () => {
-  const { main } = await import("../skills/clean-init/scripts/cli.mjs");
+  const { main } = await import("../plugins/housekeeper/skills/clean-init/scripts/cli.mjs");
   const dir = tmp();
   const baselinePath = join(dir, "b.json");
   const script = 'console.log(JSON.stringify([{filePath:process.cwd()+"/a.js",messages:[{ruleId:"x"}]}])); process.exit(1)';

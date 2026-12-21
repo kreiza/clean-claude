@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { matchGlob, toPosix, walkFiles } from "../skills/clean-init/scripts/glob.mjs";
+import { matchGlob, toPosix, walkFiles } from "../plugins/housekeeper/skills/clean-init/scripts/glob.mjs";
 
 // A temp copy: other test files read the shared fixture in parallel processes.
 let fixture;

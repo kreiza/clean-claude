@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-const scripts = fileURLToPath(new URL("../skills/clean-init/scripts/", import.meta.url));
+const scripts = fileURLToPath(new URL("../plugins/housekeeper/skills/clean-init/scripts/", import.meta.url));
 const fixture = fileURLToPath(new URL("./fixtures/fastapi-billing/", import.meta.url));
 let root;
 

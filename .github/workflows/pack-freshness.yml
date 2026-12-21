@@ -42,7 +42,7 @@ jobs:
         run: |
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
-            import { renderIssue } from "./skills/clean-init/scripts/freshness.mjs";
+            import { renderIssue } from "./plugins/housekeeper/skills/clean-init/scripts/freshness.mjs";
             writeFileSync("issue.md", renderIssue(JSON.parse(readFileSync("freshness.json", "utf8"))));
           '
           gh label create pack-freshness --color FBCA04 --description "Technology packs need a refresh" --force

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sessionStart } from "../skills/clean-init/scripts/hook.mjs";
+import { sessionStart } from "../plugins/housekeeper/skills/clean-init/scripts/hook.mjs";
 
 let base, plugin;
 before(() => {

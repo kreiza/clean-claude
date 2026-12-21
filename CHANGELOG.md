@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-21)
+
+- The plugin now lives in `plugins/housekeeper/`, and only that folder is installed: about 0.5 MB instead of 6 MB. The benchmark, tests and docs stay in the repo and are no longer copied into every install. Nothing changes for users; `/plugin update` picks it up as usual.
+
 ## 1.0.1 (2026-12-21)
 
 - `npm test` runs on Node 22 and newer. Those versions treated the `tests/` directory argument as a single file, so no tests ran and the command failed; the script now passes the test files explicitly.

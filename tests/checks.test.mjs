@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadChecks, runChecks } from "../skills/clean-init/scripts/checks.mjs";
-import { main } from "../skills/clean-init/scripts/cli.mjs";
+import { loadChecks, runChecks } from "../plugins/housekeeper/skills/clean-init/scripts/checks.mjs";
+import { main } from "../plugins/housekeeper/skills/clean-init/scripts/cli.mjs";
 
 const node = (script) => [process.execPath, "-e", script];
 function project(checks) {
