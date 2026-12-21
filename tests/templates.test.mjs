@@ -13,26 +13,26 @@ let root;
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), "cc-tpl-"));
-  mkdirSync(join(root, ".clean-claude"));
+  mkdirSync(join(root, ".housekeeper"));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
 test("safeguards.json template passes loadSafeguards", () => {
-  copyFileSync(join(templates, "safeguards.json"), join(root, ".clean-claude", "safeguards.json"));
+  copyFileSync(join(templates, "safeguards.json"), join(root, ".housekeeper", "safeguards.json"));
   const { areas } = loadSafeguards(root);
   assert.ok(areas.length > 0);
 });
 
 test("checks.json template passes loadChecks", () => {
-  copyFileSync(join(templates, "checks.json"), join(root, ".clean-claude", "checks.json"));
+  copyFileSync(join(templates, "checks.json"), join(root, ".housekeeper", "checks.json"));
   assert.ok(loadChecks(root).length > 0);
 });
 
 test("agents-section.md is <= 60 lines and has both markers", () => {
   const text = read("agents-section.md");
   assert.ok(text.replace(/\n$/, "").split("\n").length <= 60);
-  assert.ok(text.includes("<!-- clean-claude:start -->"));
-  assert.ok(text.includes("<!-- clean-claude:end -->"));
+  assert.ok(text.includes("<!-- housekeeper:start -->"));
+  assert.ok(text.includes("<!-- housekeeper:end -->"));
 });
 
 test("pre-commit-hook.yaml is a local run-checks hook that ignores file names", () => {

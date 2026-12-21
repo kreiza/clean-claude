@@ -117,7 +117,7 @@ test("latestVersion crates sends the generic User-Agent", async () => {
   const calls = [];
   const f = stubFetch({ "https://crates.io/api/v1/crates/serde": { crate: { max_stable_version: "1.0.230", max_version: "1.1.0-rc.1" } } }, calls);
   assert.equal(await latestVersion("crates:serde", f), "1.0.230");
-  assert.equal(calls[0].init.headers["User-Agent"], "clean-claude-pack-freshness");
+  assert.equal(calls[0].init.headers["User-Agent"], "housekeeper-pack-freshness");
 });
 
 test("latestVersion endoflife takes the newest cycle's latest", async () => {

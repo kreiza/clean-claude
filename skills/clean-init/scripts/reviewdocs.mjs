@@ -17,7 +17,7 @@ const NAME_AREAS = {
 const GUIDE_WORDS = new Set(["guide", "guidelines", "rules", "policy", "policies", "standards", "review", "checklist", "data", "docs"]);
 
 const SKIP_NAMES = ["readme", "changelog", "license", "code_of_conduct", "agents", "claude", "gemini"];
-const SKIP_PREFIXES = ["docs/clean-claude/", "docs/superpowers/", ".clean-claude/"];
+const SKIP_PREFIXES = ["docs/housekeeper/", "docs/superpowers/", ".housekeeper/"];
 const REVIEW_HEADING = /^#{1,6}\s.*\b(review|checklist)\b/im;
 
 // Markdown files (depth ≤ 3) that read like project review guides: [{path, area, reason}], sorted by path.

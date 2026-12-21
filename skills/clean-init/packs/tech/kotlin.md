@@ -84,13 +84,13 @@ detekt {
 tasks.named<dev.detekt.gradle.Detekt>("detektMain") {
     reports {
         sarif.required.set(true)
-        sarif.outputLocation.set(rootProject.file(".clean-claude/.tmp/detekt.sarif"))
+        sarif.outputLocation.set(rootProject.file(".housekeeper/.tmp/detekt.sarif"))
     }
 }
 ```
 
 ```json
-{ "name": "detekt", "cmd": ["./gradlew", "detektMain"], "baseline": ".clean-claude/baselines/detekt.json", "format": "sarif", "report": ".clean-claude/.tmp/detekt.sarif" }
+{ "name": "detekt", "cmd": ["./gradlew", "detektMain"], "baseline": ".housekeeper/baselines/detekt.json", "format": "sarif", "report": ".housekeeper/.tmp/detekt.sarif" }
 ```
 
 - **Which detekt:**

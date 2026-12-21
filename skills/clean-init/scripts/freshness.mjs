@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { loadPacks } from "./packs.mjs";
 
-export const USER_AGENT = "clean-claude-pack-freshness";
+export const USER_AGENT = "housekeeper-pack-freshness";
 export const UPSTREAM_SCHEMES = ["npm", "pypi", "maven", "nuget", "go", "crates", "endoflife"];
 
 const COMPARATOR = /^(>=|>|<=|<|=)(\d+(?:\.\d+){0,2})$/;

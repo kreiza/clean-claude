@@ -35,30 +35,30 @@ test("detect -> vendor -> deny -> approve -> allow -> run-checks", () => {
     "vendor", "--root", root, "--packs", "principles,backend-service,fastapi,sqlalchemy,pydantic,billing",
   ]);
   assert.equal(vendored.status, 0, vendored.stderr);
-  assert.ok(existsSync(join(root, ".clean-claude/bin/cli.mjs")));
-  assert.ok(existsSync(join(root, ".clean-claude/packs/python.md")), "python pulled in via extends");
+  assert.ok(existsSync(join(root, ".housekeeper/bin/cli.mjs")));
+  assert.ok(existsSync(join(root, ".housekeeper/packs/python.md")), "python pulled in via extends");
 
   writeFileSync(
-    join(root, ".clean-claude/safeguards.json"),
-    JSON.stringify({ areas: [{ id: "billing", paths: ["app/routers/billing.py"], brief: ".clean-claude/packs/billing.md" }] }),
+    join(root, ".housekeeper/safeguards.json"),
+    JSON.stringify({ areas: [{ id: "billing", paths: ["app/routers/billing.py"], brief: ".housekeeper/packs/billing.md" }] }),
   );
-  const vendoredHook = join(root, ".clean-claude/bin/hook.mjs");
+  const vendoredHook = join(root, ".housekeeper/bin/hook.mjs");
 
   const denied = hookEdit(join(scripts, "hook.mjs"));
   assert.equal(denied.status, 0, denied.stderr);
   assert.match(denied.stdout, /"deny"/);
 
   writeFileSync(join(root, "p.md"), "# plan\nbilling review done\n");
-  const approved = node(join(root, ".clean-claude/bin/cli.mjs"), ["approve", "--plan", "p.md", "--areas", "billing", "--root", root]);
+  const approved = node(join(root, ".housekeeper/bin/cli.mjs"), ["approve", "--plan", "p.md", "--areas", "billing", "--root", root]);
   assert.equal(approved.status, 0, approved.stderr);
   const allowed = hookEdit(vendoredHook);
   assert.equal(allowed.status, 0, allowed.stderr);
   assert.equal(allowed.stdout, "");
 
   writeFileSync(
-    join(root, ".clean-claude/checks.json"),
+    join(root, ".housekeeper/checks.json"),
     JSON.stringify({ checks: [{ name: "noop", cmd: [process.execPath, "-e", "process.exit(0)"] }] }),
   );
-  const checks = node(join(root, ".clean-claude/bin/cli.mjs"), ["run-checks", "--root", root]);
+  const checks = node(join(root, ".housekeeper/bin/cli.mjs"), ["run-checks", "--root", root]);
   assert.equal(checks.status, 0, checks.stdout + checks.stderr);
 });

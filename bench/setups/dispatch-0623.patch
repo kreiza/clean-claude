@@ -1,87 +1,87 @@
 From 721edba9f1e5bf815c64bad3def42d5a38a6e15c Mon Sep 17 00:00:00 2001
 From: bench <bench@example.invalid>
 Date: Sun, 20 Dec 2026 14:16:36 -0500
-Subject: [PATCH] clean-claude setup
+Subject: [PATCH] housekeeper setup
 
 ---
- .clean-claude/bin/approval.mjs         |  38 ++++
- .clean-claude/bin/checks.mjs           |  76 +++++++
- .clean-claude/bin/cli.mjs              | 219 ++++++++++++++++++++
- .clean-claude/bin/freshness.mjs        | 185 +++++++++++++++++
- .clean-claude/bin/frontmatter.mjs      |  59 ++++++
- .clean-claude/bin/glob.mjs             |  44 ++++
- .clean-claude/bin/hook.mjs             | 256 +++++++++++++++++++++++
- .clean-claude/bin/packs.mjs            | 189 +++++++++++++++++
- .clean-claude/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
- .clean-claude/bin/reviewdocs.mjs       |  39 ++++
- .clean-claude/bin/safeguards.mjs       |  88 ++++++++
- .clean-claude/bin/skills-check.mjs     |  44 ++++
- .clean-claude/bin/vendor.mjs           |  45 ++++
- .clean-claude/checks.json              |   5 +
- .clean-claude/packs/auth.md            |  49 +++++
- .clean-claude/packs/backend-service.md |  57 +++++
- .clean-claude/packs/fastapi.md         | 122 +++++++++++
- .clean-claude/packs/frontend-app.md    |  42 ++++
- .clean-claude/packs/migrations.md      |  46 +++++
- .clean-claude/packs/postgresql.md      |  54 +++++
- .clean-claude/packs/principles.md      |  48 +++++
- .clean-claude/packs/pydantic.md        |  75 +++++++
- .clean-claude/packs/python.md          |  69 +++++++
- .clean-claude/packs/sqlalchemy.md      | 106 ++++++++++
- .clean-claude/packs/typescript.md      | 122 +++++++++++
- .clean-claude/packs/vue.md             |  98 +++++++++
- .clean-claude/profile.md               |  76 +++++++
- .clean-claude/safeguards.json          |  21 ++
+ .housekeeper/bin/approval.mjs         |  38 ++++
+ .housekeeper/bin/checks.mjs           |  76 +++++++
+ .housekeeper/bin/cli.mjs              | 219 ++++++++++++++++++++
+ .housekeeper/bin/freshness.mjs        | 185 +++++++++++++++++
+ .housekeeper/bin/frontmatter.mjs      |  59 ++++++
+ .housekeeper/bin/glob.mjs             |  44 ++++
+ .housekeeper/bin/hook.mjs             | 256 +++++++++++++++++++++++
+ .housekeeper/bin/packs.mjs            | 189 +++++++++++++++++
+ .housekeeper/bin/ratchet.mjs          | 276 +++++++++++++++++++++++++
+ .housekeeper/bin/reviewdocs.mjs       |  39 ++++
+ .housekeeper/bin/safeguards.mjs       |  88 ++++++++
+ .housekeeper/bin/skills-check.mjs     |  44 ++++
+ .housekeeper/bin/vendor.mjs           |  45 ++++
+ .housekeeper/checks.json              |   5 +
+ .housekeeper/packs/auth.md            |  49 +++++
+ .housekeeper/packs/backend-service.md |  57 +++++
+ .housekeeper/packs/fastapi.md         | 122 +++++++++++
+ .housekeeper/packs/frontend-app.md    |  42 ++++
+ .housekeeper/packs/migrations.md      |  46 +++++
+ .housekeeper/packs/postgresql.md      |  54 +++++
+ .housekeeper/packs/principles.md      |  48 +++++
+ .housekeeper/packs/pydantic.md        |  75 +++++++
+ .housekeeper/packs/python.md          |  69 +++++++
+ .housekeeper/packs/sqlalchemy.md      | 106 ++++++++++
+ .housekeeper/packs/typescript.md      | 122 +++++++++++
+ .housekeeper/packs/vue.md             |  98 +++++++++
+ .housekeeper/profile.md               |  76 +++++++
+ .housekeeper/safeguards.json          |  21 ++
  .gitignore                             |   2 +
  AGENTS.md                              |  48 +++++
  CLAUDE.md                              |   1 +
  GEMINI.md                              |   1 +
  32 files changed, 2600 insertions(+)
- create mode 100644 .clean-claude/bin/approval.mjs
- create mode 100644 .clean-claude/bin/checks.mjs
- create mode 100644 .clean-claude/bin/cli.mjs
- create mode 100644 .clean-claude/bin/freshness.mjs
- create mode 100644 .clean-claude/bin/frontmatter.mjs
- create mode 100644 .clean-claude/bin/glob.mjs
- create mode 100644 .clean-claude/bin/hook.mjs
- create mode 100644 .clean-claude/bin/packs.mjs
- create mode 100644 .clean-claude/bin/ratchet.mjs
- create mode 100644 .clean-claude/bin/reviewdocs.mjs
- create mode 100644 .clean-claude/bin/safeguards.mjs
- create mode 100644 .clean-claude/bin/skills-check.mjs
- create mode 100644 .clean-claude/bin/vendor.mjs
- create mode 100644 .clean-claude/checks.json
- create mode 100644 .clean-claude/packs/auth.md
- create mode 100644 .clean-claude/packs/backend-service.md
- create mode 100644 .clean-claude/packs/fastapi.md
- create mode 100644 .clean-claude/packs/frontend-app.md
- create mode 100644 .clean-claude/packs/migrations.md
- create mode 100644 .clean-claude/packs/postgresql.md
- create mode 100644 .clean-claude/packs/principles.md
- create mode 100644 .clean-claude/packs/pydantic.md
- create mode 100644 .clean-claude/packs/python.md
- create mode 100644 .clean-claude/packs/sqlalchemy.md
- create mode 100644 .clean-claude/packs/typescript.md
- create mode 100644 .clean-claude/packs/vue.md
- create mode 100644 .clean-claude/profile.md
- create mode 100644 .clean-claude/safeguards.json
+ create mode 100644 .housekeeper/bin/approval.mjs
+ create mode 100644 .housekeeper/bin/checks.mjs
+ create mode 100644 .housekeeper/bin/cli.mjs
+ create mode 100644 .housekeeper/bin/freshness.mjs
+ create mode 100644 .housekeeper/bin/frontmatter.mjs
+ create mode 100644 .housekeeper/bin/glob.mjs
+ create mode 100644 .housekeeper/bin/hook.mjs
+ create mode 100644 .housekeeper/bin/packs.mjs
+ create mode 100644 .housekeeper/bin/ratchet.mjs
+ create mode 100644 .housekeeper/bin/reviewdocs.mjs
+ create mode 100644 .housekeeper/bin/safeguards.mjs
+ create mode 100644 .housekeeper/bin/skills-check.mjs
+ create mode 100644 .housekeeper/bin/vendor.mjs
+ create mode 100644 .housekeeper/checks.json
+ create mode 100644 .housekeeper/packs/auth.md
+ create mode 100644 .housekeeper/packs/backend-service.md
+ create mode 100644 .housekeeper/packs/fastapi.md
+ create mode 100644 .housekeeper/packs/frontend-app.md
+ create mode 100644 .housekeeper/packs/migrations.md
+ create mode 100644 .housekeeper/packs/postgresql.md
+ create mode 100644 .housekeeper/packs/principles.md
+ create mode 100644 .housekeeper/packs/pydantic.md
+ create mode 100644 .housekeeper/packs/python.md
+ create mode 100644 .housekeeper/packs/sqlalchemy.md
+ create mode 100644 .housekeeper/packs/typescript.md
+ create mode 100644 .housekeeper/packs/vue.md
+ create mode 100644 .housekeeper/profile.md
+ create mode 100644 .housekeeper/safeguards.json
  create mode 100644 AGENTS.md
  create mode 100644 CLAUDE.md
  create mode 100644 GEMINI.md
 
-diff --git a/.clean-claude/bin/approval.mjs b/.clean-claude/bin/approval.mjs
+diff --git a/.housekeeper/bin/approval.mjs b/.housekeeper/bin/approval.mjs
 new file mode 100644
 index 000000000..83e2f1f62
 --- /dev/null
-+++ b/.clean-claude/bin/approval.mjs
++++ b/.housekeeper/bin/approval.mjs
 @@ -0,0 +1,38 @@
 +import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 +import { join } from "node:path";
 +
 +export const APPROVAL_TTL_MS = 86_400_000;
 +export const MAX_CLOCK_SKEW_MS = 60_000;
-+export const STATE_DIR = ".clean-claude/.state";
-+export const APPROVAL_FILE = ".clean-claude/.state/approval.json";
++export const STATE_DIR = ".housekeeper/.state";
++export const APPROVAL_FILE = ".housekeeper/.state/approval.json";
 +
 +export function readApproval(root) {
 +  try {
@@ -113,18 +113,18 @@ index 000000000..83e2f1f62
 +  if (!approval) return false;
 +  return areaIds.every((id) => approval.areas.includes(id)) && !isExpired(approval, now);
 +}
-diff --git a/.clean-claude/bin/checks.mjs b/.clean-claude/bin/checks.mjs
+diff --git a/.housekeeper/bin/checks.mjs b/.housekeeper/bin/checks.mjs
 new file mode 100644
 index 000000000..fe6d90d2c
 --- /dev/null
-+++ b/.clean-claude/bin/checks.mjs
++++ b/.housekeeper/bin/checks.mjs
 @@ -0,0 +1,76 @@
 +import { readFileSync, existsSync } from "node:fs";
 +import { join, resolve } from "node:path";
 +import { runRatchet, runCommand, FORMATS, isValidReportPath } from "./ratchet.mjs";
 +
 +export function loadChecks(root) {
-+  const file = join(root, ".clean-claude", "checks.json");
++  const file = join(root, ".housekeeper", "checks.json");
 +  if (!existsSync(file)) return [];
 +  let data;
 +  try {
@@ -150,7 +150,7 @@ index 000000000..fe6d90d2c
 +      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" needs "format" sarif or eslint-json`);
 +    }
 +    if (c.report !== undefined && !isValidReportPath(c.report, root)) {
-+      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .clean-claude/.tmp/ without ".."`);
++      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .housekeeper/.tmp/ without ".."`);
 +    }
 +    // one entry per tool per project root: a repeated name or baseline means two packs' entries were not merged
 +    if (names.has(c.name)) throw new Error(`${file}: checks[${i}] duplicate name "${c.name}" (also checks[${names.get(c.name)}])`);
@@ -173,7 +173,7 @@ index 000000000..fe6d90d2c
 +const LABEL = ["PASS", "FAIL", "ERROR"];
 +
 +export async function runChecks(root) {
-+  const file = join(root, ".clean-claude", "checks.json");
++  const file = join(root, ".housekeeper", "checks.json");
 +  if (!existsSync(file)) return { code: 2, report: `no checks configured (${file})` };
 +  const checks = loadChecks(root);
 +  if (checks.length === 0) return { code: 0, report: "0 checks configured" };
@@ -195,11 +195,11 @@ index 000000000..fe6d90d2c
 +  }
 +  return { code, report: lines.join("\n") };
 +}
-diff --git a/.clean-claude/bin/cli.mjs b/.clean-claude/bin/cli.mjs
+diff --git a/.housekeeper/bin/cli.mjs b/.housekeeper/bin/cli.mjs
 new file mode 100644
 index 000000000..394f7b835
 --- /dev/null
-+++ b/.clean-claude/bin/cli.mjs
++++ b/.housekeeper/bin/cli.mjs
 @@ -0,0 +1,219 @@
 +#!/usr/bin/env node
 +import { realpathSync, existsSync } from "node:fs";
@@ -224,8 +224,8 @@ index 000000000..394f7b835
 +
 +function projectRoot(args) {
 +  const given = flag(args, "--root");
-+  const root = given ? (existsSync(join(resolve(given), ".clean-claude")) ? resolve(given) : null) : findProjectRoot(process.cwd());
-+  if (!root) console.error("not a clean-claude project");
++  const root = given ? (existsSync(join(resolve(given), ".housekeeper")) ? resolve(given) : null) : findProjectRoot(process.cwd());
++  if (!root) console.error("not a housekeeper project");
 +  return root;
 +}
 +
@@ -324,7 +324,7 @@ index 000000000..394f7b835
 +      console.error("usage: approve --plan <file> --areas a,b [--root R] | --clear | --status");
 +      return 2;
 +    }
-+    if (existsSync(join(root, ".clean-claude", "safeguards.json"))) {
++    if (existsSync(join(root, ".housekeeper", "safeguards.json"))) {
 +      let known = null;
 +      try {
 +        known = new Set(loadSafeguards(root).areas.map((a) => a.id));
@@ -420,18 +420,18 @@ index 000000000..394f7b835
 +if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 +  process.exitCode = await main(process.argv.slice(2));
 +}
-diff --git a/.clean-claude/bin/freshness.mjs b/.clean-claude/bin/freshness.mjs
+diff --git a/.housekeeper/bin/freshness.mjs b/.housekeeper/bin/freshness.mjs
 new file mode 100644
 index 000000000..0c6996648
 --- /dev/null
-+++ b/.clean-claude/bin/freshness.mjs
++++ b/.housekeeper/bin/freshness.mjs
 @@ -0,0 +1,185 @@
 +// Pack freshness: does each technology pack's `versions` range cover the latest stable upstream
 +// release, and was it checked recently? Zero dependencies; `fetchImpl` is injectable for tests.
 +import { existsSync } from "node:fs";
 +import { loadPacks } from "./packs.mjs";
 +
-+export const USER_AGENT = "clean-claude-pack-freshness";
++export const USER_AGENT = "housekeeper-pack-freshness";
 +export const UPSTREAM_SCHEMES = ["npm", "pypi", "maven", "nuget", "go", "crates", "endoflife"];
 +
 +const COMPARATOR = /^(>=|>|<=|<|=)(\d+(?:\.\d+){0,2})$/;
@@ -611,11 +611,11 @@ index 000000000..0c6996648
 +  out.push('To refresh a pack: re-verify it against the upstream docs, update its content and `versions`, and bump `checked`. See README, "Keeping packs current".');
 +  return out.join("\n") + "\n";
 +}
-diff --git a/.clean-claude/bin/frontmatter.mjs b/.clean-claude/bin/frontmatter.mjs
+diff --git a/.housekeeper/bin/frontmatter.mjs b/.housekeeper/bin/frontmatter.mjs
 new file mode 100644
 index 000000000..752413e6d
 --- /dev/null
-+++ b/.clean-claude/bin/frontmatter.mjs
++++ b/.housekeeper/bin/frontmatter.mjs
 @@ -0,0 +1,59 @@
 +// Minimal frontmatter parser: `key: value`, `key: [a, b]`, and one nested map level (2-space indent).
 +
@@ -676,16 +676,16 @@ index 000000000..752413e6d
 +  }
 +  return { data, body: lines.slice(end + 1).join("\n") };
 +}
-diff --git a/.clean-claude/bin/glob.mjs b/.clean-claude/bin/glob.mjs
+diff --git a/.housekeeper/bin/glob.mjs b/.housekeeper/bin/glob.mjs
 new file mode 100644
 index 000000000..a0d732549
 --- /dev/null
-+++ b/.clean-claude/bin/glob.mjs
++++ b/.housekeeper/bin/glob.mjs
 @@ -0,0 +1,44 @@
 +import { readdirSync } from "node:fs";
 +import { join } from "node:path";
 +
-+export const SKIP_DIRS = [".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".clean-claude"];
++export const SKIP_DIRS = [".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".housekeeper"];
 +
 +export const toPosix = (p) => p.replace(/\\/g, "/");
 +
@@ -726,11 +726,11 @@ index 000000000..a0d732549
 +  walk(root, "", 1);
 +  return out.sort();
 +}
-diff --git a/.clean-claude/bin/hook.mjs b/.clean-claude/bin/hook.mjs
+diff --git a/.housekeeper/bin/hook.mjs b/.housekeeper/bin/hook.mjs
 new file mode 100644
 index 000000000..38840649b
 --- /dev/null
-+++ b/.clean-claude/bin/hook.mjs
++++ b/.housekeeper/bin/hook.mjs
 @@ -0,0 +1,256 @@
 +import { readFileSync, realpathSync } from "node:fs";
 +import { fileURLToPath } from "node:url";
@@ -745,30 +745,30 @@ index 000000000..38840649b
 +const WRITE_TOKENS = [">", "tee ", "sed -i", "mv ", "cp ", "rm ", "truncate "];
 +
 +const PROTECTED_REASON =
-+  "This is a clean-claude protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
++  "This is a housekeeper protection/config file (safeguards, checks, bin, packs or baselines). The human must review this change.";
 +const RATCHET_REASON =
-+  "clean-claude baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
++  "housekeeper baseline update: ratchet --update rewrites a baseline and can absorb new violations. The human must approve baseline changes.";
 +const REMOVE_CONFIG_REASON =
-+  "Deleting or moving clean-claude config (.clean-claude/) disables safeguards for this repository. The human must approve this.";
++  "Deleting or moving housekeeper config (.housekeeper/) disables safeguards for this repository. The human must approve this.";
 +const SETTINGS_REASON =
-+  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable clean-claude safeguards. The human must review this change.";
++  "This changes Claude Code hook and permission settings (.claude/settings*.json), which can disable housekeeper safeguards. The human must review this change.";
 +const BRIEF_REASON =
-+  "This is a project review doc used as a clean-claude safeguard brief. Changing it changes what the review checks. The human must review this change.";
-+const NO_VERIFY_REASON = "Skipping clean-claude's pre-commit checks needs human approval.";
-+const PROTECTED_BASH_HINTS = [".clean-claude/bin", "safeguards.json", "checks.json", ".clean-claude/packs", ".clean-claude/baselines"];
-+const STATE_BASH_HINTS = [".clean-claude/.state", ".state/", "approval.json", "writeapproval"];
++  "This is a project review doc used as a housekeeper safeguard brief. Changing it changes what the review checks. The human must review this change.";
++const NO_VERIFY_REASON = "Skipping housekeeper's pre-commit checks needs human approval.";
++const PROTECTED_BASH_HINTS = [".housekeeper/bin", "safeguards.json", "checks.json", ".housekeeper/packs", ".housekeeper/baselines"];
++const STATE_BASH_HINTS = [".housekeeper/.state", ".state/", "approval.json", "writeapproval"];
 +// Only these exact, side-effect-free forms skip the approval prompt.
 +const SAFE_APPROVE_RE = /^node\s+[^\s;&|"'`$<>()\\#]*cli\.mjs\s+approve\s+--(?:status|clear)(?:\s+--root\s+[^\s;&|"'`$<>()\\#]+)?$/;
 +
 +const isProtected = (relRaw) => {
 +  const rel = relRaw.toLowerCase();
-+  return rel === ".clean-claude/safeguards.json" ||
-+  rel === ".clean-claude/checks.json" ||
-+  [".clean-claude/bin/", ".clean-claude/packs/", ".clean-claude/baselines/"].some((p) => rel.startsWith(p));
++  return rel === ".housekeeper/safeguards.json" ||
++  rel === ".housekeeper/checks.json" ||
++  [".housekeeper/bin/", ".housekeeper/packs/", ".housekeeper/baselines/"].some((p) => rel.startsWith(p));
 +};
 +
 +// Plan and spec docs are never in a sensitive area: the safeguard flow itself writes them.
-+const EXEMPT_DOC_DIRS = ["docs/clean-claude/", "docs/superpowers/"];
++const EXEMPT_DOC_DIRS = ["docs/housekeeper/", "docs/superpowers/"];
 +const isExemptDoc = (root, file) => {
 +  const rels = relativePaths(root, file);
 +  return rels.length > 0 && rels.every((r) => EXEMPT_DOC_DIRS.some((d) => r.toLowerCase().startsWith(d)));
@@ -793,8 +793,8 @@ index 000000000..38840649b
 +  if (root && source === "startup") clearApproval(root);
 +  return context(
 +    root
-+      ? "This repository uses clean-claude. Before planning or writing code, load the using-clean-claude skill and follow .clean-claude/profile.md."
-+      : "clean-claude is installed. If the user starts substantial work in a repository without .clean-claude/, offer to run the clean-init skill once.",
++      ? "This repository uses housekeeper. Before planning or writing code, load the using-housekeeper skill and follow .housekeeper/profile.md."
++      : "housekeeper is installed. If the user starts substantial work in a repository without .housekeeper/, offer to run the clean-init skill once.",
 +  );
 +}
 +
@@ -823,7 +823,7 @@ index 000000000..38840649b
 +  const { safeguards, error } = loadOrError(root);
 +  if (protectedTarget) return decide("ask", PROTECTED_REASON);
 +  if (error) {
-+    return decide("deny", `clean-claude safeguards.json is invalid (${error}). Fix it before editing other files.`);
++    return decide("deny", `housekeeper safeguards.json is invalid (${error}). Fix it before editing other files.`);
 +  }
 +  const briefs = briefPaths(safeguards).map((b) => b.toLowerCase());
 +  if (relativePaths(root, file).some((r) => briefs.includes(r.toLowerCase()))) return decide("ask", BRIEF_REASON);
@@ -905,10 +905,10 @@ index 000000000..38840649b
 +  const asks = [];
 +  if (/cli\.mjs/.test(norm) && /\bapprove\b/.test(norm) && !SAFE_APPROVE_RE.test(trimmed)) {
 +    asks.push(
-+      `clean-claude approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
++      `housekeeper approval: plan=${flagValue(cmd, "plan")} areas=${flagValue(cmd, "areas")}. Approve only if you reviewed the plan and its safeguard review.`,
 +    );
 +  }
-+  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".clean-claude")) asks.push(REMOVE_CONFIG_REASON);
++  if ((norm.includes("rm ") || norm.includes("mv ")) && norm.includes(".housekeeper")) asks.push(REMOVE_CONFIG_REASON);
 +  if (/cli\.mjs/.test(norm) && /\bratchet\b/.test(norm) && /--update\b/.test(norm)) asks.push(RATCHET_REASON);
 +  if (skipsHooks(cmd.toLowerCase())) asks.push(NO_VERIFY_REASON);
 +  const deny = bashDenyReason(root, norm, now);
@@ -976,7 +976,7 @@ index 000000000..38840649b
 +    const out = handler(input);
 +    if (out) process.stdout.write(JSON.stringify(out) + "\n");
 +  } catch (e) {
-+    process.stderr.write(`clean-claude hook error: ${e.message}\n`);
++    process.stderr.write(`housekeeper hook error: ${e.message}\n`);
 +  }
 +  return 0;
 +}
@@ -988,11 +988,11 @@ index 000000000..38840649b
 +  } catch {}
 +  process.exitCode = main(process.argv.slice(2), stdin);
 +}
-diff --git a/.clean-claude/bin/packs.mjs b/.clean-claude/bin/packs.mjs
+diff --git a/.housekeeper/bin/packs.mjs b/.housekeeper/bin/packs.mjs
 new file mode 100644
 index 000000000..b811e3538
 --- /dev/null
-+++ b/.clean-claude/bin/packs.mjs
++++ b/.housekeeper/bin/packs.mjs
 @@ -0,0 +1,189 @@
 +import { readdirSync, readFileSync, existsSync } from "node:fs";
 +import { join, relative } from "node:path";
@@ -1183,11 +1183,11 @@ index 000000000..b811e3538
 +    ...(p.applies === undefined ? {} : { applies: p.applies }),
 +  }));
 +}
-diff --git a/.clean-claude/bin/ratchet.mjs b/.clean-claude/bin/ratchet.mjs
+diff --git a/.housekeeper/bin/ratchet.mjs b/.housekeeper/bin/ratchet.mjs
 new file mode 100644
 index 000000000..6d6534164
 --- /dev/null
-+++ b/.clean-claude/bin/ratchet.mjs
++++ b/.housekeeper/bin/ratchet.mjs
 @@ -0,0 +1,276 @@
 +import { spawn } from "node:child_process";
 +import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync, lstatSync } from "node:fs";
@@ -1209,9 +1209,9 @@ index 000000000..6d6534164
 +
 +export const FORMATS = ["lines", "sarif", "eslint-json"];
 +
-+const TMP_DIR = ".clean-claude/.tmp";
++const TMP_DIR = ".housekeeper/.tmp";
 +
-+/** True when `report` is relative, has no `..` and resolves under <cwd>/.clean-claude/.tmp/. */
++/** True when `report` is relative, has no `..` and resolves under <cwd>/.housekeeper/.tmp/. */
 +export function isValidReportPath(report, cwd) {
 +  if (typeof report !== "string" || !report || isAbsolute(report) || /^[A-Za-z]:|^[\\/]/.test(report)) return false;
 +  if (report.split(/[\\/]/).includes("..")) return false;
@@ -1221,11 +1221,11 @@ index 000000000..6d6534164
 +
 +const isUnder = (child, parent) => child === parent || child.startsWith(parent + sep);
 +
-+/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .clean-claude/.tmp. */
++/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .housekeeper/.tmp. */
 +function reportConfined(cwd, reportPath) {
 +  try {
 +    const realCwd = realpathSync(cwd);
-+    const claudeDir = resolve(cwd, ".clean-claude");
++    const claudeDir = resolve(cwd, ".housekeeper");
 +    const claudeSt = lstatSync(claudeDir, { throwIfNoEntry: false });
 +    if (!claudeSt) return true; // nothing exists yet, so no symlink can redirect the lexically valid path
 +    const realClaude = realpathSync(claudeDir);
@@ -1465,11 +1465,11 @@ index 000000000..6d6534164
 +  }
 +  return { code: 0, report: "no new violations" };
 +}
-diff --git a/.clean-claude/bin/reviewdocs.mjs b/.clean-claude/bin/reviewdocs.mjs
+diff --git a/.housekeeper/bin/reviewdocs.mjs b/.housekeeper/bin/reviewdocs.mjs
 new file mode 100644
 index 000000000..281a42138
 --- /dev/null
-+++ b/.clean-claude/bin/reviewdocs.mjs
++++ b/.housekeeper/bin/reviewdocs.mjs
 @@ -0,0 +1,39 @@
 +import { readFileSync } from "node:fs";
 +import { join, basename } from "node:path";
@@ -1490,7 +1490,7 @@ index 000000000..281a42138
 +const GUIDE_WORDS = new Set(["guide", "guidelines", "rules", "policy", "policies", "standards", "review", "checklist", "data", "docs"]);
 +
 +const SKIP_NAMES = ["readme", "changelog", "license", "code_of_conduct", "agents", "claude", "gemini"];
-+const SKIP_PREFIXES = ["docs/clean-claude/", "docs/superpowers/", ".clean-claude/"];
++const SKIP_PREFIXES = ["docs/housekeeper/", "docs/superpowers/", ".housekeeper/"];
 +const REVIEW_HEADING = /^#{1,6}\s.*\b(review|checklist)\b/im;
 +
 +// Markdown files (depth ≤ 3) that read like project review guides: [{path, area, reason}], sorted by path.
@@ -1510,11 +1510,11 @@ index 000000000..281a42138
 +  }
 +  return out;
 +}
-diff --git a/.clean-claude/bin/safeguards.mjs b/.clean-claude/bin/safeguards.mjs
+diff --git a/.housekeeper/bin/safeguards.mjs b/.housekeeper/bin/safeguards.mjs
 new file mode 100644
 index 000000000..96742b94f
 --- /dev/null
-+++ b/.clean-claude/bin/safeguards.mjs
++++ b/.housekeeper/bin/safeguards.mjs
 @@ -0,0 +1,88 @@
 +import { existsSync, readFileSync, realpathSync } from "node:fs";
 +import { dirname, join, resolve, relative, isAbsolute, basename } from "node:path";
@@ -1530,7 +1530,7 @@ index 000000000..96742b94f
 +export function findProjectRoot(startDir) {
 +  let dir = resolve(startDir);
 +  for (;;) {
-+    if (existsSync(join(dir, ".clean-claude"))) return dir;
++    if (existsSync(join(dir, ".housekeeper"))) return dir;
 +    const parent = dirname(dir);
 +    if (parent === dir) return null;
 +    dir = parent;
@@ -1538,7 +1538,7 @@ index 000000000..96742b94f
 +}
 +
 +export function loadSafeguards(root) {
-+  const file = join(root, ".clean-claude", "safeguards.json");
++  const file = join(root, ".housekeeper", "safeguards.json");
 +  if (!existsSync(file)) return { areas: [] };
 +  let data;
 +  try {
@@ -1595,20 +1595,20 @@ index 000000000..96742b94f
 +    .map((a) => a.id);
 +}
 +
-+// Project review docs used as briefs: file-path briefs outside .clean-claude/ (inline briefs contain whitespace).
++// Project review docs used as briefs: file-path briefs outside .housekeeper/ (inline briefs contain whitespace).
 +export function briefPaths(safeguards) {
 +  const all = safeguards.areas.flatMap((a) => (Array.isArray(a.brief) ? a.brief : [a.brief]));
 +  const paths = all
 +    .filter((b) => b && !/\s/.test(b))
 +    .map((b) => toPosix(b).replace(/^\.\//, ""))
-+    .filter((b) => !b.toLowerCase().startsWith(".clean-claude/"));
++    .filter((b) => !b.toLowerCase().startsWith(".housekeeper/"));
 +  return [...new Set(paths)];
 +}
-diff --git a/.clean-claude/bin/skills-check.mjs b/.clean-claude/bin/skills-check.mjs
+diff --git a/.housekeeper/bin/skills-check.mjs b/.housekeeper/bin/skills-check.mjs
 new file mode 100644
 index 000000000..e254fe6ce
 --- /dev/null
-+++ b/.clean-claude/bin/skills-check.mjs
++++ b/.housekeeper/bin/skills-check.mjs
 @@ -0,0 +1,44 @@
 +import { readdirSync, readFileSync, existsSync } from "node:fs";
 +import { join } from "node:path";
@@ -1654,19 +1654,19 @@ index 000000000..e254fe6ce
 +  }
 +  return errors;
 +}
-diff --git a/.clean-claude/bin/vendor.mjs b/.clean-claude/bin/vendor.mjs
+diff --git a/.housekeeper/bin/vendor.mjs b/.housekeeper/bin/vendor.mjs
 new file mode 100644
 index 000000000..f678ee195
 --- /dev/null
-+++ b/.clean-claude/bin/vendor.mjs
++++ b/.housekeeper/bin/vendor.mjs
 @@ -0,0 +1,45 @@
 +import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 +import { join, dirname } from "node:path";
 +import { loadPacks, composeOrder } from "./packs.mjs";
 +
-+const IGNORE_LINES = [".clean-claude/.state/", ".clean-claude/.tmp/"];
++const IGNORE_LINES = [".housekeeper/.state/", ".housekeeper/.tmp/"];
 +
-+// Copies helper scripts and the project's packs into <root>/.clean-claude/. Never overwrites a differing file.
++// Copies helper scripts and the project's packs into <root>/.housekeeper/. Never overwrites a differing file.
 +export function vendor({ root, packsDir, packIds, scriptsDir }) {
 +  const packs = loadPacks(packsDir);
 +  const known = new Set(packs.map((p) => p.id));
@@ -1676,9 +1676,9 @@ index 000000000..f678ee195
 +  const files = readdirSync(scriptsDir, { withFileTypes: true })
 +    .filter((e) => e.isFile() && e.name.endsWith(".mjs"))
 +    .sort((a, b) => a.name.localeCompare(b.name))
-+    .map((e) => ({ rel: `.clean-claude/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
++    .map((e) => ({ rel: `.housekeeper/bin/${e.name}`, content: readFileSync(join(scriptsDir, e.name)) }));
 +  for (const p of composeOrder(packs, packIds)) {
-+    files.push({ rel: `.clean-claude/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
++    files.push({ rel: `.housekeeper/packs/${p.id}.md`, content: readFileSync(join(packsDir, p.path)) });
 +  }
 +
 +  const written = [];
@@ -1705,22 +1705,22 @@ index 000000000..f678ee195
 +  }
 +  return { written, skipped };
 +}
-diff --git a/.clean-claude/checks.json b/.clean-claude/checks.json
+diff --git a/.housekeeper/checks.json b/.housekeeper/checks.json
 new file mode 100644
 index 000000000..18714749c
 --- /dev/null
-+++ b/.clean-claude/checks.json
++++ b/.housekeeper/checks.json
 @@ -0,0 +1,5 @@
 +{
 +  "checks": [
 +    { "name": "ruff", "cmd": [".venv/bin/ruff", "check", "--output-format", "concise", "src", "tests"] }
 +  ]
 +}
-diff --git a/.clean-claude/packs/auth.md b/.clean-claude/packs/auth.md
+diff --git a/.housekeeper/packs/auth.md b/.housekeeper/packs/auth.md
 new file mode 100644
 index 000000000..5472bf9be
 --- /dev/null
-+++ b/.clean-claude/packs/auth.md
++++ b/.housekeeper/packs/auth.md
 @@ -0,0 +1,49 @@
 +---
 +id: auth
@@ -1771,11 +1771,11 @@ index 000000000..5472bf9be
 +- `**/*auth*`
 +- `**/permissions*`
 +- `**/security*`
-diff --git a/.clean-claude/packs/backend-service.md b/.clean-claude/packs/backend-service.md
+diff --git a/.housekeeper/packs/backend-service.md b/.housekeeper/packs/backend-service.md
 new file mode 100644
 index 000000000..dd229335c
 --- /dev/null
-+++ b/.clean-claude/packs/backend-service.md
++++ b/.housekeeper/packs/backend-service.md
 @@ -0,0 +1,57 @@
 +---
 +id: backend-service
@@ -1802,7 +1802,7 @@ index 000000000..dd229335c
 +
 +## Relax
 +
-+- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.clean-claude/`) so reviewers don't flag it, and add the service when the first rule shows up.
++- **Thin CRUD may skip the service layer.** When a handler only delegates to one repository call, with no rules, no cross-entity writes and no side effects, it may call the repository directly. Record this in the project profile (`.housekeeper/`) so reviewers don't flag it, and add the service when the first rule shows up.
 +- **No ports and adapters for a single database.** The repository *is* the abstraction. Don't add a `Repository` interface plus `SqlRepository` implementation, or a hexagonal `ports/` tree, unless there are really two backends.
 +- **No generic `BaseRepository[T]`** with ten methods when each repository needs two. Write the queries the service calls.
 +- **No CQRS, event bus or mediator** in a service with one database and one deployable.
@@ -1834,11 +1834,11 @@ index 000000000..dd229335c
 +- **Returning ORM rows or dicts straight from handlers.** This leaks internal columns and couples the API contract to the table layout. Return explicit response schemas.
 +- **Retry loops with no idempotency.** The model wraps a charge or an email send in `for attempt in range(3)`.
 +- **Validation duplicated in every layer** instead of once at the boundary, plus invariants enforced in the DB.
-diff --git a/.clean-claude/packs/fastapi.md b/.clean-claude/packs/fastapi.md
+diff --git a/.housekeeper/packs/fastapi.md b/.housekeeper/packs/fastapi.md
 new file mode 100644
 index 000000000..13e606780
 --- /dev/null
-+++ b/.clean-claude/packs/fastapi.md
++++ b/.housekeeper/packs/fastapi.md
 @@ -0,0 +1,122 @@
 +---
 +id: fastapi
@@ -1962,11 +1962,11 @@ index 000000000..13e606780
 +- Keep `get_session` and the other providers in `<project_pkg>.deps`, outside `routers`, so routers depend on aliases rather than on `sqlalchemy`.
 +- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports`.
 +- Use the project's runner: `["uv", "run", "lint-imports"]` or `["poetry", "run", "lint-imports"]`. Bare `lint-imports` works only where the project venv is active, because the package must be importable.
-diff --git a/.clean-claude/packs/frontend-app.md b/.clean-claude/packs/frontend-app.md
+diff --git a/.housekeeper/packs/frontend-app.md b/.housekeeper/packs/frontend-app.md
 new file mode 100644
 index 000000000..52aa3b6dd
 --- /dev/null
-+++ b/.clean-claude/packs/frontend-app.md
++++ b/.housekeeper/packs/frontend-app.md
 @@ -0,0 +1,42 @@
 +---
 +id: frontend-app
@@ -2010,11 +2010,11 @@ index 000000000..52aa3b6dd
 +- **Global state for everything:** form drafts, modal flags and hover state in Redux, Zustand or Pinia. Or the opposite: the same prop drilled through five components.
 +- **Removed focus outlines** (`outline: none`) with no `:focus-visible` replacement. Modals that don't trap or restore focus.
 +- **Secrets or private API keys in the frontend bundle** and auth decisions made only in the UI.
-diff --git a/.clean-claude/packs/migrations.md b/.clean-claude/packs/migrations.md
+diff --git a/.housekeeper/packs/migrations.md b/.housekeeper/packs/migrations.md
 new file mode 100644
 index 000000000..61867d558
 --- /dev/null
-+++ b/.clean-claude/packs/migrations.md
++++ b/.housekeeper/packs/migrations.md
 @@ -0,0 +1,46 @@
 +---
 +id: migrations
@@ -2062,11 +2062,11 @@ index 000000000..61867d558
 +
 +- `**/alembic/**`
 +- `**/migrations/**`
-diff --git a/.clean-claude/packs/postgresql.md b/.clean-claude/packs/postgresql.md
+diff --git a/.housekeeper/packs/postgresql.md b/.housekeeper/packs/postgresql.md
 new file mode 100644
 index 000000000..0a289d55d
 --- /dev/null
-+++ b/.clean-claude/packs/postgresql.md
++++ b/.housekeeper/packs/postgresql.md
 @@ -0,0 +1,54 @@
 +---
 +id: postgresql
@@ -2122,11 +2122,11 @@ index 000000000..0a289d55d
 +## Checks
 +
 +None mechanical in v1. Schema rules are enforced by review, using this pack and the migrations area pack's brief. If the project already runs a migration linter (for example squawk), keep it as a plain check.
-diff --git a/.clean-claude/packs/principles.md b/.clean-claude/packs/principles.md
+diff --git a/.housekeeper/packs/principles.md b/.housekeeper/packs/principles.md
 new file mode 100644
 index 000000000..118727be6
 --- /dev/null
-+++ b/.clean-claude/packs/principles.md
++++ b/.housekeeper/packs/principles.md
 @@ -0,0 +1,48 @@
 +---
 +id: principles
@@ -2176,11 +2176,11 @@ index 000000000..118727be6
 +if events.seen(event.id):
 +    return
 +```
-diff --git a/.clean-claude/packs/pydantic.md b/.clean-claude/packs/pydantic.md
+diff --git a/.housekeeper/packs/pydantic.md b/.housekeeper/packs/pydantic.md
 new file mode 100644
 index 000000000..e19801067
 --- /dev/null
-+++ b/.clean-claude/packs/pydantic.md
++++ b/.housekeeper/packs/pydantic.md
 @@ -0,0 +1,75 @@
 +---
 +id: pydantic
@@ -2257,11 +2257,11 @@ index 000000000..e19801067
 +No dedicated mechanical check in v1. The python pack's ruff config does not detect v1-style Pydantic calls, so reviewers check for them.
 +
 +If mypy is already configured, add `plugins = ["pydantic.mypy"]` to its config.
-diff --git a/.clean-claude/packs/python.md b/.clean-claude/packs/python.md
+diff --git a/.housekeeper/packs/python.md b/.housekeeper/packs/python.md
 new file mode 100644
 index 000000000..61b07b2e7
 --- /dev/null
-+++ b/.clean-claude/packs/python.md
++++ b/.housekeeper/packs/python.md
 @@ -0,0 +1,69 @@
 +---
 +id: python
@@ -2313,7 +2313,7 @@ index 000000000..61b07b2e7
 +
 +## Checks
 +
-+Ruff, via clean-claude's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.clean-claude/baselines/ruff.json` and only new ones fail.
++Ruff, via housekeeper's **ratchet**. Ruff has no native baseline, so existing violations are recorded in `.housekeeper/baselines/ruff.json` and only new ones fail.
 +
 +```toml
 +# pyproject.toml, for a project with no ruff config yet. In an existing config keep its selection and
@@ -2326,17 +2326,17 @@ index 000000000..61b07b2e7
 +```
 +
 +```json
-+{ "name": "ruff", "cmd": ["ruff", "check", "--output-format", "concise", "."], "baseline": ".clean-claude/baselines/ruff.json" }
++{ "name": "ruff", "cmd": ["ruff", "check", "--output-format", "concise", "."], "baseline": ".housekeeper/baselines/ruff.json" }
 +```
 +
 +- `UP` rewrites follow `requires-python` (or `target-version`). Check that it matches the real minimum.
 +- Run through the project's runner if it has one (`["uv", "run", "ruff", ...]`, `["poetry", "run", "ruff", ...]`).
 +- Type checking: add mypy or pyright **only if already present** in the project's dev dependencies or config. If it passes today, wire the one in use as a plain check. Don't introduce a second.
-diff --git a/.clean-claude/packs/sqlalchemy.md b/.clean-claude/packs/sqlalchemy.md
+diff --git a/.housekeeper/packs/sqlalchemy.md b/.housekeeper/packs/sqlalchemy.md
 new file mode 100644
 index 000000000..83f0b194b
 --- /dev/null
-+++ b/.clean-claude/packs/sqlalchemy.md
++++ b/.housekeeper/packs/sqlalchemy.md
 @@ -0,0 +1,106 @@
 +---
 +id: sqlalchemy
@@ -2444,11 +2444,11 @@ index 000000000..83f0b194b
 +- Feature-package layouts (`<project_pkg>/billing/{router,service,repository}.py`) use `containers = ["<project_pkg>.billing", ...]` with `layers = ["router", "service", "repository"]`.
 +- `ignored_imports` needs import-linter ≥ 2.18. On older versions, use `ignore_imports`.
 +- Models and schemas modules sit outside the layers and may be imported by any of them.
-diff --git a/.clean-claude/packs/typescript.md b/.clean-claude/packs/typescript.md
+diff --git a/.housekeeper/packs/typescript.md b/.housekeeper/packs/typescript.md
 new file mode 100644
 index 000000000..3dc0922f7
 --- /dev/null
-+++ b/.clean-claude/packs/typescript.md
++++ b/.housekeeper/packs/typescript.md
 @@ -0,0 +1,122 @@
 +---
 +id: typescript
@@ -2511,7 +2511,7 @@ index 000000000..3dc0922f7
 +
 +## Checks
 +
-+ESLint flat config with typescript-eslint, via clean-claude's **ratchet** (`format: "eslint-json"`). `recommendedTypeChecked` brings `no-floating-promises`, `no-misused-promises` (async in `forEach`), `no-explicit-any` and the `no-unsafe-*` family.
++ESLint flat config with typescript-eslint, via housekeeper's **ratchet** (`format: "eslint-json"`). `recommendedTypeChecked` brings `no-floating-promises`, `no-misused-promises` (async in `forEach`), `no-explicit-any` and the `no-unsafe-*` family.
 +
 +```js
 +// eslint.config.mjs (ESLint 9+/10, flat config only). Merge into the existing config.
@@ -2559,7 +2559,7 @@ index 000000000..3dc0922f7
 +```
 +
 +```json
-+{ "name": "eslint", "cmd": ["npx", "eslint", "--format", "json", "."], "baseline": ".clean-claude/baselines/eslint.json", "format": "eslint-json" }
++{ "name": "eslint", "cmd": ["npx", "eslint", "--format", "json", "."], "baseline": ".housekeeper/baselines/eslint.json", "format": "eslint-json" }
 +```
 +
 +```json
@@ -2572,11 +2572,11 @@ index 000000000..3dc0922f7
 +- Rule options don't merge across config objects: if two objects match one file, the later `no-restricted-imports` replaces the earlier one. Keep one layering object per directory set and add to `TRANSPORT_FORBIDDEN` rather than adding a second object for the same files.
 +- `allowTypeImports` lets a controller import a generated *type*; the runtime client stays out.
 +- `**/prisma` also matches a `prisma/` folder: in transport files, any value import from it counts as persistence and fails; type imports pass.
-diff --git a/.clean-claude/packs/vue.md b/.clean-claude/packs/vue.md
+diff --git a/.housekeeper/packs/vue.md b/.housekeeper/packs/vue.md
 new file mode 100644
 index 000000000..704695aeb
 --- /dev/null
-+++ b/.clean-claude/packs/vue.md
++++ b/.housekeeper/packs/vue.md
 @@ -0,0 +1,98 @@
 +---
 +id: vue
@@ -2676,11 +2676,11 @@ index 000000000..704695aeb
 +```json
 +{ "name": "vue-tsc", "cmd": ["npx", "vue-tsc", "--noEmit"] }
 +```
-diff --git a/.clean-claude/profile.md b/.clean-claude/profile.md
+diff --git a/.housekeeper/profile.md b/.housekeeper/profile.md
 new file mode 100644
 index 000000000..305809587
 --- /dev/null
-+++ b/.clean-claude/profile.md
++++ b/.housekeeper/profile.md
 @@ -0,0 +1,76 @@
 +# Project profile
 +
@@ -2758,11 +2758,11 @@ index 000000000..305809587
 +## Research notes
 +
 +- Vuetify `3.8.7` and Vuex `4.1.0`: not researched, no pack. Follow the existing code.
-diff --git a/.clean-claude/safeguards.json b/.clean-claude/safeguards.json
+diff --git a/.housekeeper/safeguards.json b/.housekeeper/safeguards.json
 new file mode 100644
 index 000000000..9aaff3c17
 --- /dev/null
-+++ b/.clean-claude/safeguards.json
++++ b/.housekeeper/safeguards.json
 @@ -0,0 +1,21 @@
 +{
 +  "areas": [
@@ -2776,12 +2776,12 @@ index 000000000..9aaff3c17
 +        "src/dispatch/plugins/dispatch_slack/endpoints.py",
 +        "src/dispatch/plugin/models.py"
 +      ],
-+      "brief": ".clean-claude/packs/auth.md"
++      "brief": ".housekeeper/packs/auth.md"
 +    },
 +    {
 +      "id": "migrations",
 +      "paths": ["src/dispatch/database/revisions/**"],
-+      "brief": ".clean-claude/packs/migrations.md"
++      "brief": ".housekeeper/packs/migrations.md"
 +    }
 +  ]
 +}
@@ -2793,23 +2793,23 @@ index a0bd6b71b..4d7d5a4a4 100644
  
  # Pyright
  pyrightconfig.json
-+.clean-claude/.state/
-+.clean-claude/.tmp/
++.housekeeper/.state/
++.housekeeper/.tmp/
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
 index 000000000..b54a2f32e
 --- /dev/null
 +++ b/AGENTS.md
 @@ -0,0 +1,48 @@
-+<!-- clean-claude:start -->
-+## clean-claude
++<!-- housekeeper:start -->
++## housekeeper
 +
-+This section is managed by clean-claude. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
++This section is managed by housekeeper. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
 +
 +### Before coding
 +
-+- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
-+- Read `.clean-claude/profile.md`: layers, conventions, debt, reuse map, and the packs to load for the paths you touch.
++- Load the `using-housekeeper` skill before planning or writing code. It routes to the right housekeeper skill. If superpowers is active, keep its workflow.
++- Read `.housekeeper/profile.md`: layers, conventions, debt, reuse map, and the packs to load for the paths you touch.
 +- The project's conventions beat pack defaults.
 +
 +### Layers
@@ -2839,16 +2839,16 @@ index 000000000..b54a2f32e
 +- `auth`: `src/dispatch/auth/`, `plugins/dispatch_core/plugin.py`, `plugins/dispatch_duo/plugin.py`, `plugins/bases/auth_mfa.py`, `plugins/dispatch_slack/endpoints.py`, `plugin/models.py` (all under `src/dispatch/`)
 +- `migrations`: `src/dispatch/database/revisions/`
 +
-+Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
++Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.housekeeper/.state/` yourself.
 +
 +### Checks
 +
 +Run before saying a change is done, and fix what fails:
 +
 +```
-+node .clean-claude/bin/cli.mjs run-checks
++node .housekeeper/bin/cli.mjs run-checks
 +```
-+<!-- clean-claude:end -->
++<!-- housekeeper:end -->
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
 index 000000000..43c994c2d

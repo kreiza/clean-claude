@@ -1,6 +1,6 @@
 ---
 name: clean-safeguard
-description: Use when a change touches a sensitive area defined in .clean-claude/safeguards.json, or a clean-claude hook denied an edit - runs a focused AI review and gets human approval for the plan scope
+description: Use when a change touches a sensitive area defined in .housekeeper/safeguards.json, or a housekeeper hook denied an edit - runs a focused AI review and gets human approval for the plan scope
 ---
 
 # clean-safeguard
@@ -10,11 +10,11 @@ Sensitive areas (billing, auth, migrations…) get a focused AI review, then hum
 ## 1. Identify the areas
 
 - From a hook denial: the message names them, e.g. `"app/billing/refunds.py" is in sensitive area(s) billing, which this plan has not approved.`
-- Otherwise, run `node .clean-claude/bin/cli.mjs sensitive <path> [<path> ...]` for every file the plan creates or edits. It prints `{"<path>": ["<area id>", ...]}`.
+- Otherwise, run `node .housekeeper/bin/cli.mjs sensitive <path> [<path> ...]` for every file the plan creates or edits. It prints `{"<path>": ["<area id>", ...]}`.
 - See what's already approved by running this exact command, alone on the line (it doesn't prompt):
 
   ```
-  node .clean-claude/bin/cli.mjs approve --status
+  node .housekeeper/bin/cli.mjs approve --status
   ```
 
   It prints `{"approval": {"plan", "areas", "approvedAt"} | null, "expired": bool}`.
@@ -23,9 +23,9 @@ Sensitive areas (billing, auth, migrations…) get a focused AI review, then hum
 
 ## 2. Read each area's brief
 
-In `.clean-claude/safeguards.json`, each area has a `brief`: one string, or a list of them.
+In `.housekeeper/safeguards.json`, each area has a `brief`: one string, or a list of them.
 
-- **A pack** (a file under `.clean-claude/packs/`): read its `## Review brief` section.
+- **A pack** (a file under `.housekeeper/packs/`): read its `## Review brief` section.
 - **A project doc** (any other file, such as `docs/billing.md` or `security.md`): read the whole file. Every rule, checklist item or "must" in it is a brief item.
 - **Not a file path:** the string itself is the brief.
 
@@ -63,21 +63,21 @@ Open findings: <none | list>
 The plan must be a file:
 
 - With superpowers, use its plan file.
-- When carrying out a `clean-audit` step, use the audit report (`docs/clean-claude/audits/YYYY-MM-DD-audit.md`) as is. Don't copy it.
-- Otherwise, save the plan to `docs/clean-claude/plans/YYYY-MM-DD-<topic>.md` first.
+- When carrying out a `clean-audit` step, use the audit report (`docs/housekeeper/audits/YYYY-MM-DD-audit.md`) as is. Don't copy it.
+- Otherwise, save the plan to `docs/housekeeper/plans/YYYY-MM-DD-<topic>.md` first.
 
 ## 5. Record the approval
 
 Run this, alone on the line, with **every** area of the plan. A new approval replaces the old one, so include the areas that are already approved too:
 
 ```
-node .clean-claude/bin/cli.mjs approve --plan <plan path> --areas <id>,<id>
+node .housekeeper/bin/cli.mjs approve --plan <plan path> --areas <id>,<id>
 ```
 
 - **Claude Code**: this command raises a native permission prompt, and the human's answer to it **is** the approval. Run it right after step 4; don't ask a separate question in chat. If the human declines, stop and ask what to change.
 - **Other agents**: run it only after the human has explicitly said yes in chat to the scope from step 4.
 
-Confirm with `node .clean-claude/bin/cli.mjs approve --status`. Approvals expire after 24 hours. If it expired, present the same scope again and repeat this step.
+Confirm with `node .housekeeper/bin/cli.mjs approve --status`. Approvals expire after 24 hours. If it expired, present the same scope again and repeat this step.
 
 ## 6. Proceed
 
@@ -86,12 +86,12 @@ Confirm with `node .clean-claude/bin/cli.mjs approve --status`. Approvals expire
 - When the plan is complete, `clean-work` step 6 clears the approval. Run this exact command, alone on the line:
 
   ```
-  node .clean-claude/bin/cli.mjs approve --clear
+  node .housekeeper/bin/cli.mjs approve --clear
   ```
 
 ## 7. Never write approval state any other way
 
-- Only the `approve` command writes `.clean-claude/.state/`.
+- Only the `approve` command writes `.housekeeper/.state/`.
 - Never create, edit, copy or delete files there with any tool or script.
 - Never add `&&`, `;`, pipes or comments to an `approve` command.
 - If a hook denies something, follow this skill; don't look for a workaround.

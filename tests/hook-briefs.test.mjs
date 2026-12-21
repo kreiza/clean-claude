@@ -10,7 +10,7 @@ import { briefPaths } from "../skills/clean-init/scripts/safeguards.mjs";
 const NOW = 1_700_000_000_000;
 const CFG = {
   areas: [
-    { id: "billing", paths: ["app/billing/**"], brief: ["docs/billing.md", ".clean-claude/packs/billing.md"] },
+    { id: "billing", paths: ["app/billing/**"], brief: ["docs/billing.md", ".housekeeper/packs/billing.md"] },
     { id: "security", paths: ["app/api/**"], brief: "security.md" },
     { id: "inline", paths: ["app/x/**"], brief: "Check every amount is a Decimal." },
   ],
@@ -19,9 +19,9 @@ let root;
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), "cc-hook-briefs-"));
-  mkdirSync(join(root, ".clean-claude"));
+  mkdirSync(join(root, ".housekeeper"));
   mkdirSync(join(root, "docs"));
-  writeFileSync(join(root, ".clean-claude", "safeguards.json"), JSON.stringify(CFG));
+  writeFileSync(join(root, ".housekeeper", "safeguards.json"), JSON.stringify(CFG));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -42,7 +42,7 @@ test("editing a project review doc asks the human, even inside an approved plan"
   }
   writeApproval(root, { plan: "p.md", areas: ["billing", "security"] }, NOW);
   assert.equal(decision(edit("docs/billing.md")), "ask");
-  rmSync(join(root, ".clean-claude", ".state"), { recursive: true, force: true });
+  rmSync(join(root, ".housekeeper", ".state"), { recursive: true, force: true });
 });
 
 test("other docs stay free to edit", () => {

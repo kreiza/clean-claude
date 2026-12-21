@@ -1,12 +1,12 @@
-<!-- clean-claude:start -->
-## clean-claude
+<!-- housekeeper:start -->
+## housekeeper
 
-This section is managed by clean-claude. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
+This section is managed by housekeeper. Edit it by re-running `clean-init`, or edit between the markers and keep the markers.
 
 ### Before coding
 
-- Load the `using-clean-claude` skill before planning or writing code. It routes to the right clean-claude skill. If superpowers is active, keep its workflow.
-- Read `.clean-claude/profile.md`: layers, conventions, reuse map, and the packs to load for the paths you touch.
+- Load the `using-housekeeper` skill before planning or writing code. It routes to the right housekeeper skill. If superpowers is active, keep its workflow.
+- Read `.housekeeper/profile.md`: layers, conventions, reuse map, and the packs to load for the paths you touch.
 - The project's conventions beat pack defaults.
 
 ### Layers
@@ -32,17 +32,17 @@ This section is managed by clean-claude. Edit it by re-running `clean-init`, or 
 
 ### Sensitive areas
 
-<!-- One line per area in .clean-claude/safeguards.json. Example: -->
+<!-- One line per area in .housekeeper/safeguards.json. Example: -->
 - `billing`: `<paths>`. Read `docs/billing.md` before planning changes here.
 - `auth`: `<paths>`
 
-Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.clean-claude/.state/` yourself.
+Before changing any of these, load the `clean-safeguard` skill: it runs a focused AI review and gets human approval for the plan. Never write `.housekeeper/.state/` yourself.
 
 ### Checks
 
 Run before saying a change is done, and fix what fails:
 
 ```
-node .clean-claude/bin/cli.mjs run-checks
+node .housekeeper/bin/cli.mjs run-checks
 ```
-<!-- clean-claude:end -->
+<!-- housekeeper:end -->

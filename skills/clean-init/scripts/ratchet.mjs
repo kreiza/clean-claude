@@ -18,9 +18,9 @@ export function parseViolations(output) {
 
 export const FORMATS = ["lines", "sarif", "eslint-json"];
 
-const TMP_DIR = ".clean-claude/.tmp";
+const TMP_DIR = ".housekeeper/.tmp";
 
-/** True when `report` is relative, has no `..` and resolves under <cwd>/.clean-claude/.tmp/. */
+/** True when `report` is relative, has no `..` and resolves under <cwd>/.housekeeper/.tmp/. */
 export function isValidReportPath(report, cwd) {
   if (typeof report !== "string" || !report || isAbsolute(report) || /^[A-Za-z]:|^[\\/]/.test(report)) return false;
   if (report.split(/[\\/]/).includes("..")) return false;
@@ -30,11 +30,11 @@ export function isValidReportPath(report, cwd) {
 
 const isUnder = (child, parent) => child === parent || child.startsWith(parent + sep);
 
-/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .clean-claude/.tmp. */
+/** Runtime check with real paths: no symlink may lead the report (or its dirs) outside .housekeeper/.tmp. */
 function reportConfined(cwd, reportPath) {
   try {
     const realCwd = realpathSync(cwd);
-    const claudeDir = resolve(cwd, ".clean-claude");
+    const claudeDir = resolve(cwd, ".housekeeper");
     const claudeSt = lstatSync(claudeDir, { throwIfNoEntry: false });
     if (!claudeSt) return true; // nothing exists yet, so no symlink can redirect the lexically valid path
     const realClaude = realpathSync(claudeDir);

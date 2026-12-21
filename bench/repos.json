@@ -18,7 +18,7 @@
     "exclude": [
       "backend/app/alembic/versions/",
       "uv.lock",
-      ".clean-claude/",
+      ".housekeeper/",
       "AGENTS.md",
       "CLAUDE.md",
       "GEMINI.md"
@@ -57,7 +57,7 @@
     "exclude": [
       "src/dispatch/static/",
       "src/dispatch/database/revisions/",
-      ".clean-claude/",
+      ".housekeeper/",
       "AGENTS.md",
       "CLAUDE.md",
       "GEMINI.md",
@@ -97,7 +97,7 @@
     "test": "go run gotest.tools/gotestsum@v1.12.3 --junitfile {junit} -- -count=1 ./...",
     "src": "",
     "exclude": [
-      ".clean-claude/",
+      ".housekeeper/",
       "AGENTS.md",
       "CLAUDE.md",
       "GEMINI.md",
@@ -149,7 +149,7 @@
     "exclude": [
       "src/prisma/migrations/",
       "src/tests/",
-      ".clean-claude/",
+      ".housekeeper/",
       "AGENTS.md",
       "CLAUDE.md",
       "GEMINI.md"
@@ -189,7 +189,7 @@
     "test": ".venv/bin/pytest -q -p no:cacheprovider -n 4 --junitxml={junit} saleor/graphql/product/tests/queries",
     "src": "saleor/",
     "exclude": [
-      ".clean-claude/",
+      ".housekeeper/",
       "AGENTS.md",
       "CLAUDE.md",
       "GEMINI.md",

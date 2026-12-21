@@ -11,7 +11,7 @@ Written by `clean-init`, approved by the team. This file beats every pack: where
 
 ## Packs
 
-<!-- Every pack in .clean-claude/packs/, with the version range it covers and the project's actual version. Load only the packs relevant to the paths you touch. -->
+<!-- Every pack in .housekeeper/packs/, with the version range it covers and the project's actual version. Load only the packs relevant to the paths you touch. -->
 | Pack | Pack `versions` | Project version | Applies to |
 |---|---|---|---|
 | `principles` | n/a | n/a | everywhere |

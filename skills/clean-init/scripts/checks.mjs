@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { runRatchet, runCommand, FORMATS, isValidReportPath } from "./ratchet.mjs";
 
 export function loadChecks(root) {
-  const file = join(root, ".clean-claude", "checks.json");
+  const file = join(root, ".housekeeper", "checks.json");
   if (!existsSync(file)) return [];
   let data;
   try {
@@ -29,7 +29,7 @@ export function loadChecks(root) {
       throw new Error(`${file}: checks[${i}] ("${c.name}") "report" needs "format" sarif or eslint-json`);
     }
     if (c.report !== undefined && !isValidReportPath(c.report, root)) {
-      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .clean-claude/.tmp/ without ".."`);
+      throw new Error(`${file}: checks[${i}] ("${c.name}") "report" must be a relative path under .housekeeper/.tmp/ without ".."`);
     }
     // one entry per tool per project root: a repeated name or baseline means two packs' entries were not merged
     if (names.has(c.name)) throw new Error(`${file}: checks[${i}] duplicate name "${c.name}" (also checks[${names.get(c.name)}])`);
@@ -52,7 +52,7 @@ export function checkForBaseline(root, baselinePath) {
 const LABEL = ["PASS", "FAIL", "ERROR"];
 
 export async function runChecks(root) {
-  const file = join(root, ".clean-claude", "checks.json");
+  const file = join(root, ".housekeeper", "checks.json");
   if (!existsSync(file)) return { code: 2, report: `no checks configured (${file})` };
   const checks = loadChecks(root);
   if (checks.length === 0) return { code: 0, report: "0 checks configured" };

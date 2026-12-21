@@ -81,7 +81,7 @@ detect:
 ## When not to
 
 - Small internal APIs may keep handlers as lambdas in `Program.cs`, as long as each lambda only calls a service.
-- Thin CRUD endpoints that call a repository directly (backend-service "Relax"): record each one in the project profile (`.clean-claude/`). Accept exactly that type by adding its full name to the store's `Violations` in the same PR (see the csharp pack), and review the store diff. Don't loosen the rule for it.
+- Thin CRUD endpoints that call a repository directly (backend-service "Relax"): record each one in the project profile (`.housekeeper/`). Accept exactly that type by adding its full name to the store's `Violations` in the same PR (see the csharp pack), and review the store diff. Don't loosen the rule for it.
 - If clients already depend on an error envelope, keep it in the exception handler instead of switching to `ProblemDetails`.
 - `IOptions<T>` is fine everywhere when the settings never reload. Reading a single value straight from `IConfiguration` in `Program.cs` during wiring is fine too.
 - Long-lived `HttpClient` with `SocketsHttpHandler { PooledConnectionLifetime = ... }` is the documented alternative to the factory, and the right choice when the app needs cookies.

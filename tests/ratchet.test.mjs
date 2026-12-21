@@ -151,8 +151,8 @@ test("invalid JSON output is code 2", async () => {
 
 test("stale report is deleted before the run; missing report is code 2", async () => {
   const dir = tmp();
-  const report = ".clean-claude/.tmp/x.sarif";
-  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
+  const report = ".housekeeper/.tmp/x.sarif";
+  mkdirSync(join(dir, ".housekeeper", ".tmp"), { recursive: true });
   writeFileSync(join(dir, report), sarif([res("OLD", "old.c")]));
   const script = `if (require("fs").existsSync(${JSON.stringify(report)})) { console.error("stale"); process.exit(9) } process.exit(1)`;
   const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node(script), update: true, cwd: dir, format: "sarif", report });
@@ -164,9 +164,9 @@ test("stale report is deleted before the run; missing report is code 2", async (
 test("report file is parsed and compared", async () => {
   const dir = tmp();
   const baselinePath = join(dir, "b.json");
-  const report = ".clean-claude/.tmp/x.sarif";
+  const report = ".housekeeper/.tmp/x.sarif";
   const doc = sarif([res("G101", "a.go")]);
-  const script = `const fs=require("fs");fs.mkdirSync(".clean-claude/.tmp",{recursive:true});fs.writeFileSync(${JSON.stringify(report)}, ${JSON.stringify(doc)});process.exit(1)`;
+  const script = `const fs=require("fs");fs.mkdirSync(".housekeeper/.tmp",{recursive:true});fs.writeFileSync(${JSON.stringify(report)}, ${JSON.stringify(doc)});process.exit(1)`;
   const args = { baselinePath, cmd: node(script), cwd: dir, format: "sarif", report };
   assert.equal((await runRatchet({ ...args, update: true })).code, 0);
   assert.deepEqual(JSON.parse(readFileSync(baselinePath, "utf8")).counts, { "a.go|G101": 1 });
@@ -181,17 +181,17 @@ test("unknown format is code 2", async () => {
 });
 
 // ---- fix round 1 ----
-test("report outside .clean-claude/.tmp is refused and nothing is deleted", async () => {
+test("report outside .housekeeper/.tmp is refused and nothing is deleted", async () => {
   const dir = tmp();
   mkdirSync(join(dir, "src"));
   writeFileSync(join(dir, "src", "main.py"), "keep");
   const outside = join(tmp(), "victim");
   writeFileSync(outside, "keep");
   const baselinePath = join(dir, "b.json");
-  for (const report of [outside, "src/main.py", ".clean-claude/.tmp/../x", "../x", ".clean-claude/.tmp", baselinePath]) {
+  for (const report of [outside, "src/main.py", ".housekeeper/.tmp/../x", "../x", ".housekeeper/.tmp", baselinePath]) {
     const r = await runRatchet({ baselinePath, cmd: one, update: true, cwd: dir, format: "sarif", report });
     assert.equal(r.code, 2, report);
-    assert.match(r.report, /report must be under \.clean-claude\/\.tmp/);
+    assert.match(r.report, /report must be under \.housekeeper\/\.tmp/);
   }
   assert.equal(readFileSync(outside, "utf8"), "keep");
   assert.equal(readFileSync(join(dir, "src", "main.py"), "utf8"), "keep");
@@ -250,16 +250,16 @@ const skipWin = { skip: process.platform === "win32" };
 const refused = async (dir, report) => {
   const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: one, update: true, cwd: dir, format: "sarif", report });
   assert.equal(r.code, 2, report);
-  assert.match(r.report, /report must be under \.clean-claude\/\.tmp/);
+  assert.match(r.report, /report must be under \.housekeeper\/\.tmp/);
 };
 
 test("symlinked dir inside .tmp is refused and the victim survives", skipWin, async () => {
   const dir = tmp();
   const outside = tmp();
   writeFileSync(join(outside, "victim"), "keep");
-  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
-  symlinkSync(outside, join(dir, ".clean-claude", ".tmp", "link"));
-  await refused(dir, ".clean-claude/.tmp/link/victim");
+  mkdirSync(join(dir, ".housekeeper", ".tmp"), { recursive: true });
+  symlinkSync(outside, join(dir, ".housekeeper", ".tmp", "link"));
+  await refused(dir, ".housekeeper/.tmp/link/victim");
   assert.equal(readFileSync(join(outside, "victim"), "utf8"), "keep");
 });
 
@@ -267,9 +267,9 @@ test(".tmp itself a symlink is refused and the victim survives", skipWin, async 
   const dir = tmp();
   const outside = tmp();
   writeFileSync(join(outside, "victim"), "keep");
-  mkdirSync(join(dir, ".clean-claude"));
-  symlinkSync(outside, join(dir, ".clean-claude", ".tmp"));
-  await refused(dir, ".clean-claude/.tmp/victim");
+  mkdirSync(join(dir, ".housekeeper"));
+  symlinkSync(outside, join(dir, ".housekeeper", ".tmp"));
+  await refused(dir, ".housekeeper/.tmp/victim");
   assert.equal(readFileSync(join(outside, "victim"), "utf8"), "keep");
 });
 
@@ -277,24 +277,24 @@ test("report that is itself a symlink to an outside file is refused", skipWin, a
   const dir = tmp();
   const target = join(tmp(), "target");
   writeFileSync(target, "keep");
-  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
-  symlinkSync(target, join(dir, ".clean-claude", ".tmp", "x.sarif"));
-  await refused(dir, ".clean-claude/.tmp/x.sarif");
+  mkdirSync(join(dir, ".housekeeper", ".tmp"), { recursive: true });
+  symlinkSync(target, join(dir, ".housekeeper", ".tmp", "x.sarif"));
+  await refused(dir, ".housekeeper/.tmp/x.sarif");
   assert.equal(readFileSync(target, "utf8"), "keep");
 });
 
 test("normal nested report path still works with real dirs", skipWin, async () => {
   const dir = tmp();
-  mkdirSync(join(dir, ".clean-claude", ".tmp"), { recursive: true });
+  mkdirSync(join(dir, ".housekeeper", ".tmp"), { recursive: true });
   const doc = sarif([res("G1", "a.go")]);
-  const script = `require("fs").mkdirSync(".clean-claude/.tmp/sub",{recursive:true});require("fs").writeFileSync(".clean-claude/.tmp/sub/x.sarif", ${JSON.stringify(doc)})`;
-  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node(script), update: true, cwd: dir, format: "sarif", report: ".clean-claude/.tmp/sub/x.sarif" });
+  const script = `require("fs").mkdirSync(".housekeeper/.tmp/sub",{recursive:true});require("fs").writeFileSync(".housekeeper/.tmp/sub/x.sarif", ${JSON.stringify(doc)})`;
+  const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: node(script), update: true, cwd: dir, format: "sarif", report: ".housekeeper/.tmp/sub/x.sarif" });
   assert.equal(r.code, 0, r.report);
 });
 
 test("relative baselinePath equal to report is refused", async () => {
   const dir = tmp();
-  const r = await runRatchet({ baselinePath: ".clean-claude/.tmp/x", cmd: one, update: true, cwd: dir, format: "sarif", report: ".clean-claude/.tmp/x" });
+  const r = await runRatchet({ baselinePath: ".housekeeper/.tmp/x", cmd: one, update: true, cwd: dir, format: "sarif", report: ".housekeeper/.tmp/x" });
   assert.equal(r.code, 2);
   assert.match(r.report, /differ from the baseline/);
 });
@@ -317,7 +317,7 @@ test("C1: --update refuses to re-record a baseline under another format", async 
 test("F4: report with format lines is refused", async () => {
   const dir = tmp();
   for (const format of [undefined, "lines"]) {
-    const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: one, update: true, cwd: dir, format, report: ".clean-claude/.tmp/x.txt" });
+    const r = await runRatchet({ baselinePath: join(dir, "b.json"), cmd: one, update: true, cwd: dir, format, report: ".housekeeper/.tmp/x.txt" });
     assert.equal(r.code, 2);
     assert.match(r.report, /report.*only with --format sarif or eslint-json/);
   }

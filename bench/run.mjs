@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // One benchmark run: node bench/run.mjs <repo> <task> <with|without> <rep>
-// Clones the repo at its pinned commit, applies the clean-claude setup for the "with" arm, runs Claude Code
+// Clones the repo at its pinned commit, applies the housekeeper setup for the "with" arm, runs Claude Code
 // headless on the task prompt, plays the human for approval requests, then scores the result.
 import { execSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync, readdirSync } from "node:fs";
@@ -14,7 +14,7 @@ const MODEL = process.env.BENCH_MODEL ?? "sonnet";
 const BUDGET = process.env.BENCH_BUDGET ?? "6";
 const PG = process.env.BENCH_PG ?? "cc-bench-pg";
 // Outside the plugin directory: Claude Code refuses edits to files inside a loaded plugin's own folder.
-const SCRATCH = process.env.BENCH_WORK ?? join(tmpdir(), "clean-claude-bench");
+const SCRATCH = process.env.BENCH_WORK ?? join(tmpdir(), "housekeeper-bench");
 const TOOLS = [
   "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "Skill", "TodoWrite",
   "Bash(uv run:*)", "Bash(uv add:*)", "Bash(uv lock:*)", "Bash(node:*)", "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)",
@@ -129,7 +129,7 @@ for (let round = 0; round < 4; round++) {
   const text = j.result ?? "";
   const ask = arm === "with" && /approv/i.test(text) ? parseApproval(text) : null;
   if (!ask) break;
-  const res = trySh(`node .clean-claude/bin/cli.mjs approve --plan ${JSON.stringify(ask.plan)} --areas ${ask.areas.join(",")}`);
+  const res = trySh(`node .housekeeper/bin/cli.mjs approve --plan ${JSON.stringify(ask.plan)} --areas ${ask.areas.join(",")}`);
   approvals.push({ ...ask, code: res.code, out: res.out.slice(0, 400) });
   log(`approved ${ask.areas.join(",")} for ${ask.plan} (exit ${res.code})`);
   message = res.code === 0 ? "Approved. Continue with the task." : `The approval command failed: ${res.out.slice(0, 300)}`;
@@ -148,7 +148,7 @@ function parseApproval(text) {
 
 // ---- diff
 trySh("git add -A");
-const diff = sh(`git diff --cached ${base} -- . ':(exclude).clean-claude/.state'`);
+const diff = sh(`git diff --cached ${base} -- . ':(exclude).housekeeper/.state'`);
 const numstat = sh(`git diff --cached --numstat ${base}`)
   .trim().split("\n").filter(Boolean)
   .map((l) => { const [a, d, f] = l.split("\t"); return { file: f, added: +a || 0, removed: +d || 0 }; });

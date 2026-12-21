@@ -21,8 +21,8 @@ function flag(args, name) {
 
 function projectRoot(args) {
   const given = flag(args, "--root");
-  const root = given ? (existsSync(join(resolve(given), ".clean-claude")) ? resolve(given) : null) : findProjectRoot(process.cwd());
-  if (!root) console.error("not a clean-claude project");
+  const root = given ? (existsSync(join(resolve(given), ".housekeeper")) ? resolve(given) : null) : findProjectRoot(process.cwd());
+  if (!root) console.error("not a housekeeper project");
   return root;
 }
 
@@ -121,7 +121,7 @@ export const commands = {
       console.error("usage: approve --plan <file> --areas a,b [--root R] | --clear | --status");
       return 2;
     }
-    if (existsSync(join(root, ".clean-claude", "safeguards.json"))) {
+    if (existsSync(join(root, ".housekeeper", "safeguards.json"))) {
       let known = null;
       try {
         known = new Set(loadSafeguards(root).areas.map((a) => a.id));

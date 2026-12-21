@@ -123,7 +123,7 @@ class ArchitectureTest {
 ```
 
 ```json
-{ "name": "pmd", "cmd": ["pmd", "check", "--no-progress", "--no-cache", "-d", "src/main/java", "-R", "config/pmd/ruleset.xml", "-f", "sarif", "-r", ".clean-claude/.tmp/pmd.sarif"], "baseline": ".clean-claude/baselines/pmd.json", "format": "sarif", "report": ".clean-claude/.tmp/pmd.sarif" }
+{ "name": "pmd", "cmd": ["pmd", "check", "--no-progress", "--no-cache", "-d", "src/main/java", "-R", "config/pmd/ruleset.xml", "-f", "sarif", "-r", ".housekeeper/.tmp/pmd.sarif"], "baseline": ".housekeeper/baselines/pmd.json", "format": "sarif", "report": ".housekeeper/.tmp/pmd.sarif" }
 ```
 
 - PMD exits 4 when it finds violations; the ratchet reads the report either way.

@@ -1,6 +1,6 @@
 ---
 name: clean-work
-description: Use when planning, writing or changing code in a repository that has a .clean-claude/ folder, including while following a superpowers plan - finds code to reuse, applies the project's layers and technology idioms, and runs the project checks
+description: Use when planning, writing or changing code in a repository that has a .housekeeper/ folder, including while following a superpowers plan - finds code to reuse, applies the project's layers and technology idioms, and runs the project checks
 ---
 
 # clean-work
@@ -9,8 +9,8 @@ Write each change the way a senior engineer on this project would: reuse what ex
 
 ## 1. Load
 
-- Read `.clean-claude/profile.md`.
-- From its Packs table, read only the packs in `.clean-claude/packs/` whose "Applies to" paths match the files you'll touch. The profile beats any pack.
+- Read `.housekeeper/profile.md`.
+- From its Packs table, read only the packs in `.housekeeper/packs/` whose "Applies to" paths match the files you'll touch. The profile beats any pack.
 - When dispatching implementer subagents (e.g. superpowers subagent-driven execution), put only the relevant pack excerpts and profile sections in each subagent's prompt, instead of having every subagent reload every pack.
 
 ## 2. Reuse search
@@ -35,12 +35,12 @@ Check your own plan too: if the same new definition (a validated parameter, a co
 Run, for every file you plan to create or edit:
 
 ```
-node .clean-claude/bin/cli.mjs sensitive <path> [<path> ...]
+node .housekeeper/bin/cli.mjs sensitive <path> [<path> ...]
 ```
 
-It prints `{"<path>": ["<area id>", ...]}`. This output is the only trigger: don't start a safeguard review because a change sounds related to an area (an escalation flow "touches permissions") when no file you edit is in one. If any list is non-empty, load `clean-safeguard` **before editing anything**, and finish its review and approval first, unless `node .clean-claude/bin/cli.mjs approve --status` already covers every one of those areas (an unexpired approval listing them).
+It prints `{"<path>": ["<area id>", ...]}`. This output is the only trigger: don't start a safeguard review because a change sounds related to an area (an escalation flow "touches permissions") when no file you edit is in one. If any list is non-empty, load `clean-safeguard` **before editing anything**, and finish its review and approval first, unless `node .housekeeper/bin/cli.mjs approve --status` already covers every one of those areas (an unexpired approval listing them).
 
-If a clean-claude hook denies an edit, don't retry and don't look for another way to write the file. Load `clean-safeguard`.
+If a housekeeper hook denies an edit, don't retry and don't look for another way to write the file. Load `clean-safeguard`.
 
 ## 4. Write
 
@@ -53,12 +53,12 @@ If a clean-claude hook denies an edit, don't retry and don't look for another wa
 
 ## 5. Verify
 
-1. Run `node .clean-claude/bin/cli.mjs run-checks`.
+1. Run `node .housekeeper/bin/cli.mjs run-checks`.
    - Exit 0 means every check passed.
    - Exit 1 means a `FAIL`. Fix the code. Never edit a baseline, `checks.json` or a tool config to make it pass.
    - Exit 2 means an `ERROR` (a tool missing, no baseline, bad config). Report it to the human; don't work around it.
    - Never add suppression comments (`# noqa`, `# type: ignore`, `eslint-disable`, `//nolint`) or ignore entries, such as import-linter `ignored_imports` (`ignore_imports` before import-linter 2.18), to get a check passing. If a rule is wrong for this code, ask the human.
-   - `run-checks` prints a check's details only when it fails. To see whether you removed baseline violations, run that check's ratchet directly, with the values from its `checks.json` entry: `node .clean-claude/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] -- <cmd...>`. If it says `improved`, you may lock that in by re-running it with `--update` before `--`. That command asks the human (a permission prompt on Claude Code; elsewhere, ask in chat first).
+   - `run-checks` prints a check's details only when it fails. To see whether you removed baseline violations, run that check's ratchet directly, with the values from its `checks.json` entry: `node .housekeeper/bin/cli.mjs ratchet --baseline <baseline> [--format <format>] [--report <report>] -- <cmd...>`. If it says `improved`, you may lock that in by re-running it with `--update` before `--`. That command asks the human (a permission prompt on Claude Code; elsewhere, ask in chat first).
 2. Self-review your diff (`git diff`) against the profile:
    - **Layer placement**: no queries or business rules in the transport layer, no HTTP types below it.
    - **Duplication**: nothing you added already existed (repeat step 2 for each new symbol), and nothing you added appears twice in the diff.
@@ -71,7 +71,7 @@ If a clean-claude hook denies an edit, don't retry and don't look for another wa
 If you used an approval for this plan, clear it once the whole plan is complete. Run this exact command, alone on the line:
 
 ```
-node .clean-claude/bin/cli.mjs approve --clear
+node .housekeeper/bin/cli.mjs approve --clear
 ```
 
 ## With superpowers
@@ -88,4 +88,4 @@ When superpowers is active, don't create a separate plan or planning step.
 
 - For a single-file change, go straight through steps 1–6.
 - For a multi-file change, first write a short plan: each file, its layer, the reuse findings, and the sensitive areas. Get the human's approval before editing.
-- If the plan touches a sensitive area, save it to `docs/clean-claude/plans/YYYY-MM-DD-<topic>.md`. `clean-safeguard` approves it by path.
+- If the plan touches a sensitive area, save it to `docs/housekeeper/plans/YYYY-MM-DD-<topic>.md`. `clean-safeguard` approves it by path.

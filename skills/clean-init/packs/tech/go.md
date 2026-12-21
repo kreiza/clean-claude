@@ -123,7 +123,7 @@ linters:
 ```
 
 ```json
-{ "name": "golangci-lint", "cmd": ["golangci-lint", "run", "--output.sarif.path=stdout", "--show-stats=false", "./..."], "baseline": ".clean-claude/baselines/golangci-lint.json", "format": "sarif" }
+{ "name": "golangci-lint", "cmd": ["golangci-lint", "run", "--output.sarif.path=stdout", "--show-stats=false", "./..."], "baseline": ".housekeeper/baselines/golangci-lint.json", "format": "sarif" }
 ```
 
 - v2 flags: `--output.sarif.path=stdout` (v1's `--out-format` is gone). `--show-stats=false` is required: by default the `N issues:` summary follows the SARIF on stdout, and the ratchet can't parse it.

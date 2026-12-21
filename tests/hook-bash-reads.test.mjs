@@ -15,8 +15,8 @@ const CFG = {
 let root;
 before(() => {
   root = mkdtempSync(join(tmpdir(), "cc-hook-reads-"));
-  mkdirSync(join(root, ".clean-claude"));
-  writeFileSync(join(root, ".clean-claude", "safeguards.json"), JSON.stringify(CFG));
+  mkdirSync(join(root, ".housekeeper"));
+  writeFileSync(join(root, ".housekeeper", "safeguards.json"), JSON.stringify(CFG));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 const bash = (command) => preToolUse({ cwd: root, tool_name: "Bash", tool_input: { command } }, { now: 1 });
@@ -24,7 +24,7 @@ const decision = (r) => r?.hookSpecificOutput.permissionDecision ?? null;
 
 test("reads with stderr or stdout sent to /dev/null are not writes", () => {
   for (const c of [
-    "cat .clean-claude/profile.md backend/app/models.py 2>/dev/null",
+    "cat .housekeeper/profile.md backend/app/models.py 2>/dev/null",
     "ls backend/app/api > /dev/null",
     "grep -rn Depends backend/app 2>&1 | head",
     "cat app/billing/service.py 2>/dev/null",

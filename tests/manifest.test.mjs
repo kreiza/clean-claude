@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 
 const readJson = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 
-test('plugin manifest parses and is named clean-claude', () => {
+test('plugin manifest parses and is named housekeeper', () => {
   const plugin = readJson('.claude-plugin/plugin.json');
-  assert.equal(plugin.name, 'clean-claude');
+  assert.equal(plugin.name, 'housekeeper');
   assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
 });
 
 test('marketplace lists the plugin', () => {
   const marketplace = readJson('.claude-plugin/marketplace.json');
-  assert.ok(marketplace.plugins.some((p) => p.name === 'clean-claude' && p.source === './'));
+  assert.ok(marketplace.plugins.some((p) => p.name === 'housekeeper' && p.source === './'));
 });
 
 test('package.json has no dependencies and targets node >= 18', () => {
