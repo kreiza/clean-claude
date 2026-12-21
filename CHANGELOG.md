@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (2026-12-21)
+
+- `npm test` runs on Node 22 and newer. Those versions treated the `tests/` directory argument as a single file, so no tests ran and the command failed; the script now passes the test files explicitly.
+- CI runs the tests and the pack and skill checks on Node 18, 22 and 24 for every push and pull request.
+- README rewritten, with the benchmark chart and a real before/after.
+
 ## 1.0.0 (2026-12-20)
 
 First release, under the name **housekeeper** (previously developed as clean-claude).
